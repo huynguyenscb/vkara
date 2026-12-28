@@ -374,6 +374,17 @@ class OfflineSongDatabase {
 
     return { total, vn, foreign_vn, latestUpdatedAt: latest };
   }
+
+  async getAllRecords(): Promise<SongSeedRecord[]> {
+    await this.init();
+    if (Platform.OS === 'web') {
+      return [...this.webSongs];
+    }
+    const db = this.sqliteDb;
+    if (!db) return [];
+    const rows = await db.getAllAsync<SqliteSongRow>('SELECT * FROM songs');
+    return rows.map((r) => this.rowToRecord(r));
+  }
 }
 
 export const offlineDb = new OfflineSongDatabase();
