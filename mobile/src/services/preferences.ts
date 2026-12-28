@@ -6,6 +6,7 @@ const KEYS = {
   SAVED_SONGS: 'tim_karaoke_saved_songs_v1',
   API_BASE_URL: 'tim_karaoke_api_base_url_v1',
   LAST_SYNCED_AT: 'tim_karaoke_last_synced_at_v1',
+  LAST_GITHUB_CATALOG_VERSION: 'tim_karaoke_github_catalog_version_v1',
 };
 
 const DEFAULT_API_URL =
@@ -84,6 +85,24 @@ export async function loadLastSyncedAt(): Promise<string | null> {
 export async function saveLastSyncedAt(iso: string): Promise<void> {
   try {
     await AsyncStorage.setItem(KEYS.LAST_SYNCED_AT, iso);
+  } catch {
+    // ignore
+  }
+}
+
+export async function loadLastGithubCatalogVersion(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(KEYS.LAST_GITHUB_CATALOG_VERSION);
+  } catch {
+    return null;
+  }
+}
+
+export async function saveLastGithubCatalogVersion(
+  version: string
+): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.LAST_GITHUB_CATALOG_VERSION, version);
   } catch {
     // ignore
   }
