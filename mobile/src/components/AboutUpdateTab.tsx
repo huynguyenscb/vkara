@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import {
   ActivityIndicator,
+  Image,
   Linking,
   Pressable,
   ScrollView,
@@ -12,13 +13,13 @@ import {
 import {
   APP_AUTHOR,
   APP_CREATED_DATE,
-  CATALOG_GITHUB_REPO,
   CURRENT_APP_VERSION,
   type GitHubUpdateResult,
-  VKARA_GITHUB_REPO,
 } from '../services/githubUpdater';
 import type { AppTheme } from '../theme/colors';
 import type { OfflineCatalogStats } from '../types/song';
+
+const APP_ICON = require('../../assets/icon.png');
 
 interface AboutUpdateTabProps {
   theme: AppTheme;
@@ -69,11 +70,7 @@ export function AboutUpdateTab({
       {/* Author Credit Card */}
       <View style={[styles.card, { backgroundColor: theme.surface }]}>
         <View style={styles.authorHeader}>
-          <View
-            style={[styles.avatarCircle, { backgroundColor: theme.accentSoft }]}
-          >
-            <Ionicons name="person-outline" size={28} color={theme.accent} />
-          </View>
+          <Image source={APP_ICON} style={styles.appIconImage} />
           <View style={styles.authorTextWrap}>
             <Text style={[styles.eyebrow, { color: theme.accent }]}>
               QUYỀN TÁC GIẢ
@@ -88,8 +85,8 @@ export function AboutUpdateTab({
         </View>
 
         <Text style={[styles.descText, { color: theme.textSecondary }]}>
-          Ứng dụng tìm tên bài hát karaoke nhanh theo lời bài hát, hỗ trợ cả
-          offline lẫn đồng bộ trực tiếp từ máy chủ GitHub của tác giả.
+          Ứng dụng tìm tên bài hát karaoke nhanh theo lời bài hát, hỗ trợ tra
+          cứu offline và đồng bộ trực tiếp trên ứng dụng.
         </Text>
 
         <View
@@ -129,58 +126,23 @@ export function AboutUpdateTab({
             </Text>
           </View>
         </View>
-
-        <View style={styles.linksRow}>
-          <Pressable
-            onPress={() => openUrl(VKARA_GITHUB_REPO)}
-            style={({ pressed }) => [
-              styles.linkChip,
-              {
-                backgroundColor: theme.surfaceSecondary,
-                opacity: pressed ? 0.75 : 1,
-              },
-            ]}
-          >
-            <Ionicons name="logo-github" size={16} color={theme.textPrimary} />
-            <Text style={[styles.linkChipText, { color: theme.textPrimary }]}>
-              GitHub vKara
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => openUrl(CATALOG_GITHUB_REPO)}
-            style={({ pressed }) => [
-              styles.linkChip,
-              {
-                backgroundColor: theme.surfaceSecondary,
-                opacity: pressed ? 0.75 : 1,
-              },
-            ]}
-          >
-            <Ionicons
-              name="musical-notes-outline"
-              size={16}
-              color={theme.textPrimary}
-            />
-            <Text style={[styles.linkChipText, { color: theme.textPrimary }]}>
-              Kho bài hát
-            </Text>
-          </Pressable>
-        </View>
       </View>
 
-      {/* GitHub Update Card */}
+      {/* Update Card */}
       <View style={[styles.card, { backgroundColor: theme.surface }]}>
         <View style={styles.updateTitleRow}>
-          <Ionicons name="cloud-download-outline" size={22} color={theme.accent} />
+          <Ionicons
+            name="cloud-download-outline"
+            size={22}
+            color={theme.accent}
+          />
           <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-            Cập nhật ứng dụng từ GitHub
+            Cập nhật ứng dụng
           </Text>
         </View>
 
         <Text style={[styles.descText, { color: theme.textSecondary }]}>
-          Kết nối trực tiếp tới máy chủ GitHub của Huy Nguyễn để kiểm tra phiên
-          bản ứng dụng mới và tải kho bài hát mới nhất về máy.{' '}
+          Kiểm tra phiên bản mới và đồng bộ trực tiếp trên ứng dụng.{' '}
           <Text style={{ fontWeight: '600', color: theme.textPrimary }}>
             Yêu cầu thiết bị có kết nối Internet.
           </Text>
@@ -235,9 +197,7 @@ export function AboutUpdateTab({
             <Ionicons name="refresh" size={19} color="#FFFFFF" />
           )}
           <Text style={styles.updateBtnText}>
-            {updating
-              ? 'Đang kết nối GitHub...'
-              : 'Cập nhật ứng dụng từ GitHub'}
+            {updating ? 'Đang kiểm tra & đồng bộ...' : 'Cập nhật ứng dụng'}
           </Text>
         </Pressable>
 
@@ -324,7 +284,7 @@ export function AboutUpdateTab({
               color={theme.accent}
             />
             <Text style={[styles.downloadBtnText, { color: theme.accent }]}>
-              Tải phiên bản mới v{lastResult.latestAppVersion} trên GitHub
+              Tải phiên bản mới v{lastResult.latestAppVersion}
             </Text>
           </Pressable>
         )}
@@ -357,12 +317,10 @@ const styles = StyleSheet.create({
     gap: 14,
     marginBottom: 12,
   },
-  avatarCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
+  appIconImage: {
+    width: 60,
+    height: 60,
+    borderRadius: 15,
   },
   authorTextWrap: {
     flex: 1,
@@ -392,7 +350,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 12,
     alignItems: 'center',
-    marginBottom: 14,
   },
   statCol: {
     flex: 1,
@@ -409,22 +366,6 @@ const styles = StyleSheet.create({
   statLbl: {
     fontSize: 11.5,
     marginTop: 2,
-  },
-  linksRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  linkChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 999,
-  },
-  linkChipText: {
-    fontSize: 13,
-    fontWeight: '600',
   },
   updateTitleRow: {
     flexDirection: 'row',

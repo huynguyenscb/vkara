@@ -4,7 +4,7 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.0';
+export const CURRENT_APP_VERSION = '1.1.1';
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';
 export const VKARA_RELEASES_URL =
@@ -205,7 +205,7 @@ export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResul
     );
   } catch {
     throw new Error(
-      'Không thể kết nối máy chủ GitHub. Vui lòng kiểm tra kết nối Internet và thử lại.'
+      'Không thể kết nối máy chủ cập nhật. Vui lòng kiểm tra kết nối Internet và thử lại.'
     );
   }
 
@@ -218,7 +218,7 @@ export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResul
   ]);
 
   if (!Array.isArray(vnRows) || !Array.isArray(fnRows)) {
-    throw new Error('Dữ liệu danh mục trên GitHub không hợp lệ.');
+    throw new Error('Dữ liệu danh mục từ máy chủ không hợp lệ.');
   }
 
   // 3. Merge into offline DB while keeping existing IDs & lyricCues for matching titles

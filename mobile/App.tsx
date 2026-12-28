@@ -297,7 +297,7 @@ function KaraokeSearchScreen() {
       const msg =
         err instanceof Error
           ? err.message
-          : 'Không thể kết nối máy chủ GitHub. Vui lòng kiểm tra Internet.';
+          : 'Không thể kết nối máy chủ cập nhật. Vui lòng kiểm tra Internet.';
       setGithubUpdateError(msg);
     } finally {
       setGithubUpdating(false);
