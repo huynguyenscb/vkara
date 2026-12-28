@@ -1,0 +1,80 @@
+name: Build vKara iOS IPA (Unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/build-ios-ipa.yml'
+
+jobs:
+  build-ios-ipa:
+    name: Build vKara-unsigned.ipa on macOS
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+
+      - name: Generate native iOS project (Expo Prebuild)
+        working-directory: mobile
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Install CocoaPods dependencies
+        working-directory: mobile/ios
+        run: pod install --repo-update
+
+      - name: Build unsigned Release iOS app
+        working-directory: mobile
+        env:
+          CI: true
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/vKara.xcworkspace \
+            -scheme vKara \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build | tail -n 120
+
+      - name: Package Payload into vKara-unsigned.ipa
+        working-directory: mobile
+        run: |
+          APP_PATH="ios/build/Build/Products/Release-iphoneos/vKara.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "ERROR: vKara.app not found at $APP_PATH"
+            ls -la ios/build/Build/Products/Release-iphoneos/ || true
+            exit 1
+          fi
+          rm -rf build-ipa
+          mkdir -p build-ipa/Payload
+          cp -R "$APP_PATH" build-ipa/Payload/
+          cd build-ipa
+          zip -qry vKara-unsigned.ipa Payload
+          ls -lh vKara-unsigned.ipa
+
+      - name: Upload vKara-unsigned.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vKara-unsigned-ipa
+          path: mobile/build-ipa/vKara-unsigned.ipa
+          retention-days: 30
