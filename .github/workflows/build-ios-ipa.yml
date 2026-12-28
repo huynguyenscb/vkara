@@ -9,10 +9,14 @@ on:
       - 'mobile/**'
       - '.github/workflows/build-ios-ipa.yml'
 
+concurrency:
+  group: build-ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-ios-ipa:
     name: Build vKara-unsigned.ipa on macOS
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 45
 
     steps:
