@@ -6,7 +6,7 @@ on:
       runner:
         description: 'GitHub-hosted macOS runner label'
         required: false
-        default: 'macos-26-intel'
+        default: 'macos-latest'
         type: choice
         options:
           - macos-26-intel
@@ -33,7 +33,7 @@ concurrency:
 jobs:
   build-ios-ipa:
     name: Build vKara-unsigned.ipa on macOS
-    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 45
 
     steps:
