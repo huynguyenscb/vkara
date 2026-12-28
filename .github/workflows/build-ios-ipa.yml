@@ -20,6 +20,11 @@ on:
     paths:
       - 'mobile/**'
       - '.github/workflows/build-ios-ipa.yml'
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
 
 concurrency:
   group: build-ios-ipa-${{ github.ref }}
@@ -34,6 +39,13 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Read app version
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./mobile/app.json').expo.version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -86,11 +98,29 @@ jobs:
           cp -R "$APP_PATH" build-ipa/Payload/
           cd build-ipa
           zip -qry vKara-unsigned.ipa Payload
-          ls -lh vKara-unsigned.ipa
+          cp vKara-unsigned.ipa "vKara-v${{ steps.meta.outputs.version }}-ios-unsigned.ipa"
+          ls -lh *.ipa
 
       - name: Upload vKara-unsigned.ipa artifact
         uses: actions/upload-artifact@v4
         with:
           name: vKara-unsigned-ipa
-          path: mobile/build-ipa/vKara-unsigned.ipa
+          path: mobile/build-ipa/vKara-v${{ steps.meta.outputs.version }}-ios-unsigned.ipa
           retention-days: 30
+
+      - name: Publish iOS IPA to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "vKara ${{ steps.meta.outputs.tag }} — Android APK & iOS IPA"
+          body: |
+            Bản phát hành **vKara ${{ steps.meta.outputs.tag }}** (Tác giả: Huy Nguyễn — Tháng 12/2026)
+
+            - Thêm tab **Tác giả & Cập nhật** kết nối trực tiếp với GitHub.
+            - Hỗ trợ tải & đồng bộ kho 725 bài hát (638 Nhạc Việt + 87 Nhạc ngoại lời Việt) từ `kho-bai-hat-karaoke-cap-nhat`.
+            - Tự động đính kèm file `.apk` (Android) và `.ipa` (iOS unsigned) từ GitHub Actions.
+          files: mobile/build-ipa/vKara-v${{ steps.meta.outputs.version }}-ios-unsigned.ipa
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
