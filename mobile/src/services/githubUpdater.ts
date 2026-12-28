@@ -1,0 +1,280 @@
+import type { SongCategory, SongSeedRecord } from '../types/song';
+import { normalizeVietnamese } from '../utils/vietnameseSearch';
+import { offlineDb } from './offlineDb';
+
+export const APP_AUTHOR = 'Huy Nguyễn';
+export const APP_CREATED_DATE = 'Tháng 12/2026';
+export const CURRENT_APP_VERSION = '1.0.0';
+
+export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';
+export const VKARA_RELEASES_URL =
+  'https://github.com/huynguyenscb/vkara/releases';
+export const CATALOG_GITHUB_REPO =
+  'https://github.com/huynguyenscb/kho-bai-hat-karaoke-cap-nhat';
+
+const CATALOG_VERSION_URL =
+  'https://raw.githubusercontent.com/huynguyenscb/kho-bai-hat-karaoke-cap-nhat/main/version.json';
+const DEFAULT_NHAC_VIET_URL =
+  'https://raw.githubusercontent.com/huynguyenscb/kho-bai-hat-karaoke-cap-nhat/main/data/nhac-viet.json';
+const DEFAULT_NHAC_NGOAI_URL =
+  'https://raw.githubusercontent.com/huynguyenscb/kho-bai-hat-karaoke-cap-nhat/main/data/nhac-ngoai-loi-viet.json';
+const VKARA_LATEST_RELEASE_API =
+  'https://api.github.com/repos/huynguyenscb/vkara/releases/latest';
+
+interface RemoteCatalogManifest {
+  version?: string;
+  catalog_version?: string;
+  release_notes?: string;
+  data_urls?: {
+    nhac_viet?: string;
+    nhac_ngoai?: string;
+  };
+}
+
+interface RemoteCatalogRow {
+  id?: string;
+  stt?: number;
+  ten_bai_hat?: string;
+  title?: string;
+  ca_si?: string;
+  artists?: string[];
+  phan_loai?: SongCategory;
+  category?: SongCategory;
+  ten_goc?: string;
+  originalTitle?: string;
+  loi_bai_hat?: string;
+  lyricCues?: string[];
+  updated_at?: string;
+  updatedAt?: string;
+}
+
+interface GitHubReleaseResponse {
+  tag_name?: string;
+  html_url?: string;
+  name?: string;
+  body?: string;
+}
+
+export interface GitHubUpdateResult {
+  checkedAt: string;
+  latestAppVersion: string | null;
+  hasNewAppRelease: boolean;
+  releaseUrl: string;
+  releaseName: string | null;
+  catalogVersion: string | null;
+  releaseNotes: string | null;
+  syncedCount: number;
+  addedCount: number;
+  preservedCuesCount: number;
+}
+
+function compareVersions(a: string, b: string): number {
+  const pa = a
+    .replace(/^v/i, '')
+    .split('.')
+    .map((n) => parseInt(n, 10) || 0);
+  const pb = b
+    .replace(/^v/i, '')
+    .split('.')
+    .map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i += 1) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 12000): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const sep = url.includes('?') ? '&' : '?';
+    const resp = await fetch(`${url}${sep}t=${Date.now()}`, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+        'Cache-Control': 'no-cache',
+      },
+      signal: controller.signal,
+    });
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}`);
+    }
+    return (await resp.json()) as T;
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error('Hết thời gian kết nối. Vui lòng kiểm tra Internet.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function parseArtists(row: RemoteCatalogRow): string[] {
+  if (Array.isArray(row.artists) && row.artists.length > 0) {
+    return row.artists.map((a) => a.trim()).filter(Boolean);
+  }
+  const raw = String(row.ca_si ?? '').trim();
+  if (!raw) return ['Chưa rõ ca sĩ'];
+  const parts = raw
+    .split(/\s*(?:&|,|\/|\bft\.?|\bfeat\.?)\s*/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return parts.length > 0 ? parts : [raw];
+}
+
+function parseCues(row: RemoteCatalogRow): string[] {
+  if (Array.isArray(row.lyricCues)) {
+    return row.lyricCues.map((c) => c.trim()).filter(Boolean).slice(0, 8);
+  }
+  const raw = String(row.loi_bai_hat ?? '').trim();
+  if (!raw) return [];
+  return raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 8);
+}
+
+function rowToSeed(
+  row: RemoteCatalogRow,
+  fallbackCategory: SongCategory,
+  fallbackIdx: number
+): SongSeedRecord | null {
+  const title = String(row.ten_bai_hat ?? row.title ?? '').trim();
+  if (!title) return null;
+  const category: SongCategory =
+    row.phan_loai === 'foreign_vn' || row.category === 'foreign_vn'
+      ? 'foreign_vn'
+      : row.phan_loai === 'vn' || row.category === 'vn'
+      ? 'vn'
+      : fallbackCategory;
+  const prefix = category === 'foreign_vn' ? 'fn' : 'vn';
+  const id =
+    row.id?.trim() || `${prefix}-${String(row.stt ?? fallbackIdx).padStart(4, '0')}`;
+  const originalTitle = String(row.ten_goc ?? row.originalTitle ?? '').trim();
+
+  return {
+    id,
+    title,
+    originalTitle: originalTitle || undefined,
+    artists: parseArtists(row),
+    category,
+    lyricCues: parseCues(row),
+    updatedAt: row.updated_at || row.updatedAt || new Date().toISOString(),
+  };
+}
+
+function makeTitleKey(title: string, category: SongCategory): string {
+  return `${category}__${normalizeVietnamese(title)}`;
+}
+
+export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResult> {
+  const checkedAt = new Date().toISOString();
+
+  // 1. Check latest vKara release on GitHub (non-fatal if unavailable/rate-limited)
+  let latestAppVersion: string | null = null;
+  let hasNewAppRelease = false;
+  let releaseUrl = VKARA_RELEASES_URL;
+  let releaseName: string | null = null;
+
+  try {
+    const release = await fetchJsonWithTimeout<GitHubReleaseResponse>(
+      VKARA_LATEST_RELEASE_API,
+      9000
+    );
+    if (release.tag_name) {
+      latestAppVersion = release.tag_name.replace(/^v/i, '');
+      hasNewAppRelease =
+        compareVersions(latestAppVersion, CURRENT_APP_VERSION) > 0;
+    }
+    if (release.html_url) releaseUrl = release.html_url;
+    if (release.name) releaseName = release.name;
+  } catch {
+    // Keep going to check catalog manifest; if offline, manifest fetch below will throw clearly.
+  }
+
+  // 2. Fetch catalog manifest from GitHub
+  let manifest: RemoteCatalogManifest;
+  try {
+    manifest = await fetchJsonWithTimeout<RemoteCatalogManifest>(
+      CATALOG_VERSION_URL,
+      12000
+    );
+  } catch {
+    throw new Error(
+      'Không thể kết nối máy chủ GitHub. Vui lòng kiểm tra kết nối Internet và thử lại.'
+    );
+  }
+
+  const vnUrl = manifest.data_urls?.nhac_viet || DEFAULT_NHAC_VIET_URL;
+  const fnUrl = manifest.data_urls?.nhac_ngoai || DEFAULT_NHAC_NGOAI_URL;
+
+  const [vnRows, fnRows] = await Promise.all([
+    fetchJsonWithTimeout<RemoteCatalogRow[]>(vnUrl, 15000),
+    fetchJsonWithTimeout<RemoteCatalogRow[]>(fnUrl, 15000),
+  ]);
+
+  if (!Array.isArray(vnRows) || !Array.isArray(fnRows)) {
+    throw new Error('Dữ liệu danh mục trên GitHub không hợp lệ.');
+  }
+
+  // 3. Merge into offline DB while keeping existing IDs & lyricCues for matching titles
+  const existingRecords = await offlineDb.getAllRecords();
+  const existingByKey = new Map<string, SongSeedRecord>();
+  for (const rec of existingRecords) {
+    existingByKey.set(makeTitleKey(rec.title, rec.category), rec);
+  }
+
+  const incoming: SongSeedRecord[] = [];
+  vnRows.forEach((r, idx) => {
+    const parsed = rowToSeed(r, 'vn', idx + 1);
+    if (parsed) incoming.push(parsed);
+  });
+  fnRows.forEach((r, idx) => {
+    const parsed = rowToSeed(r, 'foreign_vn', idx + 1);
+    if (parsed) incoming.push(parsed);
+  });
+
+  let addedCount = 0;
+  let preservedCuesCount = 0;
+  const toUpsert: SongSeedRecord[] = [];
+
+  for (const song of incoming) {
+    const existing = existingByKey.get(makeTitleKey(song.title, song.category));
+    if (existing) {
+      const mergedCues =
+        song.lyricCues.length > 0 ? song.lyricCues : existing.lyricCues;
+      if (song.lyricCues.length === 0 && existing.lyricCues.length > 0) {
+        preservedCuesCount += 1;
+      }
+      toUpsert.push({
+        ...song,
+        id: existing.id, // Reuse existing ID so we don't duplicate saved songs
+        lyricCues: mergedCues,
+      });
+    } else {
+      addedCount += 1;
+      toUpsert.push(song);
+    }
+  }
+
+  if (toUpsert.length > 0) {
+    await offlineDb.upsertSongs(toUpsert);
+  }
+
+  return {
+    checkedAt,
+    latestAppVersion,
+    hasNewAppRelease,
+    releaseUrl,
+    releaseName,
+    catalogVersion: manifest.catalog_version ?? null,
+    releaseNotes: manifest.release_notes ?? null,
+    syncedCount: toUpsert.length,
+    addedCount,
+    preservedCuesCount,
+  };
+}
