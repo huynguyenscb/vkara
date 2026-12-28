@@ -14,19 +14,26 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { AboutUpdateTab } from './src/components/AboutUpdateTab';
 import { KaraokeDetailSheet } from './src/components/KaraokeDetailSheet';
 import { SavedSongsModal } from './src/components/SavedSongsModal';
 import { SongResultRow } from './src/components/SongResultRow';
 import { SyncSheetModal } from './src/components/SyncSheetModal';
 import { searchOnlineSongs, syncSongsFromBackend } from './src/services/apiClient';
+import {
+  type GitHubUpdateResult,
+  updateAppAndCatalogFromGitHub,
+} from './src/services/githubUpdater';
 import { offlineDb } from './src/services/offlineDb';
 import {
   loadApiBaseUrl,
+  loadLastGithubCatalogVersion,
   loadLastSyncedAt,
   loadRecentSearches,
   loadSavedSongs,
   persistSavedSongs,
   saveApiBaseUrl,
+  saveLastGithubCatalogVersion,
   saveLastSyncedAt,
   saveRecentSearches,
 } from './src/services/preferences';
@@ -71,6 +78,17 @@ function KaraokeSearchScreen() {
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
+  const [activeTab, setActiveTab] = useState<'search' | 'about'>('search');
+  const [githubUpdating, setGithubUpdating] = useState(false);
+  const [githubUpdateResult, setGithubUpdateResult] =
+    useState<GitHubUpdateResult | null>(null);
+  const [githubUpdateError, setGithubUpdateError] = useState<string | null>(
+    null
+  );
+  const [lastCatalogVersion, setLastCatalogVersion] = useState<string | null>(
+    null
+  );
+
   const searchRequestId = useRef(0);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
@@ -95,17 +113,19 @@ function KaraokeSearchScreen() {
     let mounted = true;
     (async () => {
       await offlineDb.init();
-      const [recent, saved, url, syncedAt] = await Promise.all([
+      const [recent, saved, url, syncedAt, ghCatVer] = await Promise.all([
         loadRecentSearches(),
         loadSavedSongs(),
         loadApiBaseUrl(),
         loadLastSyncedAt(),
+        loadLastGithubCatalogVersion(),
       ]);
       if (!mounted) return;
       setRecentSearches(recent);
       setSavedSongs(saved);
       setApiBaseUrl(url);
       setLastSyncedAt(syncedAt);
+      setLastCatalogVersion(ghCatVer);
       await refreshStatsAndSuggestions('all');
     })();
     return () => {
@@ -260,19 +280,43 @@ function KaraokeSearchScreen() {
     }
   };
 
+  const handleGitHubUpdate = async () => {
+    setGithubUpdating(true);
+    setGithubUpdateError(null);
+    try {
+      const result = await updateAppAndCatalogFromGitHub();
+      setGithubUpdateResult(result);
+      setLastSyncedAt(result.checkedAt);
+      await saveLastSyncedAt(result.checkedAt);
+      if (result.catalogVersion) {
+        setLastCatalogVersion(result.catalogVersion);
+        await saveLastGithubCatalogVersion(result.catalogVersion);
+      }
+      await refreshStatsAndSuggestions(category);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Không thể kết nối máy chủ GitHub. Vui lòng kiểm tra Internet.';
+      setGithubUpdateError(msg);
+    } finally {
+      setGithubUpdating(false);
+    }
+  };
+
   const trimmedQuery = query.trim();
 
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
-      edges={['top', 'left', 'right']}
+      edges={['top', 'left', 'right', 'bottom']}
     >
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
 
       {/* Top Navigation Bar */}
       <View style={styles.topBar}>
         <Text style={[styles.appTitle, { color: theme.textPrimary }]}>
-          vKara
+          {activeTab === 'about' ? 'Tác giả' : 'vKara'}
         </Text>
 
         <View style={styles.topActions}>
@@ -318,7 +362,20 @@ function KaraokeSearchScreen() {
         </View>
       </View>
 
-      {/* Prominent Search-First Bar */}
+      {activeTab === 'about' ? (
+        <AboutUpdateTab
+          theme={theme}
+          stats={stats}
+          updating={githubUpdating}
+          lastResult={githubUpdateResult}
+          lastSyncedAt={lastSyncedAt}
+          lastCatalogVersion={lastCatalogVersion}
+          errorMessage={githubUpdateError}
+          onPressUpdate={() => void handleGitHubUpdate()}
+        />
+      ) : (
+        <>
+          {/* Prominent Search-First Bar */}
       <View style={styles.searchSection}>
         <View
           style={[
@@ -558,6 +615,69 @@ function KaraokeSearchScreen() {
           </>
         )}
       </ScrollView>
+        </>
+      )}
+
+      {/* Bottom Tab Bar */}
+      <View
+        style={[
+          styles.bottomTabBar,
+          {
+            backgroundColor: theme.surfaceElevated,
+            borderTopColor: theme.separator,
+          },
+        ]}
+      >
+        <Pressable
+          onPress={() => setActiveTab('search')}
+          style={styles.bottomTabBtn}
+        >
+          <Ionicons
+            name={activeTab === 'search' ? 'search' : 'search-outline'}
+            size={22}
+            color={
+              activeTab === 'search' ? theme.accent : theme.textTertiary
+            }
+          />
+          <Text
+            style={[
+              styles.bottomTabLabel,
+              {
+                color:
+                  activeTab === 'search' ? theme.accent : theme.textTertiary,
+              },
+            ]}
+          >
+            Tìm kiếm
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => setActiveTab('about')}
+          style={styles.bottomTabBtn}
+        >
+          <Ionicons
+            name={
+              activeTab === 'about'
+                ? 'information-circle'
+                : 'information-circle-outline'
+            }
+            size={22}
+            color={activeTab === 'about' ? theme.accent : theme.textTertiary}
+          />
+          <Text
+            style={[
+              styles.bottomTabLabel,
+              {
+                color:
+                  activeTab === 'about' ? theme.accent : theme.textTertiary,
+              },
+            ]}
+          >
+            Tác giả &amp; Cập nhật
+          </Text>
+        </Pressable>
+      </View>
 
       {/* Modals & Sheets */}
       <KaraokeDetailSheet
@@ -765,5 +885,22 @@ const styles = StyleSheet.create({
   historyChipText: {
     fontSize: 14,
     fontWeight: '500',
+  },
+  bottomTabBar: {
+    flexDirection: 'row',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 8,
+    paddingBottom: Platform.OS === 'ios' ? 4 : 8,
+  },
+  bottomTabBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    paddingVertical: 2,
+  },
+  bottomTabLabel: {
+    fontSize: 11.5,
+    fontWeight: '600',
   },
 });
