@@ -1,4 +1,4 @@
-# Tìm Karaoke — Ứng dụng iOS tra cứu bài hát theo lời (Offline + Online)
+# vKara — Ứng dụng iOS tra cứu bài hát karaoke theo lời (Offline + Online)
 
 Ứng dụng iOS xây dựng bằng **React Native (Expo)** kết hợp **Backend API (Node.js + SQLite FTS5)**, thiết kế tối giản chuẩn Apple iOS (tự động Chế độ Sáng / Tối), tập trung hoàn toàn vào việc **nhập 1 đoạn lời bài hát để tìm nhanh tên bài & ca sĩ hát karaoke** (ưu tiên **Nhạc Việt** và **Nhạc ngoại lời Việt**).
 

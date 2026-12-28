@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "Tìm Karaoke",
-    "slug": "tim-karaoke",
+    "name": "vKara",
+    "slug": "vkara",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.timkaraoke.app"
+      "bundleIdentifier": "com.vkara.app"
     },
     "android": {
       "adaptiveIcon": {

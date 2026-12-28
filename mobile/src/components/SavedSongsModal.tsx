@@ -42,7 +42,7 @@ export function SavedSongsModal({
         >
           <View>
             <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
-              Tủ bài Karaoke
+              Tủ bài vKara
             </Text>
             <Text
               style={[styles.headerSubtitle, { color: theme.textSecondary }]}

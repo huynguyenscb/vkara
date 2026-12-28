@@ -11,7 +11,7 @@ export function createApp(db: KaraokeDatabase) {
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
-      service: 'tim-karaoke-api',
+      service: 'vkara-api',
       serverTime: new Date().toISOString(),
       stats: db.getStats(),
     });

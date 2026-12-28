@@ -272,7 +272,7 @@ function KaraokeSearchScreen() {
       {/* Top Navigation Bar */}
       <View style={styles.topBar}>
         <Text style={[styles.appTitle, { color: theme.textPrimary }]}>
-          Tìm Karaoke
+          vKara
         </Text>
 
         <View style={styles.topActions}>
