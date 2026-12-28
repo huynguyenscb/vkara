@@ -1,0 +1,769 @@
+import { Ionicons } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Keyboard,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  useColorScheme,
+  View,
+} from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { KaraokeDetailSheet } from './src/components/KaraokeDetailSheet';
+import { SavedSongsModal } from './src/components/SavedSongsModal';
+import { SongResultRow } from './src/components/SongResultRow';
+import { SyncSheetModal } from './src/components/SyncSheetModal';
+import { searchOnlineSongs, syncSongsFromBackend } from './src/services/apiClient';
+import { offlineDb } from './src/services/offlineDb';
+import {
+  loadApiBaseUrl,
+  loadLastSyncedAt,
+  loadRecentSearches,
+  loadSavedSongs,
+  persistSavedSongs,
+  saveApiBaseUrl,
+  saveLastSyncedAt,
+  saveRecentSearches,
+} from './src/services/preferences';
+import { DARK_THEME, LIGHT_THEME } from './src/theme/colors';
+import type {
+  FilterCategory,
+  OfflineCatalogStats,
+  SongSearchResult,
+} from './src/types/song';
+
+const FILTER_OPTIONS: { key: FilterCategory; label: string }[] = [
+  { key: 'all', label: 'Tất cả' },
+  { key: 'vn', label: 'Nhạc Việt' },
+  { key: 'foreign_vn', label: 'Nhạc ngoại lời Việt' },
+];
+
+function KaraokeSearchScreen() {
+  const colorScheme = useColorScheme();
+  const theme = colorScheme === 'dark' ? DARK_THEME : LIGHT_THEME;
+
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<FilterCategory>('all');
+  const [results, setResults] = useState<SongSearchResult[]>([]);
+  const [suggestions, setSuggestions] = useState<SongSearchResult[]>([]);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [savedSongs, setSavedSongs] = useState<SongSearchResult[]>([]);
+  const [stats, setStats] = useState<OfflineCatalogStats>({
+    total: 0,
+    vn: 0,
+    foreign_vn: 0,
+    latestUpdatedAt: null,
+  });
+
+  const [searchingOnline, setSearchingOnline] = useState(false);
+  const [onlineFallbackNote, setOnlineFallbackNote] = useState<string | null>(null);
+  const [selectedSong, setSelectedSong] = useState<SongSearchResult | null>(null);
+  const [savedModalOpen, setSavedModalOpen] = useState(false);
+  const [syncModalOpen, setSyncModalOpen] = useState(false);
+
+  const [apiBaseUrl, setApiBaseUrl] = useState('http://localhost:8787');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+
+  const searchRequestId = useRef(0);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  const savedIds = useMemo(
+    () => new Set(savedSongs.map((s) => s.id)),
+    [savedSongs]
+  );
+
+  const refreshStatsAndSuggestions = useCallback(
+    async (cat: FilterCategory) => {
+      const [nextStats, popular] = await Promise.all([
+        offlineDb.getStats(),
+        offlineDb.getPopularSuggestions(cat, 6),
+      ]);
+      setStats(nextStats);
+      setSuggestions(popular);
+    },
+    []
+  );
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      await offlineDb.init();
+      const [recent, saved, url, syncedAt] = await Promise.all([
+        loadRecentSearches(),
+        loadSavedSongs(),
+        loadApiBaseUrl(),
+        loadLastSyncedAt(),
+      ]);
+      if (!mounted) return;
+      setRecentSearches(recent);
+      setSavedSongs(saved);
+      setApiBaseUrl(url);
+      setLastSyncedAt(syncedAt);
+      await refreshStatsAndSuggestions('all');
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [refreshStatsAndSuggestions]);
+
+  useEffect(() => {
+    void offlineDb
+      .getPopularSuggestions(category, 6)
+      .then((popular) => setSuggestions(popular));
+  }, [category]);
+
+  // Offline-first instant search + automatic Online fallback when few offline hits
+  useEffect(() => {
+    const trimmed = query.trim();
+    const currentId = ++searchRequestId.current;
+
+    if (!trimmed) {
+      setResults([]);
+      setSearchingOnline(false);
+      setOnlineFallbackNote(null);
+      return;
+    }
+
+    let cancelled = false;
+    setOnlineFallbackNote(null);
+
+    const runSearch = async () => {
+      const offlineHits = await offlineDb.searchOffline(trimmed, category, 20);
+      if (cancelled || currentId !== searchRequestId.current) return;
+      setResults(offlineHits);
+
+      // Automatically query online catalog if offline hits are sparse
+      if (offlineHits.length < 3 && trimmed.length >= 3 && apiBaseUrl.trim()) {
+        setSearchingOnline(true);
+        try {
+          const onlineHits = await searchOnlineSongs(
+            apiBaseUrl,
+            trimmed,
+            category,
+            15
+          );
+          if (cancelled || currentId !== searchRequestId.current) return;
+
+          const offlineIdSet = new Set(offlineHits.map((s) => s.id));
+          const extraOnline = onlineHits.filter((s) => !offlineIdSet.has(s.id));
+
+          if (extraOnline.length > 0) {
+            setResults([...offlineHits, ...extraOnline]);
+            setOnlineFallbackNote(
+              `Tìm thêm ${extraOnline.length} bài từ kho Online`
+            );
+          }
+        } catch {
+          // Offline mode gracefully ignores network unavailability
+        } finally {
+          if (!cancelled && currentId === searchRequestId.current) {
+            setSearchingOnline(false);
+          }
+        }
+      } else {
+        setSearchingOnline(false);
+      }
+    };
+
+    const debounceMs = Platform.OS === 'web' ? 80 : 60;
+    const timer = setTimeout(() => {
+      void runSearch();
+    }, debounceMs);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query, category, apiBaseUrl]);
+
+  const recordRecentQuery = useCallback(
+    (term: string) => {
+      const clean = term.trim();
+      if (clean.length < 2) return;
+      const next = [
+        clean,
+        ...recentSearches.filter(
+          (item) => item.toLowerCase() !== clean.toLowerCase()
+        ),
+      ].slice(0, 8);
+      setRecentSearches(next);
+      void saveRecentSearches(next);
+    },
+    [recentSearches]
+  );
+
+  const handleSelectSong = (song: SongSearchResult) => {
+    Keyboard.dismiss();
+    if (query.trim()) {
+      recordRecentQuery(query.trim());
+    }
+    setSelectedSong(song);
+  };
+
+  const handleToggleSaveSong = (song: SongSearchResult) => {
+    setSavedSongs((prev) => {
+      const exists = prev.some((s) => s.id === song.id);
+      const next = exists
+        ? prev.filter((s) => s.id !== song.id)
+        : [song, ...prev];
+      void persistSavedSongs(next);
+      return next;
+    });
+  };
+
+  const handleRemoveSaved = (songId: string) => {
+    setSavedSongs((prev) => {
+      const next = prev.filter((s) => s.id !== songId);
+      void persistSavedSongs(next);
+      return next;
+    });
+  };
+
+  const handleSaveApiUrl = (nextUrl: string) => {
+    setApiBaseUrl(nextUrl);
+    void saveApiBaseUrl(nextUrl);
+    setSyncMessage('Đã lưu địa chỉ máy chủ.');
+  };
+
+  const handleTriggerSync = async () => {
+    setSyncing(true);
+    setSyncMessage(null);
+    try {
+      const payload = await syncSongsFromBackend(
+        apiBaseUrl,
+        stats.latestUpdatedAt
+      );
+      if (payload.songs.length > 0) {
+        await offlineDb.upsertSongs(payload.songs);
+      }
+      await saveLastSyncedAt(payload.serverTime);
+      setLastSyncedAt(payload.serverTime);
+      await refreshStatsAndSuggestions(category);
+      setSyncMessage(
+        payload.songs.length > 0
+          ? `Đã đồng bộ thêm ${payload.songs.length} bài hát mới về máy!`
+          : `Kho offline đã mới nhất (${payload.totalOnlineSongs} bài).`
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Không thể kết nối máy chủ';
+      setSyncMessage(`Chưa đồng bộ được: ${msg}`);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const trimmedQuery = query.trim();
+
+  return (
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: theme.background }]}
+      edges={['top', 'left', 'right']}
+    >
+      <StatusBar style={theme.isDark ? 'light' : 'dark'} />
+
+      {/* Top Navigation Bar */}
+      <View style={styles.topBar}>
+        <Text style={[styles.appTitle, { color: theme.textPrimary }]}>
+          Tìm Karaoke
+        </Text>
+
+        <View style={styles.topActions}>
+          <Pressable
+            onPress={() => {
+              setSyncMessage(null);
+              setSyncModalOpen(true);
+            }}
+            style={({ pressed }) => [
+              styles.offlinePill,
+              {
+                backgroundColor: theme.surfaceSecondary,
+                opacity: pressed ? 0.75 : 1,
+              },
+            ]}
+          >
+            <View
+              style={[styles.statusDot, { backgroundColor: theme.success }]}
+            />
+            <Text style={[styles.offlineText, { color: theme.textPrimary }]}>
+              Offline • {stats.total}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => setSavedModalOpen(true)}
+            style={({ pressed }) => [
+              styles.bookmarkBtn,
+              {
+                backgroundColor: theme.surfaceSecondary,
+                opacity: pressed ? 0.75 : 1,
+              },
+            ]}
+          >
+            <Ionicons
+              name={savedSongs.length > 0 ? 'bookmark' : 'bookmark-outline'}
+              size={18}
+              color={
+                savedSongs.length > 0 ? theme.accent : theme.textPrimary
+              }
+            />
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Prominent Search-First Bar */}
+      <View style={styles.searchSection}>
+        <View
+          style={[
+            styles.searchBar,
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.isDark ? theme.separator : 'transparent',
+            },
+          ]}
+        >
+          <Ionicons
+            name="search"
+            size={19}
+            color={theme.textTertiary}
+            style={styles.searchIcon}
+          />
+          <TextInput
+            ref={inputRef}
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Nhập vài chữ trong lời bài hát..."
+            placeholderTextColor={theme.textTertiary}
+            returnKeyType="search"
+            onSubmitEditing={() => {
+              if (trimmedQuery) recordRecentQuery(trimmedQuery);
+            }}
+            autoCorrect={false}
+            style={[styles.searchInput, { color: theme.textPrimary }]}
+          />
+          {query.length > 0 && (
+            <Pressable
+              onPress={() => {
+                setQuery('');
+                inputRef.current?.focus();
+              }}
+              hitSlop={10}
+              style={styles.clearBtn}
+            >
+              <Ionicons
+                name="close-circle"
+                size={19}
+                color={theme.textTertiary}
+              />
+            </Pressable>
+          )}
+        </View>
+
+        {/* Minimal Horizontal Filter Pills */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+        >
+          {FILTER_OPTIONS.map((opt) => {
+            const active = category === opt.key;
+            return (
+              <Pressable
+                key={opt.key}
+                onPress={() => setCategory(opt.key)}
+                style={[
+                  styles.filterPill,
+                  {
+                    backgroundColor: active
+                      ? theme.accent
+                      : theme.pillBackground,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.filterText,
+                    { color: active ? '#FFFFFF' : theme.pillText },
+                  ]}
+                >
+                  {opt.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      {/* Main Content Area */}
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
+        {trimmedQuery.length > 0 ? (
+          <>
+            {/* Search Results Card */}
+            {results.length > 0 ? (
+              <View
+                style={[styles.groupedCard, { backgroundColor: theme.surface }]}
+              >
+                {results.map((song, idx) => (
+                  <SongResultRow
+                    key={song.id}
+                    song={song}
+                    query={trimmedQuery}
+                    theme={theme}
+                    isLast={idx === results.length - 1}
+                    isSaved={savedIds.has(song.id)}
+                    onPress={handleSelectSong}
+                  />
+                ))}
+              </View>
+            ) : !searchingOnline ? (
+              <View
+                style={[
+                  styles.emptyStateCard,
+                  { backgroundColor: theme.surface },
+                ]}
+              >
+                <Ionicons
+                  name="musical-notes-outline"
+                  size={34}
+                  color={theme.textTertiary}
+                />
+                <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
+                  Chưa tìm thấy bài phù hợp
+                </Text>
+                <Text
+                  style={[styles.emptyHint, { color: theme.textSecondary }]}
+                >
+                  Thử nhập ngắn hơn 3–5 chữ rõ nhất trong điệp khúc, hoặc bấm
+                  mục Offline phía trên để đồng bộ thêm bài mới.
+                </Text>
+              </View>
+            ) : null}
+
+            {/* Online Fallback Indicator */}
+            {searchingOnline && (
+              <View style={styles.onlineStatusRow}>
+                <ActivityIndicator size="small" color={theme.accent} />
+                <Text
+                  style={[
+                    styles.onlineStatusText,
+                    { color: theme.textSecondary },
+                  ]}
+                >
+                  Đang tìm thêm trên kho Online...
+                </Text>
+              </View>
+            )}
+
+            {!!onlineFallbackNote && !searchingOnline && (
+              <Text
+                style={[
+                  styles.onlineNoteText,
+                  { color: theme.textSecondary },
+                ]}
+              >
+                {onlineFallbackNote}
+              </Text>
+            )}
+          </>
+        ) : (
+          <>
+            {/* Recent Searches */}
+            {recentSearches.length > 0 && (
+              <View style={styles.sectionBlock}>
+                <View style={styles.sectionHeaderRow}>
+                  <Text
+                    style={[styles.sectionTitle, { color: theme.textPrimary }]}
+                  >
+                    Tìm gần đây
+                  </Text>
+                  <Pressable
+                    onPress={() => {
+                      setRecentSearches([]);
+                      void saveRecentSearches([]);
+                    }}
+                  >
+                    <Text style={[styles.clearLink, { color: theme.accent }]}>
+                      Xóa
+                    </Text>
+                  </Pressable>
+                </View>
+
+                <View style={styles.chipsWrap}>
+                  {recentSearches.map((term) => (
+                    <Pressable
+                      key={term}
+                      onPress={() => setQuery(term)}
+                      style={({ pressed }) => [
+                        styles.historyChip,
+                        {
+                          backgroundColor: theme.pillBackground,
+                          opacity: pressed ? 0.72 : 1,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.historyChipText,
+                          { color: theme.pillText },
+                        ]}
+                      >
+                        {term}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            )}
+
+            {/* Quick Karaoke Suggestions */}
+            {suggestions.length > 0 && (
+              <View style={styles.sectionBlock}>
+                <Text
+                  style={[styles.sectionTitle, { color: theme.textPrimary }]}
+                >
+                  Bài hát quen thuộc
+                </Text>
+                <View
+                  style={[
+                    styles.groupedCard,
+                    { backgroundColor: theme.surface, marginTop: 10 },
+                  ]}
+                >
+                  {suggestions.map((song, idx) => (
+                    <SongResultRow
+                      key={song.id}
+                      song={song}
+                      query=""
+                      theme={theme}
+                      isLast={idx === suggestions.length - 1}
+                      isSaved={savedIds.has(song.id)}
+                      onPress={handleSelectSong}
+                    />
+                  ))}
+                </View>
+              </View>
+            )}
+          </>
+        )}
+      </ScrollView>
+
+      {/* Modals & Sheets */}
+      <KaraokeDetailSheet
+        song={selectedSong}
+        query={trimmedQuery}
+        theme={theme}
+        isSaved={selectedSong ? savedIds.has(selectedSong.id) : false}
+        onClose={() => setSelectedSong(null)}
+        onToggleSave={handleToggleSaveSong}
+      />
+
+      <SavedSongsModal
+        visible={savedModalOpen}
+        songs={savedSongs}
+        theme={theme}
+        onClose={() => setSavedModalOpen(false)}
+        onSelectSong={(song) => setSelectedSong(song)}
+        onRemoveSong={handleRemoveSaved}
+      />
+
+      <SyncSheetModal
+        visible={syncModalOpen}
+        theme={theme}
+        stats={stats}
+        apiBaseUrl={apiBaseUrl}
+        lastSyncedAt={lastSyncedAt}
+        syncing={syncing}
+        syncMessage={syncMessage}
+        onClose={() => setSyncModalOpen(false)}
+        onSaveApiUrl={handleSaveApiUrl}
+        onTriggerSync={() => void handleTriggerSync()}
+      />
+    </SafeAreaView>
+  );
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <KaraokeSearchScreen />
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 10,
+  },
+  appTitle: {
+    fontSize: 31,
+    fontWeight: '700',
+    letterSpacing: -0.7,
+  },
+  topActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  offlinePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 11,
+    paddingVertical: 6.5,
+    borderRadius: 999,
+    gap: 6,
+  },
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  offlineText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  bookmarkBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  searchSection: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
+  searchBar: {
+    height: 46,
+    borderRadius: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowColor: '#000',
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16.5,
+    paddingVertical: 8,
+  },
+  clearBtn: {
+    marginLeft: 6,
+  },
+  filterRow: {
+    paddingTop: 12,
+    paddingBottom: 4,
+    gap: 8,
+  },
+  filterPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 7.5,
+    borderRadius: 999,
+  },
+  filterText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 36,
+  },
+  groupedCard: {
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  emptyStateCard: {
+    borderRadius: 16,
+    paddingVertical: 32,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: '600',
+    marginTop: 10,
+  },
+  emptyHint: {
+    fontSize: 14,
+    textAlign: 'center',
+    lineHeight: 20,
+    marginTop: 6,
+  },
+  onlineStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+  },
+  onlineStatusText: {
+    fontSize: 13.5,
+  },
+  onlineNoteText: {
+    fontSize: 12.5,
+    textAlign: 'center',
+    marginTop: 10,
+  },
+  sectionBlock: {
+    marginTop: 16,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+  },
+  clearLink: {
+    fontSize: 14.5,
+    fontWeight: '500',
+  },
+  chipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  historyChip: {
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  historyChipText: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+});

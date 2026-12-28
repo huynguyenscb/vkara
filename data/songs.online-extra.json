@@ -1,0 +1,109 @@
+[
+  {
+    "id": "vn-031",
+    "title": "Một Bước Yêu Vạn Dặm Đau",
+    "artists": ["Mr. Siro"],
+    "category": "vn",
+    "lyricCues": [
+      "Một bước yêu vạn dặm đau lòng người ơi",
+      "Thế giới của anh chỉ xoay quanh nụ cười em",
+      "Ngày em bước đi mưa rơi ướt đẫm vai gầy",
+      "Càng cố quên lại càng nhớ khôn nguôi"
+    ],
+    "updatedAt": "2026-06-15T00:00:00.000Z"
+  },
+  {
+    "id": "vn-032",
+    "title": "Hồng Nhan",
+    "artists": ["Jack"],
+    "category": "vn",
+    "lyricCues": [
+      "Và dòng thư tay em gửi trao anh ngày nào",
+      "Giờ còn lại gì ngoài nỗi đau khôn cùng",
+      "Hồng nhan bạc phận theo gió mây trôi xa",
+      "Lục bình trôi trên sông chiều quê vắng"
+    ],
+    "updatedAt": "2026-06-15T00:00:00.000Z"
+  },
+  {
+    "id": "vn-033",
+    "title": "Ai Chung Tình Được Mãi",
+    "artists": ["Đinh Tùng Huy", "Trung Quân"],
+    "category": "vn",
+    "lyricCues": [
+      "Nhiều khi muốn một mình nhưng sợ cô đơn",
+      "Sợ cảm giác trống vắng mỗi khi đêm về",
+      "Bình minh ơi dậy chưa cà phê sáng với tôi được không",
+      "Ai chung tình được mãi khi lòng người đổi thay"
+    ],
+    "updatedAt": "2026-06-15T00:00:00.000Z"
+  },
+  {
+    "id": "vn-034",
+    "title": "Ngày Chưa Giông Bão",
+    "artists": ["Bùi Lan Hương", "Tùng Dương"],
+    "category": "vn",
+    "lyricCues": [
+      "Khi anh qua thung lũng và bóng đêm ghì bàn chân",
+      "Đời khiến anh chẳng còn nhiều bâng khuâng",
+      "Ta yêu sai hay đúng còn thấy đau là còn thương",
+      "Nhớ ngày chưa giông bão ta bình yên bên nhau"
+    ],
+    "updatedAt": "2026-06-15T00:00:00.000Z"
+  },
+  {
+    "id": "vn-035",
+    "title": "Về Đâu Mái Tóc Người Thương",
+    "artists": ["Quang Lê", "Hoài Lâm"],
+    "category": "vn",
+    "lyricCues": [
+      "Hồn lỡ sa vào đôi mắt em",
+      "Chiều nao xõa tóc ngồi bên rèm",
+      "Thầm ước nhưng nào đâu dám nói",
+      "Khép tâm tư lại thôi đường hoa vẫn chưa mở lối"
+    ],
+    "updatedAt": "2026-06-15T00:00:00.000Z"
+  },
+  {
+    "id": "fn-013",
+    "title": "Độ Ta Không Độ Nàng",
+    "originalTitle": "Du Wo Bu Du Ta (Nhạc Hoa lời Việt)",
+    "artists": ["Anh Duy", "Phương Thanh"],
+    "category": "foreign_vn",
+    "lyricCues": [
+      "Phật ở trên kia cao quá mãi mãi không độ tới nàng",
+      "Vạn dặm tương tư vì ai tiếng mõ vang giữa đêm thâu",
+      "Cớ sao độ ta không độ nàng",
+      "Hoa rơi cửa Phật lệ nhòa mắt ai"
+    ],
+    "updatedAt": "2026-06-15T00:00:00.000Z"
+  },
+  {
+    "id": "fn-014",
+    "title": "Tây Vương Nữ Quốc (Nữ Nhi Tình)",
+    "originalTitle": "Nu Er Qing (Tây Du Ký - Nhạc Hoa lời Việt)",
+    "artists": ["Quỳnh Trang", "Tố My"],
+    "category": "foreign_vn",
+    "lyricCues": [
+      "Uyên ương đôi lứa sánh vai bên hồ",
+      "Hỏi thế gian tình ái là chi",
+      "Vương quyền phú quý nào có nghĩa lý gì",
+      "Chỉ mong kiếp này được ở bên người thương"
+    ],
+    "updatedAt": "2026-06-15T00:00:00.000Z"
+  },
+  {
+    "id": "fn-015",
+    "title": "Bang Bang (Khi Xưa Ta Bé)",
+    "originalTitle": "Bang Bang (Cher / Dalida)",
+    "artists": ["Thanh Lan", "Mỹ Tâm"],
+    "category": "foreign_vn",
+    "lyricCues": [
+      "Khi xưa ta bé ta chơi bắn súng",
+      "Em mặc áo trắng anh mặc áo đen",
+      "Bang bang anh bắn em ngã xuống đất",
+      "Thời thơ ấu đi qua còn lại nỗi nhớ"
+    ],
+    "updatedAt": "2026-06-15T00:00:00.000Z"
+  }
+]

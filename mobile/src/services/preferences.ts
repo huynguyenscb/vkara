@@ -1,0 +1,90 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { SongSearchResult } from '../types/song';
+
+const KEYS = {
+  RECENT_SEARCHES: 'tim_karaoke_recent_searches_v1',
+  SAVED_SONGS: 'tim_karaoke_saved_songs_v1',
+  API_BASE_URL: 'tim_karaoke_api_base_url_v1',
+  LAST_SYNCED_AT: 'tim_karaoke_last_synced_at_v1',
+};
+
+const DEFAULT_API_URL =
+  process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8787';
+
+const DEFAULT_RECENT = ['cắt đôi nỗi sầu', 'người tình mùa đông', 'duyên phận'];
+
+export async function loadRecentSearches(): Promise<string[]> {
+  try {
+    const raw = await AsyncStorage.getItem(KEYS.RECENT_SEARCHES);
+    if (!raw) return DEFAULT_RECENT;
+    const parsed = JSON.parse(raw) as string[];
+    return Array.isArray(parsed) ? parsed : DEFAULT_RECENT;
+  } catch {
+    return DEFAULT_RECENT;
+  }
+}
+
+export async function saveRecentSearches(items: string[]): Promise<void> {
+  try {
+    await AsyncStorage.setItem(
+      KEYS.RECENT_SEARCHES,
+      JSON.stringify(items.slice(0, 10))
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export async function loadSavedSongs(): Promise<SongSearchResult[]> {
+  try {
+    const raw = await AsyncStorage.getItem(KEYS.SAVED_SONGS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as SongSearchResult[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function persistSavedSongs(
+  songs: SongSearchResult[]
+): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.SAVED_SONGS, JSON.stringify(songs));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export async function loadApiBaseUrl(): Promise<string> {
+  try {
+    const raw = await AsyncStorage.getItem(KEYS.API_BASE_URL);
+    return raw || DEFAULT_API_URL;
+  } catch {
+    return DEFAULT_API_URL;
+  }
+}
+
+export async function saveApiBaseUrl(url: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.API_BASE_URL, url);
+  } catch {
+    // ignore
+  }
+}
+
+export async function loadLastSyncedAt(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(KEYS.LAST_SYNCED_AT);
+  } catch {
+    return null;
+  }
+}
+
+export async function saveLastSyncedAt(iso: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.LAST_SYNCED_AT, iso);
+  } catch {
+    // ignore
+  }
+}

@@ -1,0 +1,379 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SQLite from 'expo-sqlite';
+import { Platform } from 'react-native';
+import offlineSeedData from '../data/offlineSeed.json';
+import type {
+  FilterCategory,
+  OfflineCatalogStats,
+  SongCategory,
+  SongSearchResult,
+  SongSeedRecord,
+} from '../types/song';
+import {
+  buildFtsQuery,
+  extractBestMatch,
+  formatSingleLineSnippet,
+  normalizeVietnamese,
+} from '../utils/vietnameseSearch';
+
+interface SqliteSongRow {
+  id: string;
+  title: string;
+  original_title: string | null;
+  artists_json: string;
+  category: SongCategory;
+  lyric_cues_json: string;
+  updated_at: string;
+}
+
+const WEB_CATALOG_STORAGE_KEY = 'tim_karaoke_web_catalog_v1';
+
+class OfflineSongDatabase {
+  private sqliteDb: SQLite.SQLiteDatabase | null = null;
+  private webSongs: SongSeedRecord[] = [];
+  private initialized = false;
+  private initPromise: Promise<void> | null = null;
+
+  async init(): Promise<void> {
+    if (this.initialized) return;
+    if (this.initPromise) return this.initPromise;
+
+    this.initPromise = this.doInit();
+    await this.initPromise;
+  }
+
+  private async doInit(): Promise<void> {
+    const seedRecords = offlineSeedData as SongSeedRecord[];
+
+    if (Platform.OS === 'web') {
+      try {
+        const stored = await AsyncStorage.getItem(WEB_CATALOG_STORAGE_KEY);
+        if (stored) {
+          this.webSongs = JSON.parse(stored) as SongSeedRecord[];
+        } else {
+          this.webSongs = [...seedRecords];
+          await AsyncStorage.setItem(
+            WEB_CATALOG_STORAGE_KEY,
+            JSON.stringify(this.webSongs)
+          );
+        }
+      } catch {
+        this.webSongs = [...seedRecords];
+      }
+      this.initialized = true;
+      return;
+    }
+
+    const db = await SQLite.openDatabaseAsync('tim_karaoke.db');
+    this.sqliteDb = db;
+
+    await db.execAsync(`
+      PRAGMA journal_mode = WAL;
+
+      CREATE TABLE IF NOT EXISTS songs (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        original_title TEXT,
+        artists_json TEXT NOT NULL,
+        category TEXT NOT NULL,
+        lyric_cues_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_songs_category ON songs(category);
+      CREATE INDEX IF NOT EXISTS idx_songs_updated_at ON songs(updated_at);
+
+      CREATE VIRTUAL TABLE IF NOT EXISTS songs_fts USING fts5(
+        song_id UNINDEXED,
+        title_norm,
+        original_title_norm,
+        artists_norm,
+        cues_norm,
+        tokenize = 'unicode61'
+      );
+    `);
+
+    const countRow = await db.getFirstAsync<{ total: number }>(
+      'SELECT COUNT(*) as total FROM songs'
+    );
+    if (!countRow || countRow.total === 0) {
+      await this.upsertSongs(seedRecords);
+    }
+
+    this.initialized = true;
+  }
+
+  async upsertSongs(songs: SongSeedRecord[]): Promise<number> {
+    if (songs.length === 0) return 0;
+
+    if (Platform.OS === 'web') {
+      const map = new Map<string, SongSeedRecord>();
+      for (const s of this.webSongs) map.set(s.id, s);
+      for (const s of songs) map.set(s.id, s);
+      this.webSongs = Array.from(map.values());
+      try {
+        await AsyncStorage.setItem(
+          WEB_CATALOG_STORAGE_KEY,
+          JSON.stringify(this.webSongs)
+        );
+      } catch {
+        // Ignore storage quota errors in web preview
+      }
+      return songs.length;
+    }
+
+    const db = this.sqliteDb;
+    if (!db) throw new Error('SQLite database not initialized');
+
+    await db.withTransactionAsync(async () => {
+      for (const song of songs) {
+        const sanitizedCues = song.lyricCues
+          .map((c) => c.trim())
+          .filter(Boolean)
+          .slice(0, 8);
+        const updatedAt = song.updatedAt || new Date().toISOString();
+
+        await db.runAsync(
+          `INSERT INTO songs (id, title, original_title, artists_json, category, lyric_cues_json, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+             title = excluded.title,
+             original_title = excluded.original_title,
+             artists_json = excluded.artists_json,
+             category = excluded.category,
+             lyric_cues_json = excluded.lyric_cues_json,
+             updated_at = excluded.updated_at`,
+          [
+            song.id,
+            song.title.trim(),
+            song.originalTitle?.trim() || null,
+            JSON.stringify(song.artists),
+            song.category,
+            JSON.stringify(sanitizedCues),
+            updatedAt,
+          ]
+        );
+
+        await db.runAsync('DELETE FROM songs_fts WHERE song_id = ?', [song.id]);
+        await db.runAsync(
+          `INSERT INTO songs_fts (song_id, title_norm, original_title_norm, artists_norm, cues_norm)
+           VALUES (?, ?, ?, ?, ?)`,
+          [
+            song.id,
+            normalizeVietnamese(song.title),
+            normalizeVietnamese(song.originalTitle ?? ''),
+            normalizeVietnamese(song.artists.join(' ')),
+            normalizeVietnamese(sanitizedCues.join(' ')),
+          ]
+        );
+      }
+    });
+
+    return songs.length;
+  }
+
+  private rowToRecord(row: SqliteSongRow): SongSeedRecord {
+    return {
+      id: row.id,
+      title: row.title,
+      originalTitle: row.original_title ?? undefined,
+      artists: JSON.parse(row.artists_json) as string[],
+      category: row.category,
+      lyricCues: JSON.parse(row.lyric_cues_json) as string[],
+      updatedAt: row.updated_at,
+    };
+  }
+
+  async searchOffline(
+    rawQuery: string,
+    category: FilterCategory = 'all',
+    limit = 20
+  ): Promise<SongSearchResult[]> {
+    await this.init();
+    const query = rawQuery.trim();
+    if (!query) return [];
+
+    let candidates: SongSeedRecord[] = [];
+
+    if (Platform.OS === 'web') {
+      candidates =
+        category === 'all'
+          ? this.webSongs
+          : this.webSongs.filter((s) => s.category === category);
+    } else {
+      const db = this.sqliteDb;
+      if (!db) return [];
+
+      const categoryClause = category === 'all' ? '' : 'AND s.category = ?';
+
+      const queryFts = async (
+        ftsExpr: string,
+        candidateLimit: number
+      ): Promise<SqliteSongRow[]> => {
+        if (!ftsExpr) return [];
+        const sql = `
+          SELECT s.*
+          FROM songs_fts f
+          JOIN songs s ON s.id = f.song_id
+          WHERE songs_fts MATCH ?
+          ${categoryClause}
+          LIMIT ?
+        `;
+        const params =
+          category === 'all'
+            ? [ftsExpr, candidateLimit]
+            : [ftsExpr, category, candidateLimit];
+        return db.getAllAsync<SqliteSongRow>(sql, params);
+      };
+
+      let rows = await queryFts(buildFtsQuery(query, true), limit * 3);
+
+      if (rows.length < 5) {
+        const relaxed = await queryFts(buildFtsQuery(query, false), limit * 4);
+        const seen = new Set(rows.map((r) => r.id));
+        for (const r of relaxed) {
+          if (!seen.has(r.id)) {
+            seen.add(r.id);
+            rows.push(r);
+          }
+        }
+      }
+
+      if (rows.length === 0) {
+        rows =
+          category === 'all'
+            ? await db.getAllAsync<SqliteSongRow>('SELECT * FROM songs LIMIT 300')
+            : await db.getAllAsync<SqliteSongRow>(
+                'SELECT * FROM songs WHERE category = ? LIMIT 300',
+                [category]
+              );
+      }
+
+      candidates = rows.map((r) => this.rowToRecord(r));
+    }
+
+    const scored: SongSearchResult[] = [];
+    for (const record of candidates) {
+      const match = extractBestMatch({
+        title: record.title,
+        originalTitle: record.originalTitle,
+        artists: record.artists,
+        lyricCues: record.lyricCues,
+        query,
+      });
+
+      if (match.score > 0) {
+        scored.push({
+          id: record.id,
+          title: record.title,
+          originalTitle: record.originalTitle,
+          artists: record.artists,
+          category: record.category,
+          matchedSnippet: match.matchedSnippet,
+          matchSource: match.matchSource,
+          score: match.score,
+          source: 'offline',
+          updatedAt: record.updatedAt,
+        });
+      }
+    }
+
+    scored.sort(
+      (a, b) => b.score - a.score || a.title.localeCompare(b.title, 'vi')
+    );
+    return scored.slice(0, limit);
+  }
+
+  async getPopularSuggestions(
+    category: FilterCategory = 'all',
+    limit = 6
+  ): Promise<SongSearchResult[]> {
+    await this.init();
+
+    let records: SongSeedRecord[] = [];
+    if (Platform.OS === 'web') {
+      records = (
+        category === 'all'
+          ? this.webSongs
+          : this.webSongs.filter((s) => s.category === category)
+      ).slice(0, limit);
+    } else if (this.sqliteDb) {
+      const rows =
+        category === 'all'
+          ? await this.sqliteDb.getAllAsync<SqliteSongRow>(
+              'SELECT * FROM songs LIMIT ?',
+              [limit]
+            )
+          : await this.sqliteDb.getAllAsync<SqliteSongRow>(
+              'SELECT * FROM songs WHERE category = ? LIMIT ?',
+              [category, limit]
+            );
+      records = rows.map((r) => this.rowToRecord(r));
+    }
+
+    return records.map((r) => ({
+      id: r.id,
+      title: r.title,
+      originalTitle: r.originalTitle,
+      artists: r.artists,
+      category: r.category,
+      matchedSnippet: formatSingleLineSnippet(r.lyricCues[0] ?? ''),
+      matchSource: 'lyrics',
+      score: 1,
+      source: 'offline',
+      updatedAt: r.updatedAt,
+    }));
+  }
+
+  async getStats(): Promise<OfflineCatalogStats> {
+    await this.init();
+
+    if (Platform.OS === 'web') {
+      const vn = this.webSongs.filter((s) => s.category === 'vn').length;
+      const foreign_vn = this.webSongs.filter(
+        (s) => s.category === 'foreign_vn'
+      ).length;
+      const latest = this.webSongs.reduce<string | null>((acc, s) => {
+        if (!acc || s.updatedAt > acc) return s.updatedAt;
+        return acc;
+      }, null);
+      return {
+        total: this.webSongs.length,
+        vn,
+        foreign_vn,
+        latestUpdatedAt: latest,
+      };
+    }
+
+    const db = this.sqliteDb;
+    if (!db) {
+      return { total: 0, vn: 0, foreign_vn: 0, latestUpdatedAt: null };
+    }
+
+    const total =
+      (await db.getFirstAsync<{ c: number }>('SELECT COUNT(*) as c FROM songs'))
+        ?.c ?? 0;
+    const vn =
+      (
+        await db.getFirstAsync<{ c: number }>(
+          "SELECT COUNT(*) as c FROM songs WHERE category = 'vn'"
+        )
+      )?.c ?? 0;
+    const foreign_vn =
+      (
+        await db.getFirstAsync<{ c: number }>(
+          "SELECT COUNT(*) as c FROM songs WHERE category = 'foreign_vn'"
+        )
+      )?.c ?? 0;
+    const latest =
+      (
+        await db.getFirstAsync<{ m: string | null }>(
+          'SELECT MAX(updated_at) as m FROM songs'
+        )
+      )?.m ?? null;
+
+    return { total, vn, foreign_vn, latestUpdatedAt: latest };
+  }
+}
+
+export const offlineDb = new OfflineSongDatabase();

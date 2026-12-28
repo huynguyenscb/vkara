@@ -1,0 +1,560 @@
+[
+  {
+    "id": "vn-001",
+    "title": "Người Ấy",
+    "artists": ["Trịnh Thăng Bình"],
+    "category": "vn",
+    "lyricCues": [
+      "Hôm qua anh thấy em bước đi bên ai",
+      "Người ấy có tốt với em yêu em như anh đã từng yêu",
+      "Người ấy có biết tính em hay trách móc",
+      "Đừng để giọt nước mắt em rơi"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-002",
+    "title": "Ánh Nắng Của Anh",
+    "artists": ["Đức Phúc"],
+    "category": "vn",
+    "lyricCues": [
+      "Từ bao lâu nay anh cứ mãi cô đơn bơ vơ",
+      "Rồi khi em đến mang theo ánh nắng",
+      "Cầm tay anh dựa vai anh kề bên anh nơi này có anh",
+      "Gió mang câu ca ngàn lời yêu thương"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-003",
+    "title": "Chân Tình",
+    "artists": ["Vân Trường", "Quang Dũng"],
+    "category": "vn",
+    "lyricCues": [
+      "Mùa xuân ơi ta nghe mùa xuân hát bên kia trời",
+      "Đồi núi xanh ngời đâu đây tiếng đàn cầm buông lơi",
+      "Tình yêu đến em không mong đợi gì",
+      "Tình yêu đi em không hề hối tiếc"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-004",
+    "title": "Duyên Phận",
+    "artists": ["Như Quỳnh", "Lệ Quyên"],
+    "category": "vn",
+    "lyricCues": [
+      "Phận làm con gái chưa một lần yêu ai",
+      "Nhìn về tương lai mà thấy như sông rộng đường dài",
+      "Mẹ cha đã tính chuyện trầu cau",
+      "Nước mắt rơi theo từng đêm thâu"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-005",
+    "title": "Đắp Mộ Cuộc Tình",
+    "artists": ["Đan Nguyên", "Quang Lê"],
+    "category": "vn",
+    "lyricCues": [
+      "Say giấc mộng ban đầu yêu người thuở mới đôi mươi",
+      "Em đang độ trăng tròn từng ngày qua phố áo em trắng cả đường về",
+      "Hai mươi năm cuộc tình giờ còn lại gì",
+      "Đắp mộ cuộc tình cho người năm xưa"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-006",
+    "title": "Vùng Lá Me Bay",
+    "artists": ["Như Quỳnh", "Lệ Quyên"],
+    "category": "vn",
+    "lyricCues": [
+      "Nhìn lá me bay nhớ kỷ niệm hai chúng mình",
+      "Ngày đó quen nhau vương chút tình trên tóc mây",
+      "Đôi mắt thơ ngây hoa nắng ươm đầy",
+      "Mình dìu nhau đi dưới hàng me xanh"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-007",
+    "title": "Sầu Tím Thiệp Hồng",
+    "artists": ["Quang Lê", "Lệ Quyên"],
+    "category": "vn",
+    "lyricCues": [
+      "Từ lúc quen nhau chưa nói một lời gì",
+      "Tỏ tình ta mến nhau",
+      "Nhiều đêm ngắm sao mơ ước duyên mình bền lâu",
+      "Thiệp hồng trao tay mà lòng nghe đắng cay"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-008",
+    "title": "Cắt Đôi Nỗi Sầu",
+    "artists": ["Tăng Duy Tân"],
+    "category": "vn",
+    "lyricCues": [
+      "Cắt đôi nỗi sầu anh buông tay cắt đôi nỗi sầu",
+      "Anh cắt đi cả bóng hình anh mang theo bên mình bấy lâu",
+      "Nỗi đau đã cạn cơn mưa trong tim cũng đã tan",
+      "Anh bán đi mọi nỗi buồn để chẳng còn gì ngoài bình yên"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-009",
+    "title": "Bên Trên Tầng Lầu",
+    "artists": ["Tăng Duy Tân"],
+    "category": "vn",
+    "lyricCues": [
+      "Em ơi đừng khóc bóng tối trước mắt sẽ bắt em đi",
+      "Em ơi đừng lo em ơi đừng cho tương lai vụt tắt",
+      "Sâu trong màu mắt có chút tiếc nuối phút cuối chỉ vì",
+      "Em đâu hề sai em đâu thể mãi để trái tim đau"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-010",
+    "title": "Nơi Này Có Anh",
+    "artists": ["Sơn Tùng M-TP"],
+    "category": "vn",
+    "lyricCues": [
+      "Em là ai từ đâu bước đến nơi đây dịu dàng chân phương",
+      "Cầm tay anh dựa vai anh kề bên anh nơi này có anh",
+      "Mùa xuân đến bình yên cho anh những giấc mơ",
+      "Hạ lưu giữ ngày mưa ngọt ngào nên thơ"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-011",
+    "title": "Cơn Mưa Ngang Qua",
+    "artists": ["Sơn Tùng M-TP"],
+    "category": "vn",
+    "lyricCues": [
+      "Cơn mưa ngang qua mang em đi xa",
+      "Cơn mưa đi ngang qua đừng làm rơi thêm những giọt lệ nhòa",
+      "Đâu rồi những chiếc hôn nồng say",
+      "Lòng anh thêm chơi vơi khi em không còn nơi đây"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-012",
+    "title": "Em Của Ngày Hôm Qua",
+    "artists": ["Sơn Tùng M-TP"],
+    "category": "vn",
+    "lyricCues": [
+      "Em đang nơi nào có biết chăng lòng anh",
+      "Đừng nhìn anh nữa đôi mắt ngày xưa giờ ở đâu",
+      "Em hãy cứ đi đi hãy cứ xa anh đi",
+      "Trả lại cho anh em của ngày hôm qua"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-013",
+    "title": "Phía Sau Một Cô Gái",
+    "artists": ["Soobin Hoàng Sơn"],
+    "category": "vn",
+    "lyricCues": [
+      "Nhiều khi anh mong được một lần nói ra hết tất cả thay vì",
+      "Ngồi lặng im nghe em kể về anh ta bằng đôi mắt lấp lánh",
+      "Nên anh lùi bước về sau để thấy em rõ hơn",
+      "Để có thể ngắm em từ xa âu yếm hơn"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-014",
+    "title": "Nàng Thơ",
+    "artists": ["Hoàng Dũng"],
+    "category": "vn",
+    "lyricCues": [
+      "Em ngày em đánh rơi nụ cười vào anh",
+      "Có nghĩ sau này em sẽ chờ",
+      "Và vô tư cho đi hết những ngây thơ",
+      "Em là nàng thơ của riêng anh"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-015",
+    "title": "Tháng Tư Là Lời Nói Dối Của Em",
+    "artists": ["Hà Anh Tuấn"],
+    "category": "vn",
+    "lyricCues": [
+      "Mùa xuân có em như chưa bắt đầu",
+      "Và cơn gió như khẽ mơn man lay từng nhành hoa rơi",
+      "Tháng tư là lời nói dối của em",
+      "Ký ức ấy anh giữ mãi trong tim"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-016",
+    "title": "Xuân Thì",
+    "artists": ["Hà Anh Tuấn"],
+    "category": "vn",
+    "lyricCues": [
+      "Em như bông hoa rừng nở giữa trời mây",
+      "Có một thời ta đã yêu nhau say đắm",
+      "Bồi hồi nhớ về tuổi xuân thì",
+      "Qua đi không trở lại những ngày xanh"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-017",
+    "title": "Dĩ Vãng Cuộc Tình",
+    "artists": ["Tuấn Hưng", "Duy Mạnh"],
+    "category": "vn",
+    "lyricCues": [
+      "Thà rằng xưa đừng quen nhau thì giờ đâu phải khổ đau",
+      "Đành lòng quên sao em ơi bao kỷ niệm xưa",
+      "Gió rét đông về lòng anh thêm tái tê",
+      "Nhớ em từng đêm trong dĩ vãng cuộc tình"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-018",
+    "title": "Kiếp Đỏ Đen",
+    "artists": ["Duy Mạnh"],
+    "category": "vn",
+    "lyricCues": [
+      "Giờ đây anh đã hiểu ra vì sao em rời xa",
+      "Một lần chơi bời sa ngã vào kiếp đỏ đen",
+      "Tiền bạc trắng tay bạn bè cũng quay lưng",
+      "Khuyên ai đừng bước vào con đường đỏ đen"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-019",
+    "title": "Tìm Lại Bầu Trời",
+    "artists": ["Tuấn Hưng"],
+    "category": "vn",
+    "lyricCues": [
+      "Anh đã sai khi để mất em",
+      "Nhìn bầu trời đêm sao rơi mà lòng nghe quạnh hiu",
+      "Tìm lại bầu trời ngày xưa có em bên cạnh",
+      "Xin lỗi em người anh yêu nhất đời"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-020",
+    "title": "Nắm Lấy Tay Anh",
+    "artists": ["Tuấn Hưng"],
+    "category": "vn",
+    "lyricCues": [
+      "Cầm tay anh nhé em đừng buông lơi",
+      "Dù mai sau giông bão có kéo đến bất ngờ",
+      "Nắm lấy tay anh đi hết đoạn đường dài",
+      "Mãi yêu em không đổi thay"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-021",
+    "title": "Ước Gì",
+    "artists": ["Mỹ Tâm"],
+    "category": "vn",
+    "lyricCues": [
+      "Em đã sống những đêm trời có ánh trăng chiếu vàng",
+      "Em đã sống những đêm ngoài kia biển ru bờ cát",
+      "Ước gì anh ở đây giờ này",
+      "Ước gì anh cùng em chuyện trò"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-022",
+    "title": "Họa Mi Tóc Nâu",
+    "artists": ["Mỹ Tâm"],
+    "category": "vn",
+    "lyricCues": [
+      "Một ngày nắng mới lên dịu dàng trên phố quen",
+      "Họa mi tóc nâu hát vang giữa trời xanh",
+      "Nụ cười rạng rỡ mang theo bao yêu thương",
+      "Để lòng ai xao xuyến mãi không nguôi"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-023",
+    "title": "Biển Tình",
+    "artists": ["Đàm Vĩnh Hưng", "Quang Lê", "Lệ Quyên"],
+    "category": "vn",
+    "lyricCues": [
+      "Nằm nghe sóng vỗ từng lớp xa",
+      "Bọt tràn theo từng làn gió đưa",
+      "Một vầng trăng sáng với tình yêu chúng ta",
+      "Vượt ngàn hải lý cũng không phai nhòa"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-024",
+    "title": "Thành Phố Buồn",
+    "artists": ["Chế Linh", "Đàm Vĩnh Hưng"],
+    "category": "vn",
+    "lyricCues": [
+      "Thành phố nào nhớ không em",
+      "Nơi chúng mình tìm phút êm đềm",
+      "Thành phố nào vừa đi đã mỏi",
+      "Đường quanh co quyện gốc thông già"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-025",
+    "title": "Diễm Xưa",
+    "artists": ["Khánh Ly", "Hồng Nhung"],
+    "category": "vn",
+    "lyricCues": [
+      "Mưa vẫn mưa bay trên tầng tháp cổ",
+      "Dài tay em mấy thuở mắt xanh xao",
+      "Nghe lá thu mưa reo mòn gót nhỏ",
+      "Đường dài hun hút cho mắt thêm sâu"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-026",
+    "title": "Cát Bụi",
+    "artists": ["Khánh Ly", "Quang Dũng"],
+    "category": "vn",
+    "lyricCues": [
+      "Hạt bụi nào hóa kiếp thân tôi",
+      "Để một mai vươn hình hài lớn dậy",
+      "Ôi cát bụi tuyệt vời",
+      "Mặt trời soi một kiếp rong chơi"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-027",
+    "title": "Hoa Nở Không Màu",
+    "artists": ["Hoài Lâm"],
+    "category": "vn",
+    "lyricCues": [
+      "Chỉ là nỗi nhớ mãi đứng sau cuộc tình đã lỡ",
+      "Chỉ là cơn mơ cuốn theo cả một trời thương nhớ",
+      "Tình yêu đã phai phôi như đóa hoa nở không màu",
+      "Gửi lại cho em những tháng năm bình yên"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-028",
+    "title": "Sóng Gió",
+    "artists": ["Jack", "K-ICM"],
+    "category": "vn",
+    "lyricCues": [
+      "Hồng trần trên đôi cánh tay họa đời em trong phút giây",
+      "Từ ngày thơ ấy còn ngủ mơ đến khi em thờ ơ",
+      "Trời ban ánh sáng năm tháng tư bề dáng ai về chung lối",
+      "Người mang tia nắng nhưng cớ sao còn tăm tối"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-029",
+    "title": "Tình Thắm Duyên Quê",
+    "artists": ["Quang Linh", "Cẩm Ly"],
+    "category": "vn",
+    "lyricCues": [
+      "Tình thắm duyên quê hương lúa thơm đồng xanh",
+      "Đôi ta chung bước trên con đường làng",
+      "Chiều nghiêng bóng nắng tiếng sáo diều vi vu",
+      "Hẹn ước trăm năm gắn bó keo sơn"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "vn-030",
+    "title": "Bông Điên Điển",
+    "artists": ["Phi Nhung", "Cẩm Ly"],
+    "category": "vn",
+    "lyricCues": [
+      "Thương em mùa nước nổi bông điên điển nở vàng",
+      "Chiều quê mênh mông tiếng hò ai thiết tha",
+      "Chiếc xuồng ba lá đưa em qua sông",
+      "Nhớ hoài hương vị bông điên điển quê nhà"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "fn-001",
+    "title": "Tình Đơn Phương",
+    "originalTitle": "Koi no Yokan / 999 (Nhạc Nhật - Hoa lời Việt)",
+    "artists": ["Lam Trường", "Đan Trường"],
+    "category": "foreign_vn",
+    "lyricCues": [
+      "Nhiều lúc muốn nói với em lòng anh đã trót yêu em",
+      "Dù biết trái tim em giờ đây đã có bóng hình ai",
+      "Lòng thầm mơ ngày mai em quay về đây",
+      "Ôm mối tình đơn phương trong lặng im"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "fn-002",
+    "title": "Kiếp Ve Sầu",
+    "originalTitle": "Nhạc Hoa lời Việt",
+    "artists": ["Đan Trường"],
+    "category": "foreign_vn",
+    "lyricCues": [
+      "Đời người như kiếp ve sầu hát vang giữa mùa hạ",
+      "Đêm dài thao thức nhớ thương bóng dáng người xưa",
+      "Cơn mưa rơi mãi trên lối về cô đơn",
+      "Tình yêu vụt bay như giấc mộng thoáng qua"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "fn-003",
+    "title": "Người Tình Mùa Đông",
+    "originalTitle": "Rouge (Miyuki Nakajima)",
+    "artists": ["Như Quỳnh", "Hà Anh Tuấn"],
+    "category": "foreign_vn",
+    "lyricCues": [
+      "Đường vào tim em ôi băng giá",
+      "Trời mùa đông mây vẫn hay đi về",
+      "Vẫn mưa mưa rơi trên đường thầm thì",
+      "Vì đâu mưa em không đến"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "fn-004",
+    "title": "999 Đóa Hồng",
+    "originalTitle": "Jiu Bai Jiu Shi Jiu Duo Mei Gui (Thái Chính Tiêu)",
+    "artists": ["Lý Hải", "Lam Trường"],
+    "category": "foreign_vn",
+    "lyricCues": [
+      "Chín trăm chín mươi chín đóa hoa hồng",
+      "Tặng cho em người anh yêu thiết tha",
+      "Dù năm tháng phôi pha tình anh vẫn nguyên vẹn",
+      "Chờ em quay về bên hiên nắng mai"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "fn-005",
+    "title": "Bến Thượng Hải",
+    "originalTitle": "Shanghai Bund (Diệp Lệ Nghi)",
+    "artists": ["Nguyễn Hưng", "Đàm Vĩnh Hưng"],
+    "category": "foreign_vn",
+    "lyricCues": [
+      "Sóng xô bến Thượng Hải cuộn trào bao kỷ niệm",
+      "Dòng sông Hoàng Phố chảy mãi không ngừng",
+      "Ân oán tình thù theo dòng nước trôi xa",
+      "Ai hay lòng người đổi thay qua năm tháng"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "fn-006",
+    "title": "Nụ Hôn Biệt Ly",
+    "originalTitle": "Wen Bie / Goodbye Kiss (Trương Học Hữu)",
+    "artists": ["Minh Thuận", "Đan Trường"],
+    "category": "foreign_vn",
+    "lyricCues": [
+      "Trao nhau nụ hôn biệt ly trong chiều mưa rơi",
+      "Từ đây đôi ngả chia xa biết bao giờ gặp lại",
+      "Giữ mãi trong tim hơi ấm ngày nào",
+      "Đêm vắng mình anh nghe nỗi buồn dâng tràn"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "fn-007",
+    "title": "Mưa Trên Cuộc Tình",
+    "originalTitle": "Nhạc Hoa lời Việt",
+    "artists": ["Đan Trường"],
+    "category": "foreign_vn",
+    "lyricCues": [
+      "Cơn mưa chiều nay rơi trên cuộc tình lỡ làng",
+      "Bóng em khuất dần sau màn sương trắng",
+      "Còn lại nơi đây bao lời hứa năm xưa",
+      "Lòng anh nhói đau giữa phố khuya lạnh giá"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "fn-008",
+    "title": "Tình Khúc Vàng",
+    "originalTitle": "Nhạc Hoa lời Việt",
+    "artists": ["Đan Trường"],
+    "category": "foreign_vn",
+    "lyricCues": [
+      "Viết tặng em bản tình khúc vàng ngày chung đôi",
+      "Ánh trăng khuya soi bước chân hai người",
+      "Dẫu thời gian trôi tình ta mãi không phai",
+      "Ngọt ngào vang lên giai điệu yêu thương"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "fn-009",
+    "title": "Ánh Trăng Nói Hộ Lòng Tôi",
+    "originalTitle": "Yue Liang Dai Biao Wo De Xin (Đặng Lệ Quân)",
+    "artists": ["Lệ Quyên", "Quang Dũng"],
+    "category": "foreign_vn",
+    "lyricCues": [
+      "Em hỏi anh yêu em có nhiều không",
+      "Tình anh sâu đậm như vầng trăng sáng",
+      "Ánh trăng nói hộ lòng tôi không đổi thay",
+      "Một nụ hôn nhẹ làm xao xuyến trái tim"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "fn-010",
+    "title": "Lại Gần Hôn Anh",
+    "originalTitle": "Viens m'embrasser (Julio Iglesias)",
+    "artists": ["Bằng Kiều", "Lệ Quyên"],
+    "category": "foreign_vn",
+    "lyricCues": [
+      "Lại gần hôn anh anh sẽ để em mặt trời",
+      "Lại gần hôn anh hay em đã quên mất rồi",
+      "Đừng vội quay đi cho đêm thêm dài",
+      "Trong vòng tay ấm áp ta quên hết ưu phiền"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "fn-011",
+    "title": "Búp Bê Không Tình Yêu",
+    "originalTitle": "Poupée de cire, poupée de son (France Gall)",
+    "artists": ["Ngọc Lan", "Mỹ Tâm"],
+    "category": "foreign_vn",
+    "lyricCues": [
+      "Em như con búp bê bằng sáp không tình yêu",
+      "Hát vang bao khúc ca rộn ràng nhưng lòng trống vắng",
+      "Ánh đèn sân khấu lấp lánh quanh đời em",
+      "Mơ một tình yêu thật lòng giữa nhân gian"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "fn-012",
+    "title": "Chuyện Tình Người Đan Áo",
+    "originalTitle": "Nhạc Hoa lời Việt",
+    "artists": ["Như Quỳnh", "Phi Nhung"],
+    "category": "foreign_vn",
+    "lyricCues": [
+      "Mùa đông về em ngồi đan chiếc áo len ấm",
+      "Gửi người phương xa bao nỗi nhớ mong",
+      "Từng mũi đan chứa chan tình yêu thủy chung",
+      "Chờ ngày xuân sang đôi ta sum vầy"
+    ],
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  }
+]
