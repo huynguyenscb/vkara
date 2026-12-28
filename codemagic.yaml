@@ -1,0 +1,72 @@
+workflows:
+  vkara-ios-unsigned:
+    name: vKara iOS IPA (Unsigned)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+      vars:
+        CI: "true"
+    scripts:
+      - name: Check environment versions
+        script: |
+          node -v
+          npm -v
+          xcodebuild -version
+          pod --version
+      - name: Install mobile dependencies
+        working_directory: mobile
+        script: |
+          npm ci
+      - name: Generate native iOS project (Expo Prebuild)
+        working_directory: mobile
+        script: |
+          npx expo prebuild --platform ios --clean --no-install
+      - name: Install CocoaPods dependencies
+        working_directory: mobile/ios
+        script: |
+          pod install --repo-update
+      - name: Build unsigned Release iOS app
+        working_directory: mobile
+        script: |
+          set -eo pipefail
+          WORKSPACE=$(find ios -maxdepth 1 -name "*.xcworkspace" | head -n 1)
+          if [ -z "$WORKSPACE" ]; then
+            echo "ERROR: No .xcworkspace found in mobile/ios"
+            ls -la ios
+            exit 1
+          fi
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          echo "Building workspace=$WORKSPACE scheme=$SCHEME"
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+      - name: Package Payload into vKara-unsigned.ipa
+        working_directory: mobile
+        script: |
+          set -eo pipefail
+          APP_PATH=$(find ios/build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ] || [ ! -d "$APP_PATH" ]; then
+            echo "ERROR: .app bundle not found in ios/build/Build/Products/Release-iphoneos/"
+            ls -la ios/build/Build/Products/Release-iphoneos/ || true
+            exit 1
+          fi
+          echo "Packaging $APP_PATH"
+          rm -rf build-ipa
+          mkdir -p build-ipa/Payload
+          cp -R "$APP_PATH" build-ipa/Payload/
+          cd build-ipa
+          zip -qry vKara-unsigned.ipa Payload
+          ls -lh vKara-unsigned.ipa
+    artifacts:
+      - mobile/build-ipa/vKara-unsigned.ipa
