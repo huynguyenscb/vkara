@@ -52,6 +52,7 @@ import {
   saveRecentSearches,
   toggleFavoriteHistoryItem,
 } from './src/services/preferences';
+import { useVoiceSearch } from './src/hooks/useVoiceSearch';
 import { searchSongsSilentlyOnline } from './src/services/silentOnlineSearch';
 import { DARK_THEME, LIGHT_THEME } from './src/theme/colors';
 import type {
@@ -229,6 +230,31 @@ function KaraokeSearchScreen() {
       .then((popular) => setSuggestions(popular));
   }, [category]);
 
+  const handleVoiceTranscript = useCallback((text: string, isFinal: boolean) => {
+    setQuery(text);
+    if (isFinal && text.trim().length >= 2) {
+      const clean = text.trim();
+      setRecentSearches((prev) => {
+        const next = [
+          clean,
+          ...prev.filter((item) => item.toLowerCase() !== clean.toLowerCase()),
+        ].slice(0, 8);
+        void saveRecentSearches(next);
+        return next;
+      });
+    }
+  }, []);
+
+  const voiceSearch = useVoiceSearch({
+    onTranscript: handleVoiceTranscript,
+  });
+
+  useEffect(() => {
+    if (activeTab !== 'search' && voiceSearch.isListening) {
+      voiceSearch.stopVoiceSearch();
+    }
+  }, [activeTab, voiceSearch]);
+
   // Online-first precision search when connected, seamless offline fallback when disconnected
   useEffect(() => {
     const trimmed = query.trim();
@@ -262,6 +288,7 @@ function KaraokeSearchScreen() {
           setSearchingMore(true);
         }
 
+        const onlineDelayMs = voiceSearch.isListening ? 620 : 220;
         onlineTimer = setTimeout(() => {
           void (async () => {
             try {
@@ -352,7 +379,7 @@ function KaraokeSearchScreen() {
               }
             }
           })();
-        }, 220);
+        }, onlineDelayMs);
       } else {
         setSearchingMore(false);
         setResults(offlineHits);
@@ -377,7 +404,14 @@ function KaraokeSearchScreen() {
       clearTimeout(timer);
       if (onlineTimer) clearTimeout(onlineTimer);
     };
-  }, [query, category, apiBaseUrl, isOnline, refreshNetworkStatus]);
+  }, [
+    query,
+    category,
+    apiBaseUrl,
+    isOnline,
+    refreshNetworkStatus,
+    voiceSearch.isListening,
+  ]);
 
   const recordRecentQuery = useCallback(
     (term: string) => {
@@ -789,22 +823,43 @@ function KaraokeSearchScreen() {
             styles.searchBar,
             {
               backgroundColor: theme.surface,
-              borderColor: theme.isDark ? theme.separator : 'transparent',
+              borderColor: voiceSearch.isListening
+                ? theme.youtubeRed
+                : theme.isDark
+                ? theme.separator
+                : 'transparent',
+              borderWidth: voiceSearch.isListening
+                ? 1.5
+                : StyleSheet.hairlineWidth,
             },
           ]}
         >
           <Ionicons
             name="search"
             size={19}
-            color={theme.textTertiary}
+            color={voiceSearch.isListening ? theme.youtubeRed : theme.textTertiary}
             style={styles.searchIcon}
           />
           <TextInput
             ref={inputRef}
             value={query}
-            onChangeText={setQuery}
-            placeholder="Nhập vài chữ trong lời bài hát..."
-            placeholderTextColor={theme.textTertiary}
+            onChangeText={(text) => {
+              if (voiceSearch.isListening) {
+                voiceSearch.stopVoiceSearch();
+              }
+              if (voiceSearch.voiceError) {
+                voiceSearch.clearVoiceFeedback();
+              }
+              setQuery(text);
+            }}
+            placeholder={
+              voiceSearch.isListening
+                ? 'Đang nghe... Hãy đọc tên bài hoặc lời hát'
+                : 'Nhập vài chữ hoặc bấm mic để đọc...'
+            }
+            placeholderTextColor={
+              voiceSearch.isListening ? theme.youtubeRed : theme.textTertiary
+            }
             returnKeyType="search"
             onSubmitEditing={() => {
               if (trimmedQuery) recordRecentQuery(trimmedQuery);
@@ -815,11 +870,15 @@ function KaraokeSearchScreen() {
           {query.length > 0 && (
             <Pressable
               onPress={() => {
+                if (voiceSearch.isListening) {
+                  voiceSearch.stopVoiceSearch();
+                }
                 setQuery('');
                 inputRef.current?.focus();
               }}
               hitSlop={10}
               style={styles.clearBtn}
+              accessibilityLabel="Xóa từ khóa"
             >
               <Ionicons
                 name="close-circle"
@@ -828,7 +887,107 @@ function KaraokeSearchScreen() {
               />
             </Pressable>
           )}
+          <Pressable
+            onPress={() => {
+              inputRef.current?.blur();
+              void voiceSearch.toggleVoiceSearch();
+            }}
+            hitSlop={8}
+            accessibilityLabel={
+              voiceSearch.isListening
+                ? 'Dừng tìm kiếm bằng giọng nói'
+                : 'Tìm kiếm bằng giọng nói'
+            }
+            style={({ pressed }) => [
+              styles.micBtn,
+              {
+                backgroundColor: voiceSearch.isListening
+                  ? theme.youtubeRed
+                  : theme.surfaceSecondary,
+                opacity: pressed ? 0.72 : 1,
+              },
+            ]}
+          >
+            <Ionicons
+              name={voiceSearch.isListening ? 'stop' : 'mic'}
+              size={voiceSearch.isListening ? 14 : 17}
+              color={voiceSearch.isListening ? '#FFFFFF' : theme.accent}
+            />
+          </Pressable>
         </View>
+
+        {(voiceSearch.isListening || !!voiceSearch.voiceError) && (
+          <View
+            style={[
+              styles.voiceBanner,
+              {
+                backgroundColor: voiceSearch.isListening
+                  ? theme.isDark
+                    ? 'rgba(255, 69, 58, 0.14)'
+                    : 'rgba(255, 59, 48, 0.08)'
+                  : theme.surfaceSecondary,
+              },
+            ]}
+          >
+            <View style={styles.voiceBannerLeft}>
+              <View
+                style={[
+                  styles.voiceDot,
+                  {
+                    backgroundColor: voiceSearch.isListening
+                      ? theme.youtubeRed
+                      : theme.textTertiary,
+                  },
+                ]}
+              />
+              <Text
+                style={[
+                  styles.voiceBannerText,
+                  {
+                    color: voiceSearch.isListening
+                      ? theme.youtubeRed
+                      : theme.textSecondary,
+                  },
+                ]}
+                numberOfLines={2}
+              >
+                {voiceSearch.isListening
+                  ? voiceSearch.voiceHint ||
+                    'Đang nghe... Hãy đọc tên bài hát hoặc câu hát'
+                  : voiceSearch.voiceError}
+              </Text>
+            </View>
+            {voiceSearch.isListening ? (
+              <Pressable
+                onPress={voiceSearch.stopVoiceSearch}
+                hitSlop={8}
+              >
+                <Text
+                  style={[
+                    styles.voiceActionText,
+                    { color: theme.youtubeRed },
+                  ]}
+                >
+                  Dừng
+                </Text>
+              </Pressable>
+            ) : voiceSearch.canOpenSettings ? (
+              <Pressable
+                onPress={voiceSearch.openAppSettings}
+                hitSlop={8}
+              >
+                <Text
+                  style={[
+                    styles.voiceActionText,
+                    { color: theme.accent },
+                  ]}
+                >
+                  Cài đặt
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        )}
 
         {/* Minimal Horizontal Filter Pills */}
         <ScrollView
@@ -1230,6 +1389,44 @@ const styles = StyleSheet.create({
   },
   clearBtn: {
     marginLeft: 6,
+  },
+  micBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 8,
+  },
+  voiceBanner: {
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  voiceBannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  voiceDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  voiceBannerText: {
+    fontSize: 13,
+    fontWeight: '500',
+    flex: 1,
+  },
+  voiceActionText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   filterRow: {
     paddingTop: 12,

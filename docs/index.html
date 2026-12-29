@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>vKara — Tìm bài hát Karaoke nhanh theo lời bài hát</title>
-  <meta name="description" content="vKara giúp bạn tìm chính xác tên bài hát karaoke chỉ từ vài chữ lời nhớ thoáng qua. Hỗ trợ tìm kiếm Online &amp; Offline thông minh và tải cài đặt nhanh." />
+  <title>vKara — Tìm bài hát Karaoke nhanh theo lời &amp; giọng nói</title>
+  <meta name="description" content="vKara giúp bạn tìm chính xác tên bài hát karaoke bằng gõ vài chữ lời không dấu hoặc đọc trực tiếp bằng giọng nói tiếng Việt. Hỗ trợ Online &amp; Offline thông minh." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="vKara — Tìm bài hát Karaoke nhanh theo lời bài hát" />
-  <meta property="og:description" content="Gõ vài chữ lời nhớ thoáng qua để tìm ngay đúng tên bài hát karaoke, ca sĩ và mở hát tức thì trên điện thoại." />
+  <meta property="og:title" content="vKara — Tìm bài hát Karaoke nhanh theo lời &amp; giọng nói" />
+  <meta property="og:description" content="Gõ vài chữ lời nhớ thoáng qua hoặc bấm Micro đọc tiếng Việt để tìm ngay đúng tên bài hát karaoke, ca sĩ và mở hát tức thì." />
   <meta property="og:image" content="./assets/vkara-icon.png" />
   <link rel="icon" type="image/png" href="./assets/vkara-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -318,69 +318,179 @@
 
     .demo-search-wrap {
       position: relative;
-      margin-bottom: 8px;
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.07);
+      padding: 0 5px 0 9px;
+      height: 36px;
+      gap: 4px;
+      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .demo-search-wrap:focus-within {
+      border-color: #38BDF8;
+      background: rgba(14, 165, 233, 0.12);
+    }
+
+    .demo-search-wrap.listening {
+      border-color: #FF453A;
+      background: rgba(255, 69, 58, 0.12);
+      box-shadow: 0 0 0 2px rgba(255, 69, 58, 0.18);
     }
 
     .demo-search-icon {
-      position: absolute;
-      left: 10px;
-      top: 50%;
-      transform: translateY(-50%);
+      flex-shrink: 0;
       color: #94A3B8;
       pointer-events: none;
     }
 
-    .demo-search-input {
-      width: 100%;
-      height: 35px;
-      padding: 0 28px 0 32px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(255, 255, 255, 0.06);
-      color: #F8FAFC;
-      font-family: inherit;
-      font-size: 0.76rem;
-      outline: none;
+    .demo-search-wrap.listening .demo-search-icon {
+      color: #FF6961;
     }
 
-    .demo-search-input:focus {
-      border-color: #38BDF8;
-      background: rgba(14, 165, 233, 0.12);
+    .demo-search-input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      padding: 0 2px;
+      border: none;
+      background: transparent;
+      color: #F8FAFC;
+      font-family: inherit;
+      font-size: 0.74rem;
+      outline: none;
     }
 
     .demo-search-input::placeholder { color: #94A3B8; }
 
     .demo-clear-btn {
-      position: absolute;
-      right: 7px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 19px;
-      height: 19px;
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
       border: none;
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
       color: #CBD5E1;
-      font-size: 0.66rem;
+      font-size: 0.62rem;
       display: none;
       align-items: center;
       justify-content: center;
     }
 
+    .demo-mic-btn {
+      flex-shrink: 0;
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(56, 189, 248, 0.18);
+      color: #38BDF8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .demo-mic-btn:hover {
+      background: rgba(56, 189, 248, 0.3);
+      transform: scale(1.05);
+    }
+
+    .demo-mic-btn.listening {
+      background: #FF3B30;
+      color: #FFFFFF;
+      animation: micPulse 1.1s infinite ease-in-out;
+    }
+
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.55); }
+      50% { box-shadow: 0 0 0 6px rgba(255, 59, 48, 0); }
+    }
+
+    .demo-voice-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 9px;
+      margin-bottom: 7px;
+      border-radius: 9px;
+      background: rgba(255, 69, 58, 0.15);
+      border: 1px solid rgba(255, 69, 58, 0.28);
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: #FCA5A5;
+    }
+
+    .demo-voice-bar.visible { display: flex; }
+
+    .demo-voice-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .demo-voice-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #FF453A;
+      animation: micPulse 1s infinite;
+    }
+
+    .demo-voice-stop {
+      border: none;
+      background: transparent;
+      color: #FCA5A5;
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 0;
+    }
+
+    .demo-filters {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .demo-filters::-webkit-scrollbar { display: none; }
+
+    .demo-filter-pill {
+      flex-shrink: 0;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: #CBD5E1;
+      font-size: 0.63rem;
+      font-weight: 600;
+      padding: 3.5px 9px;
+      border-radius: 999px;
+      transition: all 0.15s ease;
+    }
+
+    .demo-filter-pill.active {
+      background: #0A84FF;
+      color: #FFFFFF;
+    }
+
     .demo-chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 5px;
-      margin-bottom: 9px;
+      gap: 4px;
+      margin-bottom: 8px;
     }
 
     .demo-chip {
       border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.04);
       color: #CBD5E1;
-      font-size: 0.65rem;
+      font-size: 0.63rem;
       font-weight: 500;
-      padding: 3px 8px;
+      padding: 2.5px 7.5px;
       border-radius: 999px;
       transition: all 0.15s ease;
     }
@@ -394,13 +504,13 @@
     .demo-results {
       background: #101C36;
       border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       overflow: hidden;
-      min-height: 132px;
+      min-height: 124px;
     }
 
     .demo-row {
-      padding: 9px 10px;
+      padding: 8.5px 10px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       display: flex;
       align-items: center;
@@ -411,20 +521,20 @@
     .demo-row:last-child { border-bottom: none; }
 
     .demo-song-title {
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       font-weight: 700;
       color: #F8FAFC;
       line-height: 1.25;
     }
 
     .demo-song-artist {
-      font-size: 0.67rem;
+      font-size: 0.66rem;
       color: #94A3B8;
       margin-top: 1px;
     }
 
     .demo-song-lyric {
-      font-size: 0.66rem;
+      font-size: 0.64rem;
       color: #38BDF8;
       margin-top: 2px;
       font-style: italic;
@@ -432,22 +542,22 @@
 
     .demo-sing-tag {
       flex-shrink: 0;
-      font-size: 0.64rem;
+      font-size: 0.63rem;
       font-weight: 700;
       padding: 4px 8px;
       border-radius: 7px;
-      background: rgba(239, 68, 68, 0.18);
+      background: rgba(239, 68, 68, 0.2);
       color: #FCA5A5;
     }
 
     .demo-tabbar {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      margin-top: 9px;
-      padding-top: 8px;
+      margin-top: 8px;
+      padding-top: 7px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
       text-align: center;
-      font-size: 0.62rem;
+      font-size: 0.6rem;
       font-weight: 600;
       color: #64748B;
     }
@@ -957,9 +1067,9 @@
       <div class="container hero-grid">
         <div>
           <p class="hero-eyebrow">Ứng dụng tìm kiếm Karaoke thông minh</p>
-          <h1 class="hero-title">Nhớ thoáng qua một câu hát. Tìm đúng bài Karaoke tức thì.</h1>
+          <h1 class="hero-title">Gõ vài chữ hoặc đọc giọng nói. Tìm đúng bài Karaoke tức thì.</h1>
           <p class="hero-desc">
-            Chỉ cần gõ vài chữ trong lời bài hát không cần dấu, vKara lập tức tìm đúng tên bài hát và ca sĩ — vận hành mượt cả Online lẫn Offline và mở hát Karaoke ngay trong một chạm.
+            Chỉ cần gõ vài chữ lời hát không cần dấu hoặc bấm Micro đọc tên bài bằng giọng nói tiếng Việt, vKara tự chuyển thành chữ, tìm chuẩn bài hát và mở hát Karaoke ngay trong một chạm.
           </p>
 
           <div class="hero-actions">
@@ -978,16 +1088,16 @@
 
           <div class="hero-metrics">
             <div>
-              <div class="metric-val">725+</div>
-              <div class="metric-lbl">Bài hát sẵn Offline</div>
+              <div class="metric-val">Giọng nói</div>
+              <div class="metric-lbl">Đọc tiếng Việt tự nhập</div>
             </div>
             <div>
               <div class="metric-val">Hàng triệu</div>
-              <div class="metric-lbl">Bài mở rộng Online</div>
+              <div class="metric-lbl">Bài hát Online &amp; Offline</div>
             </div>
             <div>
               <div class="metric-val">1 chạm</div>
-              <div class="metric-lbl">Mở hát Karaoke</div>
+              <div class="metric-lbl">Mở hát Karaoke chuẩn</div>
             </div>
           </div>
         </div>
@@ -1004,11 +1114,11 @@
                 </div>
                 <div class="app-status-pill">
                   <span class="status-dot"></span>
-                  <span>Online</span>
+                  <span>Online • 725</span>
                 </div>
               </div>
 
-              <div class="demo-search-wrap">
+              <div class="demo-search-wrap" id="demo-search-wrap">
                 <svg class="demo-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <circle cx="11" cy="11" r="8" />
                   <line x1="21" y1="21" x2="16.65" y2="16.65" />
@@ -1017,22 +1127,43 @@
                   id="demo-search-input"
                   type="text"
                   class="demo-search-input"
-                  placeholder="Gõ thử vài chữ lời bài hát..."
+                  placeholder="Gõ lời hoặc bấm mic để đọc..."
                   autocomplete="off"
                 />
                 <button id="demo-clear-btn" type="button" class="demo-clear-btn" aria-label="Xóa">✕</button>
+                <button id="demo-mic-btn" type="button" class="demo-mic-btn" title="Thử tìm bằng giọng nói" aria-label="Tìm bằng giọng nói">
+                  <svg id="demo-mic-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                    <line x1="12" y1="19" x2="12" y2="22" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="demo-voice-bar" id="demo-voice-bar" role="status" aria-live="polite">
+                <span class="demo-voice-left">
+                  <span class="demo-voice-dot"></span>
+                  <span id="demo-voice-text">Đang nghe giọng nói tiếng Việt...</span>
+                </span>
+                <button id="demo-voice-stop" type="button" class="demo-voice-stop">Dừng</button>
+              </div>
+
+              <div class="demo-filters" id="demo-filters">
+                <button type="button" class="demo-filter-pill active" data-cat="all">Tất cả</button>
+                <button type="button" class="demo-filter-pill" data-cat="vn">Nhạc Việt</button>
+                <button type="button" class="demo-filter-pill" data-cat="foreign_vn">Nhạc ngoại lời Việt</button>
               </div>
 
               <div class="demo-chips" id="demo-chips">
-                <button type="button" class="demo-chip active" data-q="cơn mưa ngang qua">cơn mưa ngang qua</button>
+                <button type="button" class="demo-chip active" data-q="cô hàng xóm">cô hàng xóm</button>
+                <button type="button" class="demo-chip" data-q="tái sinh">tái sinh</button>
                 <button type="button" class="demo-chip" data-q="vùng lá me bay">vùng lá me bay</button>
-                <button type="button" class="demo-chip" data-q="chung tình được mãi">chung tình được mãi</button>
               </div>
 
               <div class="demo-results" id="demo-results"></div>
 
               <div class="demo-tabbar" aria-hidden="true">
-                <span class="active-tab">Tìm kiếm</span>
+                <span class="active-tab">Tra cứu</span>
                 <span>Lịch sử</span>
                 <span>Tác giả &amp; Cập nhật</span>
               </div>
@@ -1049,7 +1180,7 @@
           <p class="section-eyebrow">Tính năng nổi bật</p>
           <h2 class="section-title">Tối giản, chuẩn xác cho mọi buổi hát Karaoke</h2>
           <p class="section-sub">
-            Tìm nhanh đúng bài bạn nhớ, mở hát liền mạch và ghi nhớ thói quen tra cứu tự động.
+            Tìm nhanh đúng bài bạn nhớ bằng cả gõ chữ lẫn giọng nói tiếng Việt, mở hát liền mạch và lưu sẵn danh sách bài hay hát.
           </p>
         </div>
 
@@ -1065,7 +1196,23 @@
               <h3 class="feature-title">Tìm theo lời không dấu</h3>
             </div>
             <p class="feature-desc">
-              Gõ 3–5 chữ bất kỳ trong điệp khúc, trả ngay tên bài hát, ca sĩ và câu lời khớp chính xác.
+              Gõ 3–5 chữ bất kỳ trong điệp khúc, trả ngay tên bài hát chính, ca sĩ và câu lời khớp chuẩn xác.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-head-row">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" y1="19" x2="12" y2="22" />
+                </svg>
+              </div>
+              <h3 class="feature-title">Tìm bằng giọng nói tiếng Việt</h3>
+            </div>
+            <p class="feature-desc">
+              Chạm biểu tượng Micro ngay trong ô tìm kiếm và đọc tên bài hoặc vài chữ lời hát — tự chuyển giọng nói thành chữ và tìm bài tức thì.
             </p>
           </article>
 
@@ -1081,7 +1228,7 @@
               <h3 class="feature-title">Kết hợp Online &amp; Offline</h3>
             </div>
             <p class="feature-desc">
-              Mở rộng hàng triệu bài khi có mạng và vẫn tra cứu ổn định từ kho bài hát trong máy khi mất mạng.
+              Ưu tiên bài hát phổ biến nhiều lượt nghe khi có mạng và vẫn tra cứu ổn định từ kho bài hát trong máy khi mất mạng.
             </p>
           </article>
 
@@ -1089,9 +1236,9 @@
             <div class="feature-head-row">
               <div class="feature-icon" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                  <line x1="12" y1="19" x2="12" y2="22" />
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
                 </svg>
               </div>
               <h3 class="feature-title">Mở Karaoke &amp; chọn tông</h3>
@@ -1110,10 +1257,10 @@
                   <path d="M12 7v5l3 2" />
                 </svg>
               </div>
-              <h3 class="feature-title">Ghi nhớ &amp; Lịch sử hát</h3>
+              <h3 class="feature-title">Lịch sử Gần đây &amp; Hay hát</h3>
             </div>
             <p class="feature-desc">
-              Tự động lưu bài hay hát về máy kèm tab Lịch sử (Gần đây / Hay hát) để mở lại tức thì.
+              Tự động lưu gọn 25 bài gần đây tiết kiệm bộ nhớ và tách riêng danh sách Hay hát thả tim để mở lại ngay.
             </p>
           </article>
 
@@ -1126,24 +1273,10 @@
                   <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
                 </svg>
               </div>
-              <h3 class="feature-title">Cập nhật trực tiếp 1 chạm</h3>
+              <h3 class="feature-title">Cập nhật 1 chạm &amp; Sáng/Tối</h3>
             </div>
             <p class="feature-desc">
-              Tự thông báo phiên bản mới, đồng bộ kho bài hát và cài đặt nâng cấp ngay bên trong ứng dụng.
-            </p>
-          </article>
-
-          <article class="feature-card">
-            <div class="feature-head-row">
-              <div class="feature-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
-              </div>
-              <h3 class="feature-title">Giao diện Sáng/Tối &amp; Góp ý</h3>
-            </div>
-            <p class="feature-desc">
-              Tự động đồng bộ Sáng/Tối theo điện thoại và tích hợp sẵn mục gửi đánh giá, góp ý trực tiếp.
+              Tự đồng bộ giao diện Sáng/Tối theo máy, thông báo phiên bản mới, cập nhật trực tiếp và gửi góp ý trong ứng dụng.
             </p>
           </article>
         </div>
@@ -1243,13 +1376,13 @@
             </p>
 
             <div class="dl-meta">
-              <span>Bản <strong id="apk-version-text">v1.1.10</strong></span>
-              <span id="apk-size-text">74.7 MB</span>
+              <span>Bản <strong id="apk-version-text">v1.1.11</strong></span>
+              <span id="apk-size-text">74.8 MB</span>
             </div>
 
             <a
               href="./downloads/vKara-latest.apk"
-              download="vKara-v1.1.10-android.apk"
+              download="vKara-v1.1.11-android.apk"
               class="apk-download-btn"
               id="apk-download-btn"
             >
@@ -1262,7 +1395,7 @@
             </a>
 
             <div class="apk-toast" id="apk-toast" role="status" aria-live="polite">
-              Đang tải <strong id="apk-toast-ver">vKara v1.1.10</strong> về máy...
+              Đang tải <strong id="apk-toast-ver">vKara v1.1.11</strong> về máy...
             </div>
           </article>
         </div>
@@ -1311,36 +1444,50 @@
     (function () {
       const SAMPLE_SONGS = [
         {
-          title: 'Cơn Mưa Ngang Qua',
-          artist: 'Sơn Tùng M-TP',
-          lyric: 'Cơn mưa ngang qua mang em đi xa...',
-          search: 'con mua ngang qua mang em di xa son tung mtp'
+          title: 'Cô Hàng Xóm',
+          artist: 'Quang Lê',
+          cat: 'vn',
+          lyric: 'Vùng ngoại ô tôi có căn nhà tranh, tuy nhỏ nhưng thật xinh...',
+          search: 'co hang xom vung ngoai o toi co can nha tranh quang le bolero'
+        },
+        {
+          title: 'Tái Sinh',
+          artist: 'Tùng Dương',
+          cat: 'vn',
+          lyric: 'Nắng trong mắt em chiếu sáng tâm hồn anh...',
+          search: 'tai sinh nang trong mat em chieu sang tam hon anh tung duong'
         },
         {
           title: 'Vùng Lá Me Bay',
           artist: 'Như Quỳnh',
+          cat: 'vn',
           lyric: 'Nhìn lá me bay nhớ kỷ niệm hai chúng mình...',
           search: 'vung la me bay nhin la me bay nho ky niem hai chung minh nhu quynh bolero'
         },
         {
-          title: 'Ai Chung Tình Được Mãi',
-          artist: 'Đinh Tùng Huy',
-          lyric: 'Bình minh ơi dậy chưa, cà phê sáng với tôi được không...',
-          search: 'ai chung tinh duoc mai binh minh oi day chua ca phe sang voi toi duoc khong dinh tung huy'
-        },
-        {
-          title: 'Nơi Này Có Anh',
+          title: 'Cơn Mưa Ngang Qua',
           artist: 'Sơn Tùng M-TP',
-          lyric: 'Em là ai từ đâu bước đến nơi đây dịu dàng chân phương...',
-          search: 'noi nay co anh em la ai tu dau buoc den noi day diu dang chan phuong son tung'
+          cat: 'vn',
+          lyric: 'Cơn mưa ngang qua mang em đi xa...',
+          search: 'con mua ngang qua mang em di xa son tung mtp'
         },
         {
-          title: 'Duyên Phận',
+          title: 'Nụ Hôn Bất Ngờ',
+          artist: 'Mỹ Tâm',
+          cat: 'foreign_vn',
+          lyric: 'Một nụ hôn bất ngờ làm tim em xao xuyến...',
+          search: 'nu hon bat ngo my tam nhac ngoai loi viet'
+        },
+        {
+          title: 'Người Tình Mùa Đông',
           artist: 'Như Quỳnh',
-          lyric: 'Phận là con gái chưa một lần yêu ai...',
-          search: 'duyen phan phan la con gai chua mot lan yeu ai nhu quynh bolero'
+          cat: 'foreign_vn',
+          lyric: 'Đường vào tim em ôi băng giá, trời mùa đông mây vẫn hay đi về...',
+          search: 'nguoi tinh mua dong duong vao tim em oi bang gia nhu quynh nhac ngoai loi viet'
         }
       ];
+
+      const VOICE_DEMO_PHRASES = ['cô hàng xóm', 'tái sinh', 'vùng lá me bay', 'người tình mùa đông'];
 
       function normalizeVi(str) {
         return (str || '')
@@ -1353,19 +1500,44 @@
           .trim();
       }
 
+      const searchWrapEl = document.getElementById('demo-search-wrap');
       const inputEl = document.getElementById('demo-search-input');
       const clearEl = document.getElementById('demo-clear-btn');
+      const micBtnEl = document.getElementById('demo-mic-btn');
+      const voiceBarEl = document.getElementById('demo-voice-bar');
+      const voiceTextEl = document.getElementById('demo-voice-text');
+      const voiceStopEl = document.getElementById('demo-voice-stop');
+      const filtersWrap = document.getElementById('demo-filters');
       const resultsEl = document.getElementById('demo-results');
       const chipsWrap = document.getElementById('demo-chips');
+
+      let activeCategory = 'all';
+      let isListeningDemo = false;
+      let demoPhraseIdx = 0;
+      let demoTypingTimer = null;
+      let activeRecognition = null;
+
+      function syncChips(val) {
+        const clean = (val || '').trim().toLowerCase();
+        chipsWrap.querySelectorAll('.demo-chip').forEach(function (chip) {
+          chip.classList.toggle(
+            'active',
+            (chip.getAttribute('data-q') || '').toLowerCase() === clean
+          );
+        });
+      }
 
       function renderDemo(query) {
         const norm = normalizeVi(query);
         clearEl.style.display = query ? 'flex' : 'none';
 
-        let list = SAMPLE_SONGS;
+        let list = SAMPLE_SONGS.filter(function (s) {
+          return activeCategory === 'all' || s.cat === activeCategory;
+        });
+
         if (norm) {
           const tokens = norm.split(' ').filter(Boolean);
-          list = SAMPLE_SONGS.filter(function (s) {
+          list = list.filter(function (s) {
             return tokens.every(function (t) {
               return s.search.indexOf(t) !== -1;
             });
@@ -1375,7 +1547,7 @@
         const shown = list.slice(0, 2);
         if (shown.length === 0) {
           resultsEl.innerHTML =
-            '<div style="padding:22px 12px;text-align:center;color:#94A3B8;font-size:0.74rem;">' +
+            '<div style="padding:20px 12px;text-align:center;color:#94A3B8;font-size:0.72rem;">' +
             'Đang mở rộng tìm kiếm trực tuyến trên ứng dụng vKara...</div>';
           return;
         }
@@ -1396,40 +1568,152 @@
           .join('');
       }
 
-      inputEl.value = 'cơn mưa ngang qua';
+      function setListeningUI(active, label) {
+        isListeningDemo = active;
+        searchWrapEl.classList.toggle('listening', active);
+        micBtnEl.classList.toggle('listening', active);
+        voiceBarEl.classList.toggle('visible', active);
+        if (label) voiceTextEl.textContent = label;
+      }
+
+      function stopDemoVoice() {
+        if (demoTypingTimer) {
+          clearInterval(demoTypingTimer);
+          demoTypingTimer = null;
+        }
+        if (activeRecognition) {
+          try { activeRecognition.stop(); } catch (e) {}
+          activeRecognition = null;
+        }
+        setListeningUI(false);
+      }
+
+      function runSimulatedVoice() {
+        const phrase = VOICE_DEMO_PHRASES[demoPhraseIdx % VOICE_DEMO_PHRASES.length];
+        demoPhraseIdx += 1;
+        const words = phrase.split(' ');
+        let idx = 0;
+
+        activeCategory = 'all';
+        filtersWrap.querySelectorAll('.demo-filter-pill').forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-cat') === 'all');
+        });
+        inputEl.value = '';
+        renderDemo('');
+        setListeningUI(true, 'Đang nghe giọng nói tiếng Việt...');
+
+        demoTypingTimer = setInterval(function () {
+          idx += 1;
+          const partial = words.slice(0, idx).join(' ');
+          inputEl.value = partial;
+          syncChips(partial);
+          renderDemo(partial);
+          if (idx >= words.length) {
+            clearInterval(demoTypingTimer);
+            demoTypingTimer = null;
+            setTimeout(function () {
+              setListeningUI(false);
+            }, 420);
+          }
+        }, 240);
+      }
+
+      micBtnEl.addEventListener('click', function () {
+        if (isListeningDemo) {
+          stopDemoVoice();
+          return;
+        }
+
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRec) {
+          try {
+            const rec = new SpeechRec();
+            rec.lang = 'vi-VN';
+            rec.interimResults = true;
+            rec.maxAlternatives = 1;
+            activeRecognition = rec;
+            setListeningUI(true, 'Đang nghe... Hãy đọc tên bài hát');
+
+            let gotResult = false;
+            rec.onresult = function (evt) {
+              gotResult = true;
+              const text = (evt.results[0] && evt.results[0][0] && evt.results[0][0].transcript) || '';
+              if (text.trim()) {
+                inputEl.value = text.trim();
+                syncChips(text);
+                renderDemo(text);
+              }
+            };
+            rec.onerror = function () {
+              activeRecognition = null;
+              setListeningUI(false);
+              if (!gotResult) runSimulatedVoice();
+            };
+            rec.onend = function () {
+              activeRecognition = null;
+              setListeningUI(false);
+            };
+            rec.start();
+            return;
+          } catch (e) {
+            // Fall back to interactive simulation
+          }
+        }
+
+        runSimulatedVoice();
+      });
+
+      voiceStopEl.addEventListener('click', stopDemoVoice);
+
+      inputEl.value = 'cô hàng xóm';
       renderDemo(inputEl.value);
 
       inputEl.addEventListener('input', function () {
+        if (isListeningDemo) stopDemoVoice();
         const val = inputEl.value;
-        chipsWrap.querySelectorAll('.demo-chip').forEach(function (chip) {
-          chip.classList.toggle('active', chip.getAttribute('data-q') === val.trim());
-        });
+        syncChips(val);
         renderDemo(val);
       });
 
       clearEl.addEventListener('click', function () {
+        if (isListeningDemo) stopDemoVoice();
         inputEl.value = '';
-        chipsWrap.querySelectorAll('.demo-chip').forEach(function (chip) {
-          chip.classList.remove('active');
-        });
+        syncChips('');
         renderDemo('');
         inputEl.focus();
       });
 
+      filtersWrap.addEventListener('click', function (e) {
+        const btn = e.target.closest('.demo-filter-pill');
+        if (!btn) return;
+        activeCategory = btn.getAttribute('data-cat') || 'all';
+        filtersWrap.querySelectorAll('.demo-filter-pill').forEach(function (pill) {
+          pill.classList.toggle('active', pill === btn);
+        });
+        if (activeCategory === 'foreign_vn') {
+          inputEl.value = '';
+          syncChips('');
+        }
+        renderDemo(inputEl.value);
+      });
+
       chipsWrap.addEventListener('click', function (e) {
+        if (isListeningDemo) stopDemoVoice();
         const btn = e.target.closest('.demo-chip');
         if (!btn) return;
+        activeCategory = 'all';
+        filtersWrap.querySelectorAll('.demo-filter-pill').forEach(function (pill) {
+          pill.classList.toggle('active', pill.getAttribute('data-cat') === 'all');
+        });
         const q = btn.getAttribute('data-q') || '';
         inputEl.value = q;
-        chipsWrap.querySelectorAll('.demo-chip').forEach(function (chip) {
-          chip.classList.toggle('active', chip === btn);
-        });
+        syncChips(q);
         renderDemo(q);
       });
 
-      const DEFAULT_VERSION = 'v1.1.10';
+      const DEFAULT_VERSION = 'v1.1.11';
       const DEFAULT_APK_URL = './downloads/vKara-latest.apk';
-      const DEFAULT_FILE_NAME = 'vKara-v1.1.10-android.apk';
+      const DEFAULT_FILE_NAME = 'vKara-v1.1.11-android.apk';
 
       let resolvedVersion = DEFAULT_VERSION;
 

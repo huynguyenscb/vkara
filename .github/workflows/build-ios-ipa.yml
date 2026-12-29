@@ -113,9 +113,9 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Đồng bộ tìm kiếm ngầm ngoài kho dữ liệu mượt mà trên cả iOS và Android, tự động ưu tiên bài hát chính phổ biến nhất với cơ chế dự phòng ổn định.
-            - Tăng độ ổn định nhận diện trạng thái Online/Offline khi mở ứng dụng hoặc chuyển mạng trên iPhone và Android.
-            - Giữ nguyên danh sách Gần đây (tối đa 25 bài) và mục Hay hát thả tim tách biệt rõ ràng.
+            - Tích hợp nút Micro tìm kiếm bằng giọng nói tiếng Việt ngay trong ô tìm kiếm: đọc tên bài hoặc câu hát để tự chuyển thành chữ và tra cứu tức thì.
+            - Tinh chỉnh dòng thông tin tác giả gọn đẹp 1 hàng ngang chuyên nghiệp.
+            - Giữ nguyên tìm kiếm ngầm ưu tiên bài hát phổ biến nhất, lịch sử Gần đây & Hay hát thả tim tách biệt.
           files: mobile/build-ipa/vKara-v${{ steps.meta.outputs.version }}-ios-unsigned.ipa
           draft: false
           prerelease: false

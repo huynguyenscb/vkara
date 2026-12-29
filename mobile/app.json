@@ -2,7 +2,7 @@
   "expo": {
     "name": "vKara",
     "slug": "vkara",
-    "version": "1.1.10",
+    "version": "1.1.11",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -17,7 +17,7 @@
     },
     "android": {
       "package": "com.vkara.app",
-      "versionCode": 10110,
+      "versionCode": 10111,
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],
@@ -32,7 +32,18 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "vKara cần quyền sử dụng Micro để chuyển giọng nói của bạn thành chữ tìm bài hát karaoke.",
+          "speechRecognitionPermission": "vKara cần quyền nhận diện giọng nói để tìm nhanh tên bài hát theo lời bạn đọc.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.as"
+          ]
+        }
+      ]
     ]
   }
 }

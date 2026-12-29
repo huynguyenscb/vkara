@@ -198,8 +198,13 @@ export function AboutUpdateTab({
             <Text style={[styles.authorName, { color: theme.textPrimary }]}>
               {APP_AUTHOR}
             </Text>
-            <Text style={[styles.authorDate, { color: theme.textSecondary }]}>
-              Tạo vào {APP_CREATED_DATE} • vKara v{CURRENT_APP_VERSION}
+            <Text
+              style={[styles.authorDate, { color: theme.textSecondary }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
+              Designed in Dec 2026 • vKara v{CURRENT_APP_VERSION}
             </Text>
           </View>
         </View>
@@ -664,8 +669,9 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   authorDate: {
-    fontSize: 13.5,
-    marginTop: 2,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 3,
   },
   descText: {
     fontSize: 14,
