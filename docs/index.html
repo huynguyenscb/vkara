@@ -1235,14 +1235,19 @@
               <span id="apk-size-text">74.6 MB</span>
             </div>
 
-            <button type="button" class="apk-download-btn" id="apk-download-btn">
+            <a
+              href="./downloads/vKara-latest.apk"
+              download="vKara-v1.1.8-android.apk"
+              class="apk-download-btn"
+              id="apk-download-btn"
+            >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
               <span id="apk-btn-label">Tải file APK về máy</span>
-            </button>
+            </a>
 
             <div class="apk-toast" id="apk-toast" role="status" aria-live="polite">
               Đang bắt đầu tải gói cài đặt <strong id="apk-toast-ver">vKara v1.1.8</strong> về máy của bạn...
@@ -1416,15 +1421,11 @@
         renderDemo(q);
       });
 
-      const FALLBACK_VERSION = 'v1.1.8';
-      const FALLBACK_APK_URL =
-        'https://github.com/huynguyenscb/vkara/releases/download/v1.1.8/vKara-v1.1.8-android.apk';
-      const RELEASE_FEED_ENDPOINT =
-        'https://api.github.com/repos/huynguyenscb/vkara/releases/latest';
+      const DEFAULT_VERSION = 'v1.1.8';
+      const DEFAULT_APK_URL = './downloads/vKara-latest.apk';
+      const DEFAULT_FILE_NAME = 'vKara-v1.1.8-android.apk';
 
-      let resolvedApkUrl = FALLBACK_APK_URL;
-      let resolvedVersion = FALLBACK_VERSION;
-      let resolvedFileName = 'vKara-v1.1.8-android.apk';
+      let resolvedVersion = DEFAULT_VERSION;
 
       const verEl = document.getElementById('apk-version-text');
       const sizeEl = document.getElementById('apk-size-text');
@@ -1437,50 +1438,42 @@
         return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
       }
 
-      async function resolveLatestApkSilently() {
+      async function loadSameOriginReleaseMeta() {
         try {
-          const resp = await fetch(RELEASE_FEED_ENDPOINT, {
-            headers: { Accept: 'application/vnd.github+json' }
+          const resp = await fetch('./downloads/latest.json?t=' + Date.now(), {
+            cache: 'no-store'
           });
           if (!resp.ok) return;
-          const data = await resp.json();
-          const assets = Array.isArray(data.assets) ? data.assets : [];
-          const apk = assets.find(function (a) {
-            return a && typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk');
-          });
-          if (apk && apk.browser_download_url) {
-            resolvedApkUrl = apk.browser_download_url;
-            resolvedFileName = apk.name;
-            if (typeof data.tag_name === 'string' && data.tag_name.trim()) {
-              resolvedVersion = data.tag_name.trim().startsWith('v')
-                ? data.tag_name.trim()
-                : 'v' + data.tag_name.trim();
-            }
+          const meta = await resp.json();
+          if (meta && typeof meta.url === 'string' && meta.url) {
+            dlBtn.setAttribute('href', meta.url);
+          } else {
+            dlBtn.setAttribute('href', DEFAULT_APK_URL);
+          }
+          if (meta && typeof meta.fileName === 'string' && meta.fileName) {
+            dlBtn.setAttribute('download', meta.fileName);
+          } else {
+            dlBtn.setAttribute('download', DEFAULT_FILE_NAME);
+          }
+          if (meta && typeof meta.version === 'string' && meta.version.trim()) {
+            resolvedVersion = meta.version.trim().startsWith('v')
+              ? meta.version.trim()
+              : 'v' + meta.version.trim();
             verEl.textContent = resolvedVersion;
-            if (apk.size) {
-              sizeEl.textContent = formatSizeMB(apk.size);
-            }
+          }
+          if (meta && meta.size) {
+            sizeEl.textContent = formatSizeMB(meta.size);
           }
         } catch (err) {
-          // Silently retain verified fallback direct APK link
+          // Keep default same-origin direct APK download link
         }
       }
 
-      resolveLatestApkSilently();
+      loadSameOriginReleaseMeta();
 
       dlBtn.addEventListener('click', function () {
         toastVerEl.textContent = 'vKara ' + resolvedVersion;
         toastEl.classList.add('visible');
-
-        const link = document.createElement('a');
-        link.href = resolvedApkUrl;
-        link.setAttribute('download', resolvedFileName);
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-        setTimeout(function () {
-          document.body.removeChild(link);
-        }, 1200);
       });
     })();
   </script>

@@ -1,0 +1,83 @@
+name: Deploy vKara Website
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'docs/**'
+      - '.github/workflows/deploy-website.yml'
+  workflow_run:
+    workflows: ["Build vKara Android APK"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    name: Build & Deploy vKara Website with Direct APK
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare static site with latest same-origin APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf _site
+          mkdir -p _site/downloads
+          cp -r docs/* _site/
+
+          # Fetch latest release APK directly into the deployed site (never committed to git)
+          LATEST_TAG=$(gh release view --repo "${{ github.repository }}" --json tagName --jq '.tagName')
+          APK_NAME=$(gh release view "$LATEST_TAG" --repo "${{ github.repository }}" --json assets --jq '[.assets[] | select(.name | endswith(".apk"))][0].name')
+
+          if [ -z "$APK_NAME" ] || [ "$APK_NAME" = "null" ]; then
+            echo "ERROR: No APK asset found in latest release $LATEST_TAG"
+            exit 1
+          fi
+
+          gh release download "$LATEST_TAG" \
+            --repo "${{ github.repository }}" \
+            --pattern "$APK_NAME" \
+            --output "_site/downloads/vKara-latest.apk" \
+            --clobber
+
+          APK_SIZE=$(stat -c%s "_site/downloads/vKara-latest.apk")
+
+          cat > _site/downloads/latest.json <<EOF
+          {
+            "version": "$LATEST_TAG",
+            "fileName": "$APK_NAME",
+            "url": "./downloads/vKara-latest.apk",
+            "size": $APK_SIZE
+          }
+          EOF
+
+          ls -lh _site/downloads/
+          cat _site/downloads/latest.json
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
