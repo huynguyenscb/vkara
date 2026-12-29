@@ -111,9 +111,9 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Ưu tiên tìm kiếm Online chuẩn xác hơn và chống loãng kết quả khi gõ lời bài hát.
-            - Thêm tab Lịch sử (Gần đây / Hay hát) và tự động lưu bài hát hay tra cứu về máy để dùng khi mất mạng.
-            - Tự động thông báo và cập nhật Android trực tiếp ngay trong ứng dụng.
+            - Gộp gọn giao diện kiểm tra và tải cập nhật thành 1 ô cập nhật chung chuyên nghiệp hơn.
+            - Thêm mục Gửi đánh giá & góp ý ở dưới cùng ứng dụng để người dùng dễ dàng đóng góp ý kiến.
+            - Cải thiện độ ổn định khi tra cứu lời bài hát và đồng bộ kho dữ liệu.
           files: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk
           draft: false
           prerelease: false

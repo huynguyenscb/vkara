@@ -39,6 +39,8 @@ interface AboutUpdateTabProps {
   lastCatalogVersion: string | null;
   errorMessage: string | null;
   onPressUpdate: () => void;
+  onSilentSyncCatalog?: () => void;
+  onOpenFeedback: () => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -58,6 +60,8 @@ export function AboutUpdateTab({
   lastCatalogVersion,
   errorMessage,
   onPressUpdate,
+  onSilentSyncCatalog,
+  onOpenFeedback,
 }: AboutUpdateTabProps) {
   const [downloadingApk, setDownloadingApk] = useState(false);
   const [downloadProgress, setDownloadProgress] =
@@ -119,6 +123,7 @@ export function AboutUpdateTab({
 
     const targetVersion = lastResult.latestAppVersion ?? 'latest';
     setApkInstallError(null);
+    onSilentSyncCatalog?.();
 
     // If this version was already downloaded, reopen the system installer immediately
     if (downloadedApk && downloadedApk.version === targetVersion) {
@@ -295,113 +300,80 @@ export function AboutUpdateTab({
           </View>
         </View>
 
-        <Pressable
-          onPress={onPressUpdate}
-          disabled={updating || downloadingApk}
-          style={({ pressed }) => [
-            styles.updateBtn,
-            {
-              backgroundColor: theme.accent,
-              opacity: updating || downloadingApk || pressed ? 0.82 : 1,
-            },
-          ]}
-        >
-          {updating ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
-          ) : (
-            <Ionicons name="refresh" size={19} color="#FFFFFF" />
-          )}
-          <Text style={styles.updateBtnText}>
-            {updating
-              ? 'Đang kiểm tra & cập nhật...'
-              : 'Cập nhật ứng dụng và kho bài hát mới'}
-          </Text>
-        </Pressable>
-
-        {!!errorMessage && (
+        {!!lastResult?.hasNewAppRelease && !errorMessage ? (
           <View
             style={[
-              styles.statusBanner,
-              { backgroundColor: 'rgba(255, 59, 48, 0.14)' },
-            ]}
-          >
-            <Ionicons
-              name="alert-circle-outline"
-              size={18}
-              color={theme.youtubeRed}
-            />
-            <Text style={[styles.statusText, { color: theme.youtubeRed }]}>
-              {errorMessage}
-            </Text>
-          </View>
-        )}
-
-        {!!lastResult && !errorMessage && (
-          <View
-            style={[
-              styles.statusBanner,
+              styles.unifiedUpdateBox,
               {
-                backgroundColor: lastResult.hasNewAppRelease
-                  ? 'rgba(255, 149, 0, 0.14)'
-                  : 'rgba(52, 199, 89, 0.14)',
+                backgroundColor: theme.isDark ? '#242426' : '#F4F6FA',
+                borderColor: theme.isDark
+                  ? 'rgba(10, 132, 255, 0.36)'
+                  : 'rgba(0, 122, 255, 0.28)',
               },
             ]}
           >
-            <Ionicons
-              name={
-                lastResult.hasNewAppRelease
-                  ? 'arrow-up-circle-outline'
-                  : 'checkmark-circle-outline'
-              }
-              size={18}
-              color={
-                lastResult.hasNewAppRelease ? theme.warning : theme.success
-              }
-            />
-            <View style={{ flex: 1 }}>
-              <Text
-                style={[
-                  styles.statusText,
-                  {
-                    color: lastResult.hasNewAppRelease
-                      ? theme.warning
-                      : theme.success,
-                  },
-                ]}
-              >
-                {lastResult.hasNewAppRelease
-                  ? lastResult.addedCount > 0
-                    ? `Có phiên bản mới v${lastResult.latestAppVersion}!\nĐã thêm ${lastResult.addedCount} bài hát mới.`
-                    : `Có phiên bản mới v${lastResult.latestAppVersion}!`
-                  : lastResult.addedCount > 0
-                  ? `Phiên bản hiện tại v${CURRENT_APP_VERSION} là mới nhất.\nCập nhật thành công! Đã thêm ${lastResult.addedCount} bài hát mới (tổng ${lastResult.syncedCount} bài).`
-                  : `Phiên bản hiện tại v${CURRENT_APP_VERSION} là mới nhất.\nKho bài hát là mới nhất (${lastResult.syncedCount} bài).`}
-              </Text>
-              {lastResult.hasNewAppRelease && !!lastResult.releaseNotes && (
+            <View style={styles.unifiedHeaderRow}>
+              <View style={styles.unifiedTitleGroup}>
+                <Ionicons
+                  name="arrow-up-circle"
+                  size={20}
+                  color={theme.accent}
+                />
                 <Text
-                  style={[styles.notesText, { color: theme.textSecondary }]}
-                  numberOfLines={3}
+                  style={[styles.unifiedTitle, { color: theme.textPrimary }]}
                 >
-                  {lastResult.releaseNotes}
+                  Có phiên bản mới v{lastResult.latestAppVersion}
                 </Text>
+              </View>
+              {!!lastResult.apkAssetSize && lastResult.apkAssetSize > 0 && (
+                <View
+                  style={[
+                    styles.sizePill,
+                    {
+                      backgroundColor: theme.isDark
+                        ? 'rgba(255,255,255,0.08)'
+                        : 'rgba(0,0,0,0.06)',
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.sizePillText,
+                      { color: theme.textSecondary },
+                    ]}
+                  >
+                    {formatBytes(lastResult.apkAssetSize)}
+                  </Text>
+                </View>
               )}
             </View>
-          </View>
-        )}
 
-        {!!lastResult?.hasNewAppRelease && (
-          <View style={styles.apkActionWrap}>
+            {lastResult.addedCount > 0 && (
+              <Text style={[styles.syncedInlineNote, { color: theme.success }]}>
+                Đã đồng bộ thêm {lastResult.addedCount} bài hát mới.
+              </Text>
+            )}
+
+            {!!lastResult.releaseNotes && (
+              <Text
+                style={[styles.notesText, { color: theme.textSecondary }]}
+                numberOfLines={4}
+              >
+                {lastResult.releaseNotes}
+              </Text>
+            )}
+
+            <View
+              style={[
+                styles.unifiedDivider,
+                { backgroundColor: theme.separator },
+              ]}
+            />
+
             {canDirectInstallAndroid ? (
               <>
                 {downloadingApk ? (
-                  <View
-                    style={[
-                      styles.progressCard,
-                      {
-                        backgroundColor: theme.isDark ? '#2C2C2E' : '#F2F2F7',
-                      },
-                    ]}
-                  >
+                  <View style={styles.progressInlineWrap}>
                     <View style={styles.progressHeader}>
                       <View style={styles.progressTitleRow}>
                         <ActivityIndicator size="small" color={theme.accent} />
@@ -483,11 +455,9 @@ export function AboutUpdateTab({
                   <Pressable
                     onPress={() => void handleDirectApkUpdate()}
                     style={({ pressed }) => [
-                      styles.downloadBtn,
-                      styles.directInstallBtn,
+                      styles.updateBtn,
                       {
                         backgroundColor: theme.accent,
-                        borderColor: theme.accent,
                         opacity: pressed ? 0.82 : 1,
                       },
                     ]}
@@ -501,7 +471,7 @@ export function AboutUpdateTab({
                       size={19}
                       color="#FFFFFF"
                     />
-                    <Text style={[styles.downloadBtnText, { color: '#FFFFFF' }]}>
+                    <Text style={styles.updateBtnText}>
                       {downloadedApk?.version === lastResult.latestAppVersion
                         ? `Mở trình cài đặt v${lastResult.latestAppVersion}`
                         : `Cập nhật ngay lên v${lastResult.latestAppVersion}`}
@@ -510,19 +480,17 @@ export function AboutUpdateTab({
                 )}
 
                 {installerLaunched && !downloadingApk && !apkInstallError && (
-                  <View
-                    style={[
-                      styles.statusBanner,
-                      { backgroundColor: 'rgba(0, 122, 255, 0.12)' },
-                    ]}
-                  >
+                  <View style={styles.inlineNoticeRow}>
                     <Ionicons
                       name="information-circle-outline"
-                      size={18}
+                      size={16}
                       color={theme.accent}
                     />
                     <Text
-                      style={[styles.statusText, { color: theme.textPrimary }]}
+                      style={[
+                        styles.inlineNoticeText,
+                        { color: theme.textSecondary },
+                      ]}
                     >
                       Đã mở trình cài đặt Android cho v
                       {lastResult.latestAppVersion}. Nếu máy yêu cầu, hãy bật
@@ -534,19 +502,17 @@ export function AboutUpdateTab({
 
                 {!!apkInstallError && (
                   <View style={styles.errorWrap}>
-                    <View
-                      style={[
-                        styles.statusBanner,
-                        { backgroundColor: 'rgba(255, 59, 48, 0.14)' },
-                      ]}
-                    >
+                    <View style={styles.inlineNoticeRow}>
                       <Ionicons
                         name="alert-circle-outline"
-                        size={18}
+                        size={16}
                         color={theme.youtubeRed}
                       />
                       <Text
-                        style={[styles.statusText, { color: theme.youtubeRed }]}
+                        style={[
+                          styles.inlineNoticeText,
+                          { color: theme.youtubeRed },
+                        ]}
                       >
                         {apkInstallError}
                       </Text>
@@ -578,34 +544,128 @@ export function AboutUpdateTab({
               </>
             ) : (
               <Pressable
-                onPress={() =>
+                onPress={() => {
+                  onSilentSyncCatalog?.();
                   openUrl(
                     IS_PLAY_STORE_BUILD ? PLAY_STORE_URL : lastResult.releaseUrl
-                  )
-                }
+                  );
+                }}
                 style={({ pressed }) => [
-                  styles.downloadBtn,
+                  styles.updateBtn,
                   {
-                    borderColor: theme.accent,
-                    opacity: pressed ? 0.75 : 1,
+                    backgroundColor: theme.accent,
+                    opacity: pressed ? 0.82 : 1,
                   },
                 ]}
               >
-                <Ionicons
-                  name="download-outline"
-                  size={18}
-                  color={theme.accent}
-                />
-                <Text style={[styles.downloadBtnText, { color: theme.accent }]}>
+                <Ionicons name="download-outline" size={19} color="#FFFFFF" />
+                <Text style={styles.updateBtnText}>
                   {IS_PLAY_STORE_BUILD
                     ? `Cập nhật v${lastResult.latestAppVersion} trên Google Play`
-                    : `Tải phiên bản mới v${lastResult.latestAppVersion}`}
+                    : `Cập nhật ngay lên v${lastResult.latestAppVersion}`}
                 </Text>
               </Pressable>
             )}
           </View>
+        ) : (
+          <>
+            <Pressable
+              onPress={onPressUpdate}
+              disabled={updating || downloadingApk}
+              style={({ pressed }) => [
+                styles.updateBtn,
+                {
+                  backgroundColor: theme.accent,
+                  opacity: updating || downloadingApk || pressed ? 0.82 : 1,
+                },
+              ]}
+            >
+              {updating ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Ionicons name="refresh" size={19} color="#FFFFFF" />
+              )}
+              <Text style={styles.updateBtnText}>
+                {updating
+                  ? 'Đang kiểm tra & cập nhật...'
+                  : 'Cập nhật ứng dụng và kho bài hát mới'}
+              </Text>
+            </Pressable>
+
+            {!!errorMessage && (
+              <View
+                style={[
+                  styles.statusBanner,
+                  { backgroundColor: 'rgba(255, 59, 48, 0.14)' },
+                ]}
+              >
+                <Ionicons
+                  name="alert-circle-outline"
+                  size={18}
+                  color={theme.youtubeRed}
+                />
+                <Text style={[styles.statusText, { color: theme.youtubeRed }]}>
+                  {errorMessage}
+                </Text>
+              </View>
+            )}
+
+            {!!lastResult && !lastResult.hasNewAppRelease && !errorMessage && (
+              <View
+                style={[
+                  styles.statusBanner,
+                  { backgroundColor: 'rgba(52, 199, 89, 0.14)' },
+                ]}
+              >
+                <Ionicons
+                  name="checkmark-circle-outline"
+                  size={18}
+                  color={theme.success}
+                />
+                <Text style={[styles.statusText, { color: theme.success }]}>
+                  {lastResult.addedCount > 0
+                    ? `Phiên bản hiện tại v${CURRENT_APP_VERSION} là mới nhất.\nCập nhật thành công! Đã thêm ${lastResult.addedCount} bài hát mới (tổng ${lastResult.syncedCount} bài).`
+                    : `Phiên bản hiện tại v${CURRENT_APP_VERSION} là mới nhất.\nKho bài hát là mới nhất (${lastResult.syncedCount} bài).`}
+                </Text>
+              </View>
+            )}
+          </>
         )}
       </View>
+
+      {/* Feedback & Review Card */}
+      <Pressable
+        onPress={onOpenFeedback}
+        style={({ pressed }) => [
+          styles.feedbackCard,
+          {
+            backgroundColor: theme.surface,
+            opacity: pressed ? 0.78 : 1,
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.feedbackIconBadge,
+            { backgroundColor: 'rgba(255, 184, 0, 0.14)' },
+          ]}
+        >
+          <Ionicons name="chatbubble-ellipses" size={20} color="#FFB800" />
+        </View>
+        <View style={styles.feedbackTextWrap}>
+          <Text style={[styles.feedbackTitle, { color: theme.textPrimary }]}>
+            Gửi đánh giá &amp; góp ý
+          </Text>
+          <Text style={[styles.feedbackSub, { color: theme.textSecondary }]}>
+            Chia sẻ nhận xét hoặc đề xuất để cải thiện vKara
+          </Text>
+        </View>
+        <Ionicons
+          name="chevron-forward"
+          size={18}
+          color={theme.textTertiary}
+        />
+      </Pressable>
 
       <Text style={[styles.copyrightFooter, { color: theme.textTertiary }]}>
         © {APP_CREATED_DATE} {APP_AUTHOR}. Bản quyền thuộc về tác giả.
@@ -745,34 +805,66 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     fontWeight: '500',
   },
-  notesText: {
-    fontSize: 12.5,
-    lineHeight: 18,
-    marginTop: 4,
+  unifiedUpdateBox: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 14,
   },
-  apkActionWrap: {
-    marginTop: 10,
-  },
-  downloadBtn: {
-    height: 46,
-    borderRadius: 12,
-    borderWidth: 1.5,
+  unifiedHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
+    justifyContent: 'space-between',
+    gap: 8,
   },
-  directInstallBtn: {
-    height: 48,
+  unifiedTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
   },
-  downloadBtnText: {
-    fontSize: 14.5,
+  unifiedTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+    flexShrink: 1,
+  },
+  sizePill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  sizePillText: {
+    fontSize: 11.5,
     fontWeight: '600',
   },
-  progressCard: {
-    borderRadius: 12,
-    padding: 14,
+  syncedInlineNote: {
+    fontSize: 12.5,
+    fontWeight: '500',
+    marginTop: 6,
+  },
+  notesText: {
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 6,
+  },
+  unifiedDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginVertical: 12,
+  },
+  progressInlineWrap: {
     gap: 10,
+    paddingVertical: 2,
+  },
+  inlineNoticeRow: {
+    marginTop: 10,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 7,
+  },
+  inlineNoticeText: {
+    flex: 1,
+    fontSize: 12.5,
+    lineHeight: 18,
   },
   progressHeader: {
     flexDirection: 'row',
@@ -830,6 +922,34 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '500',
     textDecorationLine: 'underline',
+  },
+  feedbackCard: {
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  feedbackIconBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  feedbackTextWrap: {
+    flex: 1,
+  },
+  feedbackTitle: {
+    fontSize: 15.5,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+  },
+  feedbackSub: {
+    fontSize: 12.5,
+    marginTop: 2,
+    lineHeight: 17,
   },
   copyrightFooter: {
     textAlign: 'center',

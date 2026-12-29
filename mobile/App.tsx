@@ -16,12 +16,14 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AboutUpdateTab } from './src/components/AboutUpdateTab';
+import { FeedbackModal } from './src/components/FeedbackModal';
 import { HistoryTab } from './src/components/HistoryTab';
 import { KaraokeDetailSheet } from './src/components/KaraokeDetailSheet';
 import { SavedSongsModal } from './src/components/SavedSongsModal';
 import { SongResultRow } from './src/components/SongResultRow';
 import { SyncSheetModal } from './src/components/SyncSheetModal';
 import { searchOnlineSongs } from './src/services/apiClient';
+import { flushPendingFeedback } from './src/services/feedbackService';
 import {
   type AppReleaseCheckResult,
   checkAppReleaseUpdate,
@@ -85,6 +87,7 @@ function KaraokeSearchScreen() {
   const [selectedSong, setSelectedSong] = useState<SongSearchResult | null>(null);
   const [savedModalOpen, setSavedModalOpen] = useState(false);
   const [syncModalOpen, setSyncModalOpen] = useState(false);
+  const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
 
   const [apiBaseUrl, setApiBaseUrl] = useState('');
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -208,6 +211,12 @@ function KaraokeSearchScreen() {
       clearInterval(interval);
     };
   }, [refreshNetworkStatus]);
+
+  useEffect(() => {
+    if (isOnline) {
+      void flushPendingFeedback();
+    }
+  }, [isOnline]);
 
   useEffect(() => {
     void offlineDb
@@ -499,6 +508,22 @@ function KaraokeSearchScreen() {
     }
   };
 
+  const handleSilentCatalogSync = async () => {
+    try {
+      const synced = await syncSongCatalog();
+      setIsOnline(true);
+      setLastSyncedAt(synced.syncedAt);
+      await saveLastSyncedAt(synced.syncedAt);
+      if (synced.catalogVersion) {
+        setLastCatalogVersion(synced.catalogVersion);
+        await saveLastGithubCatalogVersion(synced.catalogVersion);
+      }
+      await refreshStatsAndSuggestions(category);
+    } catch {
+      // Ignore silent catalog sync error while app APK update proceeds
+    }
+  };
+
   const handleOpenAvailableUpdate = () => {
     if (availableAppUpdate) {
       setGithubUpdateError(null);
@@ -610,6 +635,8 @@ function KaraokeSearchScreen() {
           lastCatalogVersion={lastCatalogVersion}
           errorMessage={githubUpdateError}
           onPressUpdate={() => void handleUnifiedUpdate()}
+          onSilentSyncCatalog={() => void handleSilentCatalogSync()}
+          onOpenFeedback={() => setFeedbackModalOpen(true)}
         />
       ) : activeTab === 'history' ? (
         <HistoryTab
@@ -919,6 +946,54 @@ function KaraokeSearchScreen() {
                 </View>
               </View>
             )}
+
+            {/* User Feedback & Review Entry Box */}
+            <Pressable
+              onPress={() => setFeedbackModalOpen(true)}
+              style={({ pressed }) => [
+                styles.homeFeedbackCard,
+                {
+                  backgroundColor: theme.surface,
+                  opacity: pressed ? 0.78 : 1,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.homeFeedbackIcon,
+                  { backgroundColor: 'rgba(255, 184, 0, 0.14)' },
+                ]}
+              >
+                <Ionicons
+                  name="chatbubble-ellipses"
+                  size={19}
+                  color="#FFB800"
+                />
+              </View>
+              <View style={styles.homeFeedbackTextWrap}>
+                <Text
+                  style={[
+                    styles.homeFeedbackTitle,
+                    { color: theme.textPrimary },
+                  ]}
+                >
+                  Gửi đánh giá &amp; góp ý
+                </Text>
+                <Text
+                  style={[
+                    styles.homeFeedbackSub,
+                    { color: theme.textSecondary },
+                  ]}
+                >
+                  Chia sẻ cảm nhận hoặc góp ý để vKara tốt hơn
+                </Text>
+              </View>
+              <Ionicons
+                name="chevron-forward"
+                size={18}
+                color={theme.textTertiary}
+              />
+            </Pressable>
           </>
         )}
       </ScrollView>
@@ -1051,6 +1126,13 @@ function KaraokeSearchScreen() {
         syncError={catalogError}
         onClose={() => setSyncModalOpen(false)}
         onTriggerSync={() => void handleSyncCatalog()}
+      />
+
+      <FeedbackModal
+        visible={feedbackModalOpen}
+        theme={theme}
+        isOnline={isOnline}
+        onClose={() => setFeedbackModalOpen(false)}
       />
     </SafeAreaView>
   );
@@ -1303,5 +1385,33 @@ const styles = StyleSheet.create({
   bottomTabLabel: {
     fontSize: 11.5,
     fontWeight: '600',
+  },
+  homeFeedbackCard: {
+    marginTop: 18,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  homeFeedbackIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  homeFeedbackTextWrap: {
+    flex: 1,
+  },
+  homeFeedbackTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+  },
+  homeFeedbackSub: {
+    fontSize: 12.5,
+    marginTop: 2,
   },
 });
