@@ -18,7 +18,6 @@ export function SongResultRow({
   song,
   query,
   theme,
-  isLast,
   isSaved,
   onPress,
 }: SongResultRowProps) {
@@ -26,14 +25,31 @@ export function SongResultRow({
     <Pressable
       onPress={() => onPress(song)}
       style={({ pressed }) => [
-        styles.row,
+        styles.card,
         {
           backgroundColor: pressed ? theme.surfaceSecondary : theme.surface,
-          borderBottomColor: theme.separator,
-          borderBottomWidth: isLast ? 0 : StyleSheet.hairlineWidth,
+          borderColor: theme.cardBorder,
+          shadowColor: theme.shadowColor,
+          shadowOpacity: theme.isDark ? 0.28 : 0.07,
+          transform: [{ scale: pressed ? 0.985 : 1 }],
         },
       ]}
     >
+      <View
+        style={[
+          styles.iconBubble,
+          {
+            backgroundColor: theme.iconBubbleBg,
+          },
+        ]}
+      >
+        <Ionicons
+          name={song.category === 'foreign_vn' ? 'globe-outline' : 'musical-notes'}
+          size={18}
+          color={theme.iconBubbleIcon}
+        />
+      </View>
+
       <View style={styles.content}>
         <View style={styles.titleRow}>
           <Text
@@ -46,7 +62,7 @@ export function SongResultRow({
           {song.category === 'foreign_vn' && (
             <View style={[styles.tag, { backgroundColor: theme.accentSoft }]}>
               <Text style={[styles.tagText, { color: theme.accent }]}>
-                Nhạc ngoại lời Việt
+                Nhạc ngoại
               </Text>
             </View>
           )}
@@ -80,36 +96,55 @@ export function SongResultRow({
             style={styles.savedIcon}
           />
         )}
-        <Ionicons
-          name="chevron-forward"
-          size={18}
-          color={theme.textTertiary}
-        />
+        <View
+          style={[
+            styles.chevronWrap,
+            { backgroundColor: theme.surfaceSecondary },
+          ]}
+        >
+          <Ionicons
+            name="chevron-forward"
+            size={14}
+            color={theme.isDark ? theme.accent : theme.textSecondary}
+          />
+        </View>
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
+  card: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 13,
-    paddingHorizontal: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 13,
+    borderRadius: 19,
+    borderWidth: 1,
+    gap: 12,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  iconBubble: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   content: {
     flex: 1,
-    paddingRight: 10,
+    minWidth: 0,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
     gap: 6,
   },
   title: {
-    fontSize: 17,
-    fontWeight: '600',
+    fontSize: 16,
+    fontWeight: '700',
     letterSpacing: -0.25,
     flexShrink: 1,
   },
@@ -119,30 +154,30 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   tagText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  onlineTag: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  onlineTagText: {
     fontSize: 10.5,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   artists: {
-    fontSize: 14.5,
+    fontSize: 13.5,
     marginTop: 2,
+    fontWeight: '500',
   },
   snippetWrap: {
-    marginTop: 5,
+    marginTop: 4,
   },
   trailing: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
   },
   savedIcon: {
-    marginRight: 6,
+    marginRight: 2,
+  },
+  chevronWrap: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

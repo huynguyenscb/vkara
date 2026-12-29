@@ -1,7 +1,7 @@
 # vKara — Ứng dụng tra cứu bài hát Karaoke theo lời & giọng nói
 
 > **Trang tải ứng dụng chính thức:** [https://vkara.pages.dev](https://vkara.pages.dev)  
-> **Phiên bản mới nhất:** `v1.1.14` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
+> **Phiên bản mới nhất:** `v1.1.15` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
 
 ---
 
@@ -9,6 +9,7 @@
 
 | Phiên bản | Ngày | Cập nhật nổi bật |
 | :--- | :--- | :--- |
+| **`v1.1.15`** | 29/12/2026 | Lột xác giao diện **Midnight Studio** (Tối) & **Pearl Studio** (Sáng) đồng bộ logo **VKARA** (thẻ bài hát bo mềm, thanh tìm kiếm pill, thanh tab nổi); tăng tốc mở app tức thì nhờ hiển thị trước dữ liệu cục bộ, kiểm tra mạng song song chạy nền, cache SQLite và giới hạn **Bài hát quen thuộc** còn tối đa **6 trang** (120 bài, vẫn tìm đủ toàn bộ kho bài). |
 | **`v1.1.14`** | 29/12/2026 | Khắc phục lỗi mở **Brave** trên Android 13+ (`IntentDispatcher`); nâng cấp **Bài hát quen thuộc** hiện toàn bộ bài sắp xếp **A–Z** phân trang 20 bài/trang; ẩn số bài trên nút **Online/Offline**; lọc sạch bài gợi ý lạc đề và tiêu đề rác khi tìm theo lời. |
 | **`v1.1.13`** | 29/12/2026 | Hiện thông báo hướng dẫn khi bấm nút cài đặt **Brave** (nhắc cài xong quay lại vKara để tiếp tục) và tự động mở thẳng bài hát đang chọn trong Brave ngay khi người dùng cài xong và quay lại app. |
 | **`v1.1.12`** | 29/12/2026 | Thêm nút thông minh **Brave (Không quảng cáo)** ngay dưới nút YouTube (Android tự mở thẳng CH Play, iOS tự mở thẳng App Store nếu chưa cài; đã cài thì tự mở thẳng Brave kèm sẵn YouTube Karaoke); rút gọn thông báo cập nhật trong tab Tác giả. |

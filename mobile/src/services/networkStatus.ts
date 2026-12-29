@@ -6,8 +6,11 @@ const PROBE_URLS = [
   'https://www.apple.com/library/test/success.html',
 ];
 
-async function probeUrl(url: string, timeoutMs: number): Promise<boolean> {
-  const controller = new AbortController();
+async function probeUrl(
+  url: string,
+  timeoutMs: number,
+  controller: AbortController
+): Promise<boolean> {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const resp = await fetch(`${url}?t=${Date.now()}`, {
@@ -27,9 +30,11 @@ async function probeUrl(url: string, timeoutMs: number): Promise<boolean> {
 
 /**
  * Checks real Internet connectivity cleanly on app startup & foreground resume.
+ * Probes all endpoints in parallel so online devices resolve on the fastest hit
+ * and offline devices time out once instead of waiting sequentially.
  */
 export async function checkInternetConnectivity(
-  timeoutMs = 3000
+  timeoutMs = 2000
 ): Promise<boolean> {
   if (Platform.OS === 'web') {
     if (typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean') {
@@ -38,9 +43,36 @@ export async function checkInternetConnectivity(
     return true;
   }
 
-  for (const url of PROBE_URLS) {
-    const ok = await probeUrl(url, timeoutMs);
-    if (ok) return true;
-  }
-  return false;
+  const controllers = PROBE_URLS.map(() => new AbortController());
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    let remaining = PROBE_URLS.length;
+
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      for (const c of controllers) {
+        try {
+          c.abort();
+        } catch {
+          // ignore abort errors
+        }
+      }
+      resolve(ok);
+    };
+
+    PROBE_URLS.forEach((url, idx) => {
+      void probeUrl(url, timeoutMs, controllers[idx]).then((ok) => {
+        if (settled) return;
+        if (ok) {
+          finish(true);
+          return;
+        }
+        remaining -= 1;
+        if (remaining <= 0) {
+          finish(false);
+        }
+      });
+    });
+  });
 }

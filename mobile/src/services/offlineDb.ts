@@ -33,6 +33,51 @@ class OfflineSongDatabase {
   private webSongs: SongSeedRecord[] = [];
   private initialized = false;
   private initPromise: Promise<void> | null = null;
+  private catalogCache: Partial<Record<FilterCategory, SongSearchResult[]>> = {};
+  private statsCache: OfflineCatalogStats | null = null;
+
+  private invalidateCaches(): void {
+    this.catalogCache = {};
+    this.statsCache = null;
+  }
+
+  private recordsToCatalogResults(records: SongSeedRecord[]): SongSearchResult[] {
+    const sorted = [...records].sort((a, b) =>
+      a.title.trim().localeCompare(b.title.trim(), 'vi', {
+        sensitivity: 'base',
+        numeric: true,
+      })
+    );
+
+    return sorted.map((r) => ({
+      id: r.id,
+      title: r.title,
+      originalTitle: r.originalTitle,
+      artists: r.artists,
+      category: r.category,
+      matchedSnippet: formatSingleLineSnippet(r.lyricCues[0] ?? ''),
+      matchSource: 'lyrics',
+      score: 1,
+      source: 'offline',
+      updatedAt: r.updatedAt,
+    }));
+  }
+
+  /**
+   * Synchronous bundled seed preview so the home screen renders familiar songs
+   * on the very first frame while SQLite finishes loading in the background.
+   */
+  getInitialSeedSuggestions(
+    category: FilterCategory = 'all',
+    limit = 120
+  ): SongSearchResult[] {
+    const seedRecords = offlineSeedData as SongSeedRecord[];
+    const filtered =
+      category === 'all'
+        ? seedRecords
+        : seedRecords.filter((s) => s.category === category);
+    return this.recordsToCatalogResults(filtered).slice(0, limit);
+  }
 
   async init(): Promise<void> {
     if (this.initialized) return;
@@ -119,6 +164,7 @@ class OfflineSongDatabase {
       } catch {
         // Ignore storage quota errors in web preview
       }
+      this.invalidateCaches();
       return songs.length;
     }
 
@@ -169,6 +215,7 @@ class OfflineSongDatabase {
       }
     });
 
+    this.invalidateCaches();
     return songs.length;
   }
 
@@ -330,9 +377,15 @@ class OfflineSongDatabase {
   }
 
   async getCatalogSongs(
-    category: FilterCategory = 'all'
+    category: FilterCategory = 'all',
+    limit?: number
   ): Promise<SongSearchResult[]> {
     await this.init();
+
+    const cached = this.catalogCache[category];
+    if (cached) {
+      return typeof limit === 'number' ? cached.slice(0, limit) : cached;
+    }
 
     let records: SongSeedRecord[] = [];
     if (Platform.OS === 'web') {
@@ -351,29 +404,17 @@ class OfflineSongDatabase {
       records = rows.map((r) => this.rowToRecord(r));
     }
 
-    records.sort((a, b) =>
-      a.title.trim().localeCompare(b.title.trim(), 'vi', {
-        sensitivity: 'base',
-        numeric: true,
-      })
-    );
-
-    return records.map((r) => ({
-      id: r.id,
-      title: r.title,
-      originalTitle: r.originalTitle,
-      artists: r.artists,
-      category: r.category,
-      matchedSnippet: formatSingleLineSnippet(r.lyricCues[0] ?? ''),
-      matchSource: 'lyrics',
-      score: 1,
-      source: 'offline',
-      updatedAt: r.updatedAt,
-    }));
+    const mapped = this.recordsToCatalogResults(records);
+    this.catalogCache[category] = mapped;
+    return typeof limit === 'number' ? mapped.slice(0, limit) : mapped;
   }
 
   async getStats(): Promise<OfflineCatalogStats> {
     await this.init();
+
+    if (this.statsCache) {
+      return this.statsCache;
+    }
 
     if (Platform.OS === 'web') {
       const vn = this.webSongs.filter((s) => s.category === 'vn').length;
@@ -384,12 +425,14 @@ class OfflineSongDatabase {
         if (!acc || s.updatedAt > acc) return s.updatedAt;
         return acc;
       }, null);
-      return {
+      const next = {
         total: this.webSongs.length,
         vn,
         foreign_vn,
         latestUpdatedAt: latest,
       };
+      this.statsCache = next;
+      return next;
     }
 
     const db = this.sqliteDb;
@@ -397,29 +440,28 @@ class OfflineSongDatabase {
       return { total: 0, vn: 0, foreign_vn: 0, latestUpdatedAt: null };
     }
 
-    const total =
-      (await db.getFirstAsync<{ c: number }>('SELECT COUNT(*) as c FROM songs'))
-        ?.c ?? 0;
-    const vn =
-      (
-        await db.getFirstAsync<{ c: number }>(
-          "SELECT COUNT(*) as c FROM songs WHERE category = 'vn'"
-        )
-      )?.c ?? 0;
-    const foreign_vn =
-      (
-        await db.getFirstAsync<{ c: number }>(
-          "SELECT COUNT(*) as c FROM songs WHERE category = 'foreign_vn'"
-        )
-      )?.c ?? 0;
-    const latest =
-      (
-        await db.getFirstAsync<{ m: string | null }>(
-          'SELECT MAX(updated_at) as m FROM songs'
-        )
-      )?.m ?? null;
+    const row = await db.getFirstAsync<{
+      total: number;
+      vn: number | null;
+      foreign_vn: number | null;
+      latest: string | null;
+    }>(`
+      SELECT
+        COUNT(*) as total,
+        SUM(CASE WHEN category = 'vn' THEN 1 ELSE 0 END) as vn,
+        SUM(CASE WHEN category = 'foreign_vn' THEN 1 ELSE 0 END) as foreign_vn,
+        MAX(updated_at) as latest
+      FROM songs
+    `);
 
-    return { total, vn, foreign_vn, latestUpdatedAt: latest };
+    const next = {
+      total: row?.total ?? 0,
+      vn: row?.vn ?? 0,
+      foreign_vn: row?.foreign_vn ?? 0,
+      latestUpdatedAt: row?.latest ?? null,
+    };
+    this.statsCache = next;
+    return next;
   }
 
   async getAllRecords(): Promise<SongSeedRecord[]> {

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   AppState,
+  Image,
   Keyboard,
   Platform,
   Pressable,
@@ -63,6 +64,8 @@ import type {
 } from './src/types/song';
 import { normalizeVietnamese } from './src/utils/vietnameseSearch';
 
+const APP_ICON = require('./assets/icon.png');
+
 const FILTER_OPTIONS: { key: FilterCategory; label: string }[] = [
   { key: 'all', label: 'Tất cả' },
   { key: 'vn', label: 'Nhạc Việt' },
@@ -70,6 +73,8 @@ const FILTER_OPTIONS: { key: FilterCategory; label: string }[] = [
 ];
 
 const FAMILIAR_PAGE_SIZE = 20;
+const FAMILIAR_MAX_PAGES = 6;
+const FAMILIAR_MAX_ITEMS = FAMILIAR_PAGE_SIZE * FAMILIAR_MAX_PAGES;
 
 type PaginationItem = number | 'ellipsis-left' | 'ellipsis-right';
 
@@ -121,7 +126,9 @@ function KaraokeSearchScreen() {
   const [category, setCategory] = useState<FilterCategory>('all');
   const [familiarPage, setFamiliarPage] = useState(1);
   const [results, setResults] = useState<SongSearchResult[]>([]);
-  const [suggestions, setSuggestions] = useState<SongSearchResult[]>([]);
+  const [suggestions, setSuggestions] = useState<SongSearchResult[]>(() =>
+    offlineDb.getInitialSeedSuggestions('all', FAMILIAR_MAX_ITEMS)
+  );
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [savedSongs, setSavedSongs] = useState<SongSearchResult[]>([]);
   const [stats, setStats] = useState<OfflineCatalogStats>({
@@ -165,6 +172,7 @@ function KaraokeSearchScreen() {
 
   const searchRequestId = useRef(0);
   const lastNetworkProbeRef = useRef(0);
+  const didMountCategoryRef = useRef(false);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const mainScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
@@ -184,7 +192,7 @@ function KaraokeSearchScreen() {
     async (cat: FilterCategory) => {
       const [nextStats, catalogSongs] = await Promise.all([
         offlineDb.getStats(),
-        offlineDb.getCatalogSongs(cat),
+        offlineDb.getCatalogSongs(cat, FAMILIAR_MAX_ITEMS),
       ]);
       setStats(nextStats);
       setSuggestions(catalogSongs);
@@ -194,6 +202,8 @@ function KaraokeSearchScreen() {
 
   useEffect(() => {
     let mounted = true;
+
+    // 1. Load local SQLite & preferences immediately without blocking on Internet probes
     (async () => {
       await offlineDb.init();
       const [
@@ -204,7 +214,6 @@ function KaraokeSearchScreen() {
         syncedAt,
         ghCatVer,
         dismissedVer,
-        connected,
       ] = await Promise.all([
         loadRecentSearches(),
         loadSavedSongs(),
@@ -213,7 +222,6 @@ function KaraokeSearchScreen() {
         loadLastSyncedAt(),
         loadLastGithubCatalogVersion(),
         loadDismissedUpdateVersion(),
-        checkInternetConnectivity(),
       ]);
       if (!mounted) return;
       setRecentSearches(recent);
@@ -223,10 +231,14 @@ function KaraokeSearchScreen() {
       setLastSyncedAt(syncedAt);
       setLastCatalogVersion(ghCatVer);
       setDismissedUpdateVersion(dismissedVer);
-      setIsOnline(connected);
       await refreshStatsAndSuggestions('all');
+    })();
 
-      // Quietly check for a newer app release in the background when online
+    // 2. Check connectivity & app updates asynchronously in the background
+    (async () => {
+      const connected = await checkInternetConnectivity();
+      if (!mounted) return;
+      setIsOnline(connected);
       if (connected) {
         try {
           const release = await checkAppReleaseUpdate();
@@ -239,6 +251,7 @@ function KaraokeSearchScreen() {
         }
       }
     })();
+
     return () => {
       mounted = false;
     };
@@ -271,9 +284,13 @@ function KaraokeSearchScreen() {
   }, [isOnline]);
 
   useEffect(() => {
+    if (!didMountCategoryRef.current) {
+      didMountCategoryRef.current = true;
+      return;
+    }
     setFamiliarPage(1);
     void offlineDb
-      .getCatalogSongs(category)
+      .getCatalogSongs(category, FAMILIAR_MAX_ITEMS)
       .then((catalogSongs) => setSuggestions(catalogSongs));
   }, [category]);
 
@@ -559,19 +576,24 @@ function KaraokeSearchScreen() {
     });
   };
 
-  // Show all catalog + learned songs for the active category sorted alphabetically (A–Z)
+  // Show a fast, curated A–Z subset (up to 6 pages × 20 = 120 songs) while keeping the full catalog searchable
   const familiarSuggestions = useMemo(() => {
     const historyMatches = songHistory
       .filter((item) => category === 'all' || item.song.category === category)
       .map((item) => item.song);
 
+    if (historyMatches.length === 0) {
+      return suggestions.slice(0, FAMILIAR_MAX_ITEMS);
+    }
+
     const merged: SongSearchResult[] = [];
     const seenTitles = new Set<string>();
-    for (const s of [...suggestions, ...historyMatches]) {
+    for (const s of [...historyMatches, ...suggestions]) {
       const key = normalizeVietnamese(s.title);
       if (!key || seenTitles.has(key)) continue;
       seenTitles.add(key);
       merged.push(s);
+      if (merged.length >= FAMILIAR_MAX_ITEMS) break;
     }
 
     merged.sort((a, b) => compareVietnameseTitles(a.title, b.title));
@@ -733,15 +755,42 @@ function KaraokeSearchScreen() {
     >
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
 
+      {/* Subtle ambient background glows */}
+      <View
+        pointerEvents="none"
+        style={[
+          styles.ambientGlowTop,
+          { backgroundColor: theme.backgroundGlow },
+        ]}
+      />
+      <View
+        pointerEvents="none"
+        style={[
+          styles.ambientGlowBottom,
+          { backgroundColor: theme.backgroundGlowSecondary },
+        ]}
+      />
+
       {/* Top Navigation Bar */}
       <View style={styles.topBar}>
-        <Text style={[styles.appTitle, { color: theme.textPrimary }]}>
-          {activeTab === 'about'
-            ? 'Tác giả'
-            : activeTab === 'history'
-            ? 'Lịch sử'
-            : 'vKara'}
-        </Text>
+        <View style={styles.brandRow}>
+          {activeTab === 'search' && (
+            <Image
+              source={APP_ICON}
+              style={[
+                styles.topLogo,
+                { borderColor: theme.glassBorder },
+              ]}
+            />
+          )}
+          <Text style={[styles.appTitle, { color: theme.textPrimary }]}>
+            {activeTab === 'about'
+              ? 'Tác giả'
+              : activeTab === 'history'
+              ? 'Lịch sử'
+              : 'vKara'}
+          </Text>
+        </View>
 
         <View style={styles.topActions}>
           <Pressable
@@ -754,7 +803,8 @@ function KaraokeSearchScreen() {
             style={({ pressed }) => [
               styles.offlinePill,
               {
-                backgroundColor: theme.surfaceSecondary,
+                backgroundColor: theme.surface,
+                borderColor: theme.cardBorder,
                 opacity: pressed ? 0.75 : 1,
               },
             ]}
@@ -777,7 +827,8 @@ function KaraokeSearchScreen() {
             style={({ pressed }) => [
               styles.bookmarkBtn,
               {
-                backgroundColor: theme.surfaceSecondary,
+                backgroundColor: theme.surface,
+                borderColor: theme.cardBorder,
                 opacity: pressed ? 0.75 : 1,
               },
             ]}
@@ -886,7 +937,14 @@ function KaraokeSearchScreen() {
                     },
                   ]}
                 >
-                  <Text style={styles.updateNoticeNowText}>Cập nhật ngay</Text>
+                  <Text
+                    style={[
+                      styles.updateNoticeNowText,
+                      { color: theme.accentTextOnFill },
+                    ]}
+                  >
+                    Cập nhật ngay
+                  </Text>
                 </Pressable>
               </View>
             </View>
@@ -901,12 +959,10 @@ function KaraokeSearchScreen() {
               backgroundColor: theme.surface,
               borderColor: voiceSearch.isListening
                 ? theme.youtubeRed
-                : theme.isDark
-                ? theme.separator
-                : 'transparent',
-              borderWidth: voiceSearch.isListening
-                ? 1.5
-                : StyleSheet.hairlineWidth,
+                : theme.glassBorder,
+              borderWidth: voiceSearch.isListening ? 1.5 : 1,
+              shadowColor: theme.shadowColor,
+              shadowOpacity: theme.isDark ? 0.35 : 0.08,
             },
           ]}
         >
@@ -979,15 +1035,17 @@ function KaraokeSearchScreen() {
               {
                 backgroundColor: voiceSearch.isListening
                   ? theme.youtubeRed
-                  : theme.surfaceSecondary,
-                opacity: pressed ? 0.72 : 1,
+                  : theme.accent,
+                opacity: pressed ? 0.78 : 1,
               },
             ]}
           >
             <Ionicons
               name={voiceSearch.isListening ? 'stop' : 'mic'}
-              size={voiceSearch.isListening ? 14 : 17}
-              color={voiceSearch.isListening ? '#FFFFFF' : theme.accent}
+              size={voiceSearch.isListening ? 14 : 18}
+              color={
+                voiceSearch.isListening ? '#FFFFFF' : theme.accentTextOnFill
+              }
             />
           </Pressable>
         </View>
@@ -1083,13 +1141,16 @@ function KaraokeSearchScreen() {
                     backgroundColor: active
                       ? theme.accent
                       : theme.pillBackground,
+                    borderColor: active ? theme.accent : theme.cardBorder,
                   },
                 ]}
               >
                 <Text
                   style={[
                     styles.filterText,
-                    { color: active ? '#FFFFFF' : theme.pillText },
+                    {
+                      color: active ? theme.accentTextOnFill : theme.pillText,
+                    },
                   ]}
                 >
                   {opt.label}
@@ -1110,11 +1171,9 @@ function KaraokeSearchScreen() {
       >
         {trimmedQuery.length > 0 ? (
           <>
-            {/* Search Results Card */}
+            {/* Search Results Card Stack */}
             {results.length > 0 ? (
-              <View
-                style={[styles.groupedCard, { backgroundColor: theme.surface }]}
-              >
+              <View style={styles.songCardsStack}>
                 {results.map((song, idx) => (
                   <SongResultRow
                     key={song.id}
@@ -1131,7 +1190,10 @@ function KaraokeSearchScreen() {
               <View
                 style={[
                   styles.emptyStateCard,
-                  { backgroundColor: theme.surface },
+                  {
+                    backgroundColor: theme.surface,
+                    borderColor: theme.cardBorder,
+                  },
                 ]}
               >
                 <Ionicons
@@ -1195,6 +1257,7 @@ function KaraokeSearchScreen() {
                         styles.historyChip,
                         {
                           backgroundColor: theme.pillBackground,
+                          borderColor: theme.cardBorder,
                           opacity: pressed ? 0.72 : 1,
                         },
                       ]}
@@ -1213,7 +1276,7 @@ function KaraokeSearchScreen() {
               </View>
             )}
 
-            {/* Full A-Z Paginated Song Directory (20 songs per page) */}
+            {/* Fast A-Z Paginated Song Directory (up to 6 pages, 20 songs per page) */}
             {pagedFamiliarSongs.length > 0 && (
               <View style={styles.sectionBlock}>
                 <View style={styles.sectionHeaderRow}>
@@ -1233,12 +1296,7 @@ function KaraokeSearchScreen() {
                       : 'A–Z'}
                   </Text>
                 </View>
-                <View
-                  style={[
-                    styles.groupedCard,
-                    { backgroundColor: theme.surface },
-                  ]}
-                >
+                <View style={styles.songCardsStack}>
                   {pagedFamiliarSongs.map((song, idx) => (
                     <SongResultRow
                       key={song.id}
@@ -1307,7 +1365,7 @@ function KaraokeSearchScreen() {
                                 : theme.surface,
                               borderColor: isCurrent
                                 ? theme.accent
-                                : theme.separator,
+                                : theme.cardBorder,
                               opacity: pressed && !isCurrent ? 0.75 : 1,
                             },
                           ]}
@@ -1317,7 +1375,7 @@ function KaraokeSearchScreen() {
                               styles.pageNumberText,
                               {
                                 color: isCurrent
-                                  ? '#FFFFFF'
+                                  ? theme.accentTextOnFill
                                   : theme.textPrimary,
                               },
                             ]}
@@ -1366,23 +1424,30 @@ function KaraokeSearchScreen() {
         </>
       )}
 
-      {/* Bottom Tab Bar */}
+      {/* Floating Pill Bottom Tab Bar */}
       <View
         style={[
           styles.bottomTabBar,
           {
-            backgroundColor: theme.surfaceElevated,
-            borderTopColor: theme.separator,
+            backgroundColor: theme.glassBg,
+            borderColor: theme.glassBorder,
+            shadowColor: theme.shadowColor,
+            shadowOpacity: theme.isDark ? 0.42 : 0.12,
           },
         ]}
       >
         <Pressable
           onPress={() => setActiveTab('search')}
-          style={styles.bottomTabBtn}
+          style={[
+            styles.bottomTabBtn,
+            activeTab === 'search' && {
+              backgroundColor: theme.accentSoft,
+            },
+          ]}
         >
           <Ionicons
             name={activeTab === 'search' ? 'search' : 'search-outline'}
-            size={22}
+            size={21}
             color={
               activeTab === 'search' ? theme.accent : theme.textTertiary
             }
@@ -1402,11 +1467,16 @@ function KaraokeSearchScreen() {
 
         <Pressable
           onPress={() => setActiveTab('history')}
-          style={styles.bottomTabBtn}
+          style={[
+            styles.bottomTabBtn,
+            activeTab === 'history' && {
+              backgroundColor: theme.accentSoft,
+            },
+          ]}
         >
           <Ionicons
             name={activeTab === 'history' ? 'time' : 'time-outline'}
-            size={22}
+            size={21}
             color={
               activeTab === 'history' ? theme.accent : theme.textTertiary
             }
@@ -1426,7 +1496,12 @@ function KaraokeSearchScreen() {
 
         <Pressable
           onPress={handleOpenAvailableUpdate}
-          style={styles.bottomTabBtn}
+          style={[
+            styles.bottomTabBtn,
+            activeTab === 'about' && {
+              backgroundColor: theme.accentSoft,
+            },
+          ]}
         >
           <View style={styles.tabIconWrap}>
             <Ionicons
@@ -1435,7 +1510,7 @@ function KaraokeSearchScreen() {
                   ? 'information-circle'
                   : 'information-circle-outline'
               }
-              size={22}
+              size={21}
               color={activeTab === 'about' ? theme.accent : theme.textTertiary}
             />
             {hasPendingAppUpdate && (
@@ -1455,6 +1530,7 @@ function KaraokeSearchScreen() {
                   activeTab === 'about' ? theme.accent : theme.textTertiary,
               },
             ]}
+            numberOfLines={1}
           >
             Tác giả &amp; Cập nhật
           </Text>
@@ -1515,6 +1591,23 @@ export default function App() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+    overflow: 'hidden',
+  },
+  ambientGlowTop: {
+    position: 'absolute',
+    top: -90,
+    left: -70,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+  },
+  ambientGlowBottom: {
+    position: 'absolute',
+    bottom: 60,
+    right: -90,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
   },
   topBar: {
     flexDirection: 'row',
@@ -1522,12 +1615,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 18,
     paddingTop: 10,
-    paddingBottom: 10,
+    paddingBottom: 12,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  topLogo: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    borderWidth: 1,
   },
   appTitle: {
-    fontSize: 31,
-    fontWeight: '700',
-    letterSpacing: -0.7,
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: -0.6,
   },
   topActions: {
     flexDirection: 'row',
@@ -1537,24 +1641,26 @@ const styles = StyleSheet.create({
   offlinePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 11,
-    paddingVertical: 6.5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     borderRadius: 999,
+    borderWidth: 1,
     gap: 6,
   },
   statusDot: {
-    width: 7,
-    height: 7,
+    width: 7.5,
+    height: 7.5,
     borderRadius: 4,
   },
   offlineText: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   bookmarkBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1563,36 +1669,34 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   searchBar: {
-    height: 46,
-    borderRadius: 14,
+    height: 50,
+    borderRadius: 999,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
+    paddingLeft: 16,
+    paddingRight: 7,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
   searchIcon: {
-    marginRight: 8,
+    marginRight: 9,
   },
   searchInput: {
     flex: 1,
-    fontSize: 16.5,
+    fontSize: 15.5,
     paddingVertical: 8,
   },
   clearBtn: {
     marginLeft: 6,
   },
   micBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 8,
+    marginLeft: 6,
   },
   voiceBanner: {
     marginTop: 8,
@@ -1630,13 +1734,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   filterPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 7.5,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
     borderRadius: 999,
+    borderWidth: 1,
   },
   filterText: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 13.5,
+    fontWeight: '700',
   },
   scrollView: {
     flex: 1,
@@ -1644,15 +1749,15 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 36,
+    paddingBottom: 24,
   },
-  groupedCard: {
-    borderRadius: 16,
-    overflow: 'hidden',
+  songCardsStack: {
+    gap: 10,
   },
   emptyStateCard: {
-    borderRadius: 16,
-    paddingVertical: 32,
+    borderRadius: 22,
+    borderWidth: 1,
+    paddingVertical: 34,
     paddingHorizontal: 24,
     alignItems: 'center',
   },
@@ -1706,26 +1811,36 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   historyChip: {
-    paddingHorizontal: 13,
-    paddingVertical: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8.5,
     borderRadius: 999,
+    borderWidth: 1,
   },
   historyChipText: {
-    fontSize: 14,
-    fontWeight: '500',
+    fontSize: 13.5,
+    fontWeight: '600',
   },
   bottomTabBar: {
     flexDirection: 'row',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 4 : 8,
+    marginHorizontal: 14,
+    marginTop: 4,
+    marginBottom: Platform.OS === 'ios' ? 4 : 10,
+    borderRadius: 28,
+    borderWidth: 1,
+    padding: 5,
+    gap: 4,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
   },
   bottomTabBtn: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,
-    paddingVertical: 2,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    borderRadius: 22,
   },
   tabIconWrap: {
     position: 'relative',
@@ -1782,9 +1897,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   updateNoticeNowText: {
-    color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   bottomTabLabel: {
     fontSize: 11.5,

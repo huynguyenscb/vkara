@@ -83,7 +83,7 @@ export function SavedSongsModal({
             data={songs}
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.listContent}
-            renderItem={({ item, index }) => (
+            renderItem={({ item }) => (
               <Pressable
                 onPress={() => {
                   onClose();
@@ -95,16 +95,22 @@ export function SavedSongsModal({
                     backgroundColor: pressed
                       ? theme.surfaceSecondary
                       : theme.surface,
-                    borderTopLeftRadius: index === 0 ? 14 : 0,
-                    borderTopRightRadius: index === 0 ? 14 : 0,
-                    borderBottomLeftRadius: index === songs.length - 1 ? 14 : 0,
-                    borderBottomRightRadius: index === songs.length - 1 ? 14 : 0,
-                    borderBottomWidth:
-                      index === songs.length - 1 ? 0 : StyleSheet.hairlineWidth,
-                    borderBottomColor: theme.separator,
+                    borderColor: theme.cardBorder,
                   },
                 ]}
               >
+                <View
+                  style={[
+                    styles.itemIconBubble,
+                    { backgroundColor: theme.iconBubbleBg },
+                  ]}
+                >
+                  <Ionicons
+                    name="musical-notes"
+                    size={16}
+                    color={theme.iconBubbleIcon}
+                  />
+                </View>
                 <View style={styles.itemTextWrap}>
                   <Text
                     style={[styles.itemTitle, { color: theme.textPrimary }]}
@@ -190,12 +196,23 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: 16,
+    gap: 10,
   },
   itemRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    gap: 12,
+  },
+  itemIconBubble: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   itemTextWrap: {
     flex: 1,

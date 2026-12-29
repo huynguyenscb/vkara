@@ -63,7 +63,13 @@ export function SyncSheetModal({
         <Pressable style={styles.dismissArea} onPress={onClose} />
 
         <View
-          style={[styles.sheet, { backgroundColor: theme.surfaceElevated }]}
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: theme.glassBorder,
+            },
+          ]}
         >
           <View style={styles.grabberWrap}>
             <View
@@ -169,11 +175,20 @@ export function SyncSheetModal({
             ]}
           >
             {syncing ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={theme.accentTextOnFill} />
             ) : (
-              <Ionicons name="musical-notes-outline" size={19} color="#FFFFFF" />
+              <Ionicons
+                name="musical-notes-outline"
+                size={19}
+                color={theme.accentTextOnFill}
+              />
             )}
-            <Text style={styles.syncButtonText}>
+            <Text
+              style={[
+                styles.syncButtonText,
+                { color: theme.accentTextOnFill },
+              ]}
+            >
               {syncing ? 'Đang cập nhật bài hát...' : 'Cập nhật bài hát mới'}
             </Text>
           </Pressable>
@@ -192,8 +207,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: Platform.OS === 'ios' ? 36 : 24,
@@ -291,16 +309,15 @@ const styles = StyleSheet.create({
   },
   syncButton: {
     marginTop: 16,
-    height: 50,
-    borderRadius: 14,
+    height: 52,
+    borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   syncButtonText: {
-    color: '#FFFFFF',
     fontSize: 15.5,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

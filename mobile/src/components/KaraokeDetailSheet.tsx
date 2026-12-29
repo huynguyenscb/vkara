@@ -222,6 +222,7 @@ export function KaraokeDetailSheet({
             styles.sheet,
             {
               backgroundColor: theme.surfaceElevated,
+              borderColor: theme.glassBorder,
             },
           ]}
         >
@@ -287,14 +288,18 @@ export function KaraokeDetailSheet({
               style={[
                 styles.snippetBox,
                 {
-                  backgroundColor: theme.isDark ? '#2C2C2E' : '#F2F2F7',
-                  borderColor: theme.separator,
+                  backgroundColor: theme.surfaceSecondary,
+                  borderColor: theme.cardBorder,
+                  borderLeftColor: theme.accent,
                 },
               ]}
             >
-              <Text style={[styles.snippetLabel, { color: theme.textTertiary }]}>
-                ĐOẠN LỜI GỢI Ý
-              </Text>
+              <View style={styles.snippetLabelRow}>
+                <Ionicons name="sparkles" size={12} color={theme.accent} />
+                <Text style={[styles.snippetLabel, { color: theme.accent }]}>
+                  Gợi ý lời bài hát
+                </Text>
+              </View>
               <HighlightedSnippet
                 snippet={song.matchedSnippet}
                 query={query}
@@ -449,8 +454,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
     paddingHorizontal: 20,
     paddingBottom: Platform.OS === 'ios' ? 36 : 24,
     paddingTop: 10,
@@ -525,21 +533,27 @@ const styles = StyleSheet.create({
   },
   snippetBox: {
     marginTop: 18,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderLeftWidth: 3.5,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  snippetLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.6,
+  snippetLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     marginBottom: 5,
+  },
+  snippetLabel: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
   primaryButton: {
     marginTop: 18,
-    height: 50,
-    borderRadius: 14,
+    height: 52,
+    borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -549,12 +563,12 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   braveButton: {
     marginTop: 10,
-    minHeight: 54,
-    borderRadius: 14,
+    minHeight: 56,
+    borderRadius: 16,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -582,7 +596,7 @@ const styles = StyleSheet.create({
   secondaryButton: {
     flex: 1,
     height: 48,
-    borderRadius: 14,
+    borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

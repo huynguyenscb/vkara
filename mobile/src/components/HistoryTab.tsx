@@ -98,14 +98,26 @@ export function HistoryTab({
         <View
           style={[
             styles.segmentWrap,
-            { backgroundColor: theme.surfaceSecondary },
+            {
+              backgroundColor: theme.surfaceSecondary,
+              borderColor: theme.cardBorder,
+            },
           ]}
         >
           <Pressable
             onPress={() => setMode('recent')}
             style={[
               styles.segmentBtn,
-              mode === 'recent' && { backgroundColor: theme.surface },
+              mode === 'recent' && {
+                backgroundColor: theme.surface,
+                borderColor: theme.cardBorder,
+                borderWidth: 1,
+                shadowColor: theme.shadowColor,
+                shadowOpacity: theme.isDark ? 0.25 : 0.08,
+                shadowRadius: 6,
+                shadowOffset: { width: 0, height: 2 },
+                elevation: 2,
+              },
             ]}
           >
             <Text
@@ -126,7 +138,16 @@ export function HistoryTab({
             onPress={() => setMode('frequent')}
             style={[
               styles.segmentBtn,
-              mode === 'frequent' && { backgroundColor: theme.surface },
+              mode === 'frequent' && {
+                backgroundColor: theme.surface,
+                borderColor: theme.cardBorder,
+                borderWidth: 1,
+                shadowColor: theme.shadowColor,
+                shadowOpacity: theme.isDark ? 0.25 : 0.08,
+                shadowRadius: 6,
+                shadowOffset: { width: 0, height: 2 },
+                elevation: 2,
+              },
             ]}
           >
             <Text
@@ -167,12 +188,27 @@ export function HistoryTab({
       </Text>
 
       {visibleItems.length === 0 ? (
-        <View style={[styles.emptyCard, { backgroundColor: theme.surface }]}>
-          <Ionicons
-            name={mode === 'recent' ? 'time-outline' : 'heart-outline'}
-            size={36}
-            color={theme.textTertiary}
-          />
+        <View
+          style={[
+            styles.emptyCard,
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.cardBorder,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.emptyIconBubble,
+              { backgroundColor: theme.iconBubbleBg },
+            ]}
+          >
+            <Ionicons
+              name={mode === 'recent' ? 'time-outline' : 'heart-outline'}
+              size={28}
+              color={theme.iconBubbleIcon}
+            />
+          </View>
           <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
             {mode === 'recent'
               ? 'Chưa có lịch sử gần đây'
@@ -185,9 +221,8 @@ export function HistoryTab({
           </Text>
         </View>
       ) : (
-        <View style={[styles.listCard, { backgroundColor: theme.surface }]}>
-          {visibleItems.map((item, idx) => {
-            const isLast = idx === visibleItems.length - 1;
+        <View style={styles.listStack}>
+          {visibleItems.map((item) => {
             const isSaved = savedIds.has(item.song.id);
             const isFavorite = Boolean(item.isFavorite);
             const subtitleCue =
@@ -208,11 +243,26 @@ export function HistoryTab({
                     backgroundColor: pressed
                       ? theme.surfaceSecondary
                       : theme.surface,
-                    borderBottomColor: theme.separator,
-                    borderBottomWidth: isLast ? 0 : StyleSheet.hairlineWidth,
+                    borderColor: theme.cardBorder,
+                    shadowColor: theme.shadowColor,
+                    shadowOpacity: theme.isDark ? 0.25 : 0.06,
+                    transform: [{ scale: pressed ? 0.985 : 1 }],
                   },
                 ]}
               >
+                <View
+                  style={[
+                    styles.iconBubble,
+                    { backgroundColor: theme.iconBubbleBg },
+                  ]}
+                >
+                  <Ionicons
+                    name={item.singCount > 0 ? 'mic' : 'musical-notes'}
+                    size={18}
+                    color={theme.iconBubbleIcon}
+                  />
+                </View>
+
                 <View style={styles.rowMain}>
                   <View style={styles.titleRow}>
                     <Text
@@ -369,22 +419,23 @@ const styles = StyleSheet.create({
   },
   segmentWrap: {
     flexDirection: 'row',
-    borderRadius: 12,
-    padding: 3,
+    borderRadius: 15,
+    borderWidth: 1,
+    padding: 4,
     flex: 1,
-    maxWidth: 244,
+    maxWidth: 256,
   },
   segmentBtn: {
     flex: 1,
-    paddingVertical: 7,
-    paddingHorizontal: 8,
-    borderRadius: 9,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
   segmentText: {
     fontSize: 13.5,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   clearText: {
     fontSize: 14,
@@ -392,38 +443,58 @@ const styles = StyleSheet.create({
   },
   helperText: {
     fontSize: 13,
-    lineHeight: 18.5,
+    lineHeight: 19,
   },
   emptyCard: {
-    borderRadius: 18,
-    paddingVertical: 34,
-    paddingHorizontal: 22,
+    borderRadius: 22,
+    borderWidth: 1,
+    paddingVertical: 36,
+    paddingHorizontal: 24,
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
+  },
+  emptyIconBubble: {
+    width: 60,
+    height: 60,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
   },
   emptyTitle: {
     fontSize: 17,
     fontWeight: '700',
-    marginTop: 4,
   },
   emptyDesc: {
     fontSize: 13.5,
-    lineHeight: 19.5,
+    lineHeight: 20,
     textAlign: 'center',
   },
-  listCard: {
-    borderRadius: 18,
-    overflow: 'hidden',
+  listStack: {
+    gap: 10,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 13,
-    paddingHorizontal: 16,
+    paddingHorizontal: 13,
+    borderRadius: 19,
+    borderWidth: 1,
+    gap: 11,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  iconBubble: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   rowMain: {
     flex: 1,
-    paddingRight: 8,
+    minWidth: 0,
   },
   titleRow: {
     flexDirection: 'row',

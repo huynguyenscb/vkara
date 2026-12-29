@@ -114,7 +114,10 @@ export function FeedbackModal({
         <View
           style={[
             styles.sheet,
-            { backgroundColor: theme.surface },
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: theme.glassBorder,
+            },
           ]}
         >
           <View
@@ -191,7 +194,14 @@ export function FeedbackModal({
                   },
                 ]}
               >
-                <Text style={styles.primaryBtnText}>Hoàn tất</Text>
+                <Text
+                  style={[
+                    styles.primaryBtnText,
+                    { color: theme.accentTextOnFill },
+                  ]}
+                >
+                  Hoàn tất
+                </Text>
               </Pressable>
             </View>
           ) : (
@@ -317,11 +327,16 @@ export function FeedbackModal({
                 ]}
               >
                 {submitting ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={theme.accentTextOnFill} />
                 ) : (
-                  <Ionicons name="send" size={17} color="#FFFFFF" />
+                  <Ionicons name="send" size={17} color={theme.accentTextOnFill} />
                 )}
-                <Text style={styles.primaryBtnText}>
+                <Text
+                  style={[
+                    styles.primaryBtnText,
+                    { color: theme.accentTextOnFill },
+                  ]}
+                >
                   {submitting ? 'Đang gửi đánh giá...' : 'Gửi đánh giá góp ý'}
                 </Text>
               </Pressable>
@@ -347,8 +362,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
   },
   sheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: 28,
@@ -436,8 +454,8 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   primaryBtn: {
-    height: 50,
-    borderRadius: 14,
+    height: 52,
+    borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -445,9 +463,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   primaryBtnText: {
-    color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   thankYouWrap: {
     alignItems: 'center',

@@ -187,54 +187,92 @@ export function AboutUpdateTab({
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Author Credit Card */}
-      <View style={[styles.card, { backgroundColor: theme.surface }]}>
-        <View style={styles.authorHeader}>
+      {/* Author Hero Card */}
+      <View
+        style={[
+          styles.heroCard,
+          {
+            backgroundColor: theme.surface,
+            borderColor: theme.cardBorder,
+            shadowColor: theme.shadowColor,
+            shadowOpacity: theme.isDark ? 0.35 : 0.08,
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.iconHalo,
+            {
+              backgroundColor: theme.accentSoft,
+              borderColor: theme.glassBorder,
+            },
+          ]}
+        >
           <Image source={APP_ICON} style={styles.appIconImage} />
-          <View style={styles.authorTextWrap}>
-            <Text style={[styles.eyebrow, { color: theme.accent }]}>
-              QUYỀN TÁC GIẢ
-            </Text>
-            <Text style={[styles.authorName, { color: theme.textPrimary }]}>
-              {APP_AUTHOR}
-            </Text>
-            <Text
-              style={[styles.authorDate, { color: theme.textSecondary }]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.85}
-            >
-              Designed in Dec 2026 • vKara v{CURRENT_APP_VERSION}
-            </Text>
-          </View>
+        </View>
+
+        <Text style={[styles.heroBrand, { color: theme.textPrimary }]}>
+          vKara
+        </Text>
+
+        <View
+          style={[
+            styles.versionPill,
+            { backgroundColor: theme.surfaceSecondary, borderColor: theme.cardBorder },
+          ]}
+        >
+          <Text style={[styles.versionPillText, { color: theme.accent }]}>
+            Phiên bản {CURRENT_APP_VERSION}
+          </Text>
         </View>
 
         <Text
-          style={[
-            styles.descText,
-            { color: theme.textSecondary, marginBottom: 0 },
-          ]}
+          style={[styles.heroAuthor, { color: theme.textSecondary }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
         >
+          {APP_AUTHOR} • {APP_CREATED_DATE}
+        </Text>
+
+        <Text style={[styles.heroDesc, { color: theme.textSecondary }]}>
           Ứng dụng tìm tên bài hát karaoke nhanh theo lời bài hát, hỗ trợ tra
           cứu thông minh và đồng bộ trực tiếp trên ứng dụng.
         </Text>
       </View>
 
       {/* Update Card */}
-      <View style={[styles.card, { backgroundColor: theme.surface }]}>
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: theme.surface,
+            borderColor: theme.cardBorder,
+            shadowColor: theme.shadowColor,
+            shadowOpacity: theme.isDark ? 0.3 : 0.07,
+          },
+        ]}
+      >
         <View style={styles.updateTitleRow}>
-          <Ionicons
-            name="cloud-download-outline"
-            size={22}
-            color={theme.accent}
-          />
+          <View
+            style={[
+              styles.updateIconBubble,
+              { backgroundColor: theme.iconBubbleBg },
+            ]}
+          >
+            <Ionicons
+              name="cloud-download-outline"
+              size={18}
+              color={theme.iconBubbleIcon}
+            />
+          </View>
           <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-            Cập nhật
+            Cập nhật ứng dụng
           </Text>
         </View>
 
         <Text style={[styles.descText, { color: theme.textSecondary }]}>
-          Kiểm tra phiên bản ứng dụng mới và đồng bộ kho bài hát trực tiếp.{' '}
+          Kiểm tra phiên bản mới và đồng bộ kho bài hát trực tiếp trên ứng dụng.{' '}
           <Text style={{ fontWeight: '600', color: theme.textPrimary }}>
             Yêu cầu thiết bị có kết nối Internet.
           </Text>
@@ -243,7 +281,10 @@ export function AboutUpdateTab({
         <View
           style={[
             styles.metaBox,
-            { backgroundColor: theme.isDark ? '#2C2C2E' : '#F2F2F7' },
+            {
+              backgroundColor: theme.surfaceSecondary,
+              borderColor: theme.cardBorder,
+            },
           ]}
         >
           <View style={styles.metaRow}>
@@ -277,10 +318,8 @@ export function AboutUpdateTab({
             style={[
               styles.unifiedUpdateBox,
               {
-                backgroundColor: theme.isDark ? '#242426' : '#F4F6FA',
-                borderColor: theme.isDark
-                  ? 'rgba(10, 132, 255, 0.36)'
-                  : 'rgba(0, 122, 255, 0.28)',
+                backgroundColor: theme.surfaceSecondary,
+                borderColor: theme.glassBorder,
               },
             ]}
           >
@@ -441,9 +480,14 @@ export function AboutUpdateTab({
                           : 'cloud-download-outline'
                       }
                       size={19}
-                      color="#FFFFFF"
+                      color={theme.accentTextOnFill}
                     />
-                    <Text style={styles.updateBtnText}>
+                    <Text
+                      style={[
+                        styles.updateBtnText,
+                        { color: theme.accentTextOnFill },
+                      ]}
+                    >
                       {downloadedApk?.version === lastResult.latestAppVersion
                         ? `Mở trình cài đặt v${lastResult.latestAppVersion}`
                         : `Cập nhật ngay lên v${lastResult.latestAppVersion}`}
@@ -530,8 +574,17 @@ export function AboutUpdateTab({
                   },
                 ]}
               >
-                <Ionicons name="download-outline" size={19} color="#FFFFFF" />
-                <Text style={styles.updateBtnText}>
+                <Ionicons
+                  name="download-outline"
+                  size={19}
+                  color={theme.accentTextOnFill}
+                />
+                <Text
+                  style={[
+                    styles.updateBtnText,
+                    { color: theme.accentTextOnFill },
+                  ]}
+                >
                   {IS_PLAY_STORE_BUILD
                     ? `Cập nhật v${lastResult.latestAppVersion} trên Google Play`
                     : `Cập nhật ngay lên v${lastResult.latestAppVersion}`}
@@ -553,11 +606,20 @@ export function AboutUpdateTab({
               ]}
             >
               {updating ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color={theme.accentTextOnFill} />
               ) : (
-                <Ionicons name="refresh" size={19} color="#FFFFFF" />
+                <Ionicons
+                  name="refresh"
+                  size={19}
+                  color={theme.accentTextOnFill}
+                />
               )}
-              <Text style={styles.updateBtnText}>
+              <Text
+                style={[
+                  styles.updateBtnText,
+                  { color: theme.accentTextOnFill },
+                ]}
+              >
                 {updating
                   ? 'Đang kiểm tra & cập nhật...'
                   : 'Cập nhật ứng dụng và kho bài hát mới'}
@@ -610,14 +672,27 @@ export function AboutUpdateTab({
           styles.feedbackCard,
           {
             backgroundColor: theme.surface,
+            borderColor: theme.cardBorder,
             opacity: pressed ? 0.78 : 1,
           },
         ]}
       >
-        <Ionicons name="chatbubble-ellipses" size={19} color="#FFB800" />
+        <View
+          style={[
+            styles.feedbackIconBubble,
+            { backgroundColor: 'rgba(251, 191, 36, 0.16)' },
+          ]}
+        >
+          <Ionicons name="chatbubble-ellipses" size={17} color="#F59E0B" />
+        </View>
         <Text style={[styles.feedbackTitle, { color: theme.textPrimary }]}>
-          GỬI ĐÁNH GIÁ &amp; GÓP Ý
+          Gửi đánh giá &amp; góp ý
         </Text>
+        <Ionicons
+          name="chevron-forward"
+          size={16}
+          color={theme.textTertiary}
+        />
       </Pressable>
 
       <Text style={[styles.copyrightFooter, { color: theme.textTertiary }]}>
@@ -637,42 +712,74 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
     gap: 14,
   },
-  card: {
-    borderRadius: 18,
-    padding: 18,
-  },
-  authorHeader: {
-    flexDirection: 'row',
+  heroCard: {
+    borderRadius: 24,
+    borderWidth: 1,
+    paddingHorizontal: 22,
+    paddingVertical: 24,
     alignItems: 'center',
-    gap: 14,
-    marginBottom: 12,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
+  },
+  iconHalo: {
+    width: 96,
+    height: 96,
+    borderRadius: 28,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
   },
   appIconImage: {
-    width: 60,
-    height: 60,
-    borderRadius: 15,
+    width: 82,
+    height: 82,
+    borderRadius: 22,
   },
-  authorTextWrap: {
-    flex: 1,
+  heroBrand: {
+    fontSize: 26,
+    fontWeight: '800',
+    letterSpacing: -0.6,
   },
-  eyebrow: {
-    fontSize: 11.5,
+  versionPill: {
+    marginTop: 8,
+    paddingHorizontal: 13,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  versionPillText: {
+    fontSize: 12.5,
     fontWeight: '700',
-    letterSpacing: 0.7,
   },
-  authorName: {
-    fontSize: 22,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-    marginTop: 1,
+  heroAuthor: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    marginTop: 10,
   },
-  authorDate: {
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: 3,
+  heroDesc: {
+    fontSize: 13.5,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginTop: 10,
+  },
+  card: {
+    borderRadius: 22,
+    borderWidth: 1,
+    padding: 18,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
+  },
+  updateIconBubble: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   descText: {
-    fontSize: 14,
+    fontSize: 13.5,
     lineHeight: 20,
     marginBottom: 14,
   },
@@ -710,10 +817,11 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   metaBox: {
-    borderRadius: 12,
+    borderRadius: 15,
+    borderWidth: 1,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    gap: 6,
+    paddingVertical: 11,
+    gap: 7,
     marginBottom: 14,
   },
   metaRow: {
@@ -729,19 +837,18 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   updateBtn: {
-    minHeight: 50,
-    paddingHorizontal: 14,
+    minHeight: 52,
+    paddingHorizontal: 16,
     paddingVertical: 12,
-    borderRadius: 14,
+    borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   updateBtnText: {
-    color: '#FFFFFF',
     fontSize: 14.5,
-    fontWeight: '600',
+    fontWeight: '700',
     textAlign: 'center',
     flexShrink: 1,
   },
@@ -878,18 +985,25 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
   feedbackCard: {
-    height: 52,
-    borderRadius: 16,
-    paddingHorizontal: 16,
+    height: 58,
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
+  },
+  feedbackIconBubble: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
     justifyContent: 'center',
-    gap: 9,
   },
   feedbackTitle: {
-    fontSize: 14.5,
+    flex: 1,
+    fontSize: 15,
     fontWeight: '700',
-    letterSpacing: 0.4,
   },
   copyrightFooter: {
     textAlign: 'center',
