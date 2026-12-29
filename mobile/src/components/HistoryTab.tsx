@@ -1,19 +1,29 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { MAX_RECENT_HISTORY_ITEMS } from '../services/preferences';
 import type { AppTheme } from '../theme/colors';
 import type { SongHistoryItem, SongSearchResult } from '../types/song';
+
+export type HistoryMode = 'recent' | 'frequent';
 
 interface HistoryTabProps {
   theme: AppTheme;
   history: SongHistoryItem[];
   savedIds: Set<string>;
   onSelectSong: (song: SongSearchResult) => void;
-  onRemoveItem: (id: string) => void;
-  onClearAll: () => void;
+  onToggleFavorite: (id: string) => void;
+  onRemoveItem: (id: string, mode: HistoryMode) => void;
+  onClearMode: (mode: HistoryMode) => void;
 }
-
-type HistoryMode = 'recent' | 'frequent';
 
 function formatRelativeTime(iso: string): string {
   const ts = Date.parse(iso);
@@ -42,24 +52,40 @@ export function HistoryTab({
   history,
   savedIds,
   onSelectSong,
+  onToggleFavorite,
   onRemoveItem,
-  onClearAll,
+  onClearMode,
 }: HistoryTabProps) {
   const [mode, setMode] = useState<HistoryMode>('recent');
 
-  const sortedItems = useMemo(() => {
-    if (mode === 'recent') {
-      return [...history].sort((a, b) =>
-        b.lastViewedAt.localeCompare(a.lastViewedAt)
-      );
+  const recentItems = useMemo(
+    () =>
+      history
+        .filter((item) => item.inRecent !== false)
+        .sort((a, b) => b.lastViewedAt.localeCompare(a.lastViewedAt)),
+    [history]
+  );
+
+  const favoriteItems = useMemo(
+    () =>
+      history
+        .filter((item) => Boolean(item.isFavorite))
+        .sort((a, b) =>
+          (b.favoritedAt || b.lastViewedAt).localeCompare(
+            a.favoritedAt || a.lastViewedAt
+          )
+        ),
+    [history]
+  );
+
+  const visibleItems = mode === 'recent' ? recentItems : favoriteItems;
+
+  const handleHeartPress = (id: string) => {
+    if (Platform.OS !== 'web') {
+      void Haptics.selectionAsync().catch(() => {});
     }
-    return [...history].sort((a, b) => {
-      const scoreA = a.singCount * 3 + a.viewCount;
-      const scoreB = b.singCount * 3 + b.viewCount;
-      if (scoreB !== scoreA) return scoreB - scoreA;
-      return b.lastViewedAt.localeCompare(a.lastViewedAt);
-    });
-  }, [history, mode]);
+    onToggleFavorite(id);
+  };
 
   return (
     <ScrollView
@@ -114,14 +140,16 @@ export function HistoryTab({
                 },
               ]}
             >
-              Hay hát
+              {favoriteItems.length > 0
+                ? `Hay hát (${favoriteItems.length})`
+                : 'Hay hát'}
             </Text>
           </Pressable>
         </View>
 
-        {history.length > 0 && (
+        {visibleItems.length > 0 && (
           <Pressable
-            onPress={onClearAll}
+            onPress={() => onClearMode(mode)}
             hitSlop={8}
             style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1 })}
           >
@@ -133,30 +161,35 @@ export function HistoryTab({
       </View>
 
       <Text style={[styles.helperText, { color: theme.textSecondary }]}>
-        Các bài hát bạn đã tra cứu và mở hát sẽ tự động lưu sẵn về máy để tìm
-        nhanh ngay cả khi không có mạng.
+        {mode === 'recent'
+          ? `Bấm biểu tượng trái tim để lưu bài vào mục Hay hát. Danh sách gần đây tự động giữ tối đa ${MAX_RECENT_HISTORY_ITEMS} bài mới nhất để tiết kiệm bộ nhớ.`
+          : 'Các bài hát bạn đã thả tim hay hát sẽ luôn được lưu sẵn trên máy để mở nhanh kể cả khi mất mạng.'}
       </Text>
 
-      {sortedItems.length === 0 ? (
+      {visibleItems.length === 0 ? (
         <View style={[styles.emptyCard, { backgroundColor: theme.surface }]}>
           <Ionicons
-            name="time-outline"
+            name={mode === 'recent' ? 'time-outline' : 'heart-outline'}
             size={36}
             color={theme.textTertiary}
           />
           <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
-            Chưa có lịch sử tra cứu
+            {mode === 'recent'
+              ? 'Chưa có lịch sử gần đây'
+              : 'Chưa có bài hát hay hát'}
           </Text>
           <Text style={[styles.emptyDesc, { color: theme.textSecondary }]}>
-            Khi bạn chọn xem hoặc mở hát bất kỳ bài nào ở mục Tìm kiếm, bài hát
-            sẽ xuất hiện tại đây để mở lại nhanh.
+            {mode === 'recent'
+              ? 'Khi bạn chọn xem hoặc mở hát bất kỳ bài nào ở mục Tìm kiếm, bài hát sẽ xuất hiện tại đây để mở lại nhanh.'
+              : 'Bấm biểu tượng trái tim bên cạnh bài hát ở mục Gần đây để thêm những bài tủ của bạn vào danh sách này.'}
           </Text>
         </View>
       ) : (
         <View style={[styles.listCard, { backgroundColor: theme.surface }]}>
-          {sortedItems.map((item, idx) => {
-            const isLast = idx === sortedItems.length - 1;
+          {visibleItems.map((item, idx) => {
+            const isLast = idx === visibleItems.length - 1;
             const isSaved = savedIds.has(item.song.id);
+            const isFavorite = Boolean(item.isFavorite);
             const subtitleCue =
               item.song.matchedSnippet ||
               (item.lastQuery ? `Tìm: "${item.lastQuery}"` : '');
@@ -234,9 +267,7 @@ export function HistoryTab({
                     >
                       <Ionicons
                         name={
-                          item.singCount > 0
-                            ? 'mic-outline'
-                            : 'eye-outline'
+                          item.singCount > 0 ? 'mic-outline' : 'eye-outline'
                         }
                         size={11.5}
                         color={
@@ -277,16 +308,36 @@ export function HistoryTab({
                     />
                   )}
                   <Pressable
-                    onPress={() => onRemoveItem(item.id)}
+                    onPress={() => handleHeartPress(item.id)}
                     hitSlop={10}
+                    accessibilityLabel={
+                      isFavorite
+                        ? 'Bỏ khỏi danh sách hay hát'
+                        : 'Thêm vào danh sách hay hát'
+                    }
                     style={({ pressed }) => [
-                      styles.removeBtn,
+                      styles.actionIconBtn,
+                      { opacity: pressed ? 0.55 : 1 },
+                    ]}
+                  >
+                    <Ionicons
+                      name={isFavorite ? 'heart' : 'heart-outline'}
+                      size={20}
+                      color={isFavorite ? theme.youtubeRed : theme.textTertiary}
+                    />
+                  </Pressable>
+                  <Pressable
+                    onPress={() => onRemoveItem(item.id, mode)}
+                    hitSlop={10}
+                    accessibilityLabel="Xóa khỏi danh sách"
+                    style={({ pressed }) => [
+                      styles.actionIconBtn,
                       { opacity: pressed ? 0.5 : 0.85 },
                     ]}
                   >
                     <Ionicons
                       name="close-circle-outline"
-                      size={19}
+                      size={20}
                       color={theme.textTertiary}
                     />
                   </Pressable>
@@ -321,11 +372,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 3,
     flex: 1,
-    maxWidth: 220,
+    maxWidth: 244,
   },
   segmentBtn: {
     flex: 1,
     paddingVertical: 7,
+    paddingHorizontal: 8,
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
@@ -432,7 +484,7 @@ const styles = StyleSheet.create({
   savedIcon: {
     marginRight: 2,
   },
-  removeBtn: {
-    padding: 4,
+  actionIconBtn: {
+    padding: 5,
   },
 });

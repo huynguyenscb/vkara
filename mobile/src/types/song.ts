@@ -42,4 +42,7 @@ export interface SongHistoryItem {
   singCount: number;
   lastQuery: string;
   lastViewedAt: string;
+  isFavorite?: boolean;
+  favoritedAt?: string;
+  inRecent?: boolean;
 }

@@ -17,7 +17,7 @@ import {
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AboutUpdateTab } from './src/components/AboutUpdateTab';
 import { FeedbackModal } from './src/components/FeedbackModal';
-import { HistoryTab } from './src/components/HistoryTab';
+import { type HistoryMode, HistoryTab } from './src/components/HistoryTab';
 import { KaraokeDetailSheet } from './src/components/KaraokeDetailSheet';
 import { SavedSongsModal } from './src/components/SavedSongsModal';
 import { SongResultRow } from './src/components/SongResultRow';
@@ -34,6 +34,7 @@ import {
 import { checkInternetConnectivity } from './src/services/networkStatus';
 import { offlineDb } from './src/services/offlineDb';
 import {
+  clearHistoryByMode,
   loadApiBaseUrl,
   loadDismissedUpdateVersion,
   loadLastGithubCatalogVersion,
@@ -44,10 +45,12 @@ import {
   mergeSongHistoryEntry,
   persistSavedSongs,
   persistSongHistory,
+  removeHistoryItemFromMode,
   saveDismissedUpdateVersion,
   saveLastGithubCatalogVersion,
   saveLastSyncedAt,
   saveRecentSearches,
+  toggleFavoriteHistoryItem,
 } from './src/services/preferences';
 import { searchSongsSilentlyOnline } from './src/services/silentOnlineSearch';
 import { DARK_THEME, LIGHT_THEME } from './src/theme/colors';
@@ -264,24 +267,50 @@ function KaraokeSearchScreen() {
                 searchSongsSilentlyOnline(
                   trimmed,
                   category,
-                  15,
+                  8,
                   abortController.signal
                 ),
                 apiBaseUrl.trim()
-                  ? searchOnlineSongs(apiBaseUrl, trimmed, category, 10).catch(
+                  ? searchOnlineSongs(apiBaseUrl, trimmed, category, 6).catch(
                       () => [] as SongSearchResult[]
                     )
                   : Promise.resolve([] as SongSearchResult[]),
               ]);
               if (cancelled || currentId !== searchRequestId.current) return;
 
-              const primaryOnline = [...onlineHits, ...backendHits];
+              const offlineByTitle = new Map<string, SongSearchResult>();
+              for (const off of offlineHits) {
+                const key = normalizeVietnamese(off.title);
+                if (key && !offlineByTitle.has(key)) {
+                  offlineByTitle.set(key, off);
+                }
+              }
+
+              // If a top YouTube result omitted singer name, enrich from matching offline song if present
+              const primaryOnline = [...onlineHits, ...backendHits].map(
+                (item) => {
+                  if (item.artists[0] === 'Nhiều ca sĩ') {
+                    const matchedOff = offlineByTitle.get(
+                      normalizeVietnamese(item.title)
+                    );
+                    if (
+                      matchedOff &&
+                      matchedOff.artists[0] &&
+                      matchedOff.artists[0] !== 'Chưa rõ ca sĩ'
+                    ) {
+                      return { ...item, artists: matchedOff.artists };
+                    }
+                  }
+                  return item;
+                }
+              );
+
               if (primaryOnline.length === 0) {
-                setResults(offlineHits);
+                setResults(offlineHits.slice(0, 10));
                 return;
               }
 
-              // Rank priority: exact offline lyric cue matches -> online results -> strong offline title/artist matches -> fallback weak offline hits only if sparse
+              // Rank priority: YouTube-first popular main songs -> exact offline lyric matches -> strong offline title/artist matches (max 10 crisp results)
               const merged: SongSearchResult[] = [];
               const seenIds = new Set<string>();
               const seenTitles = new Set<string>();
@@ -303,17 +332,17 @@ function KaraokeSearchScreen() {
                 }
               };
 
-              pushUnique(exactOfflineLyricHits, 4);
-              pushUnique(primaryOnline, 14);
-              pushUnique(strongOfflineHits, 18);
+              // Put YouTube-first popular main songs right at the top
+              pushUnique(primaryOnline, 8);
+              pushUnique(exactOfflineLyricHits, 10);
               if (merged.length < 6) {
-                pushUnique(offlineHits, 12);
+                pushUnique(strongOfflineHits, 10);
               }
 
               setResults(merged);
             } catch {
               if (!cancelled && currentId === searchRequestId.current) {
-                setResults(offlineHits);
+                setResults(offlineHits.slice(0, 10));
               }
             } finally {
               if (!cancelled && currentId === searchRequestId.current) {
@@ -394,24 +423,44 @@ function KaraokeSearchScreen() {
     recordSongHabit(song, 'sing', query.trim());
   };
 
-  const handleRemoveHistoryItem = (id: string) => {
+  const handleToggleFavoriteHistory = (id: string) => {
     setSongHistory((prev) => {
-      const next = prev.filter((item) => item.id !== id);
+      const target = prev.find((item) => item.id === id);
+      const next = toggleFavoriteHistoryItem(prev, id);
+      void persistSongHistory(next);
+      if (target && !target.isFavorite) {
+        // Ensure hearted songs are cached offline for instant access
+        void offlineDb
+          .saveLearnedSongOffline(target.song, target.lastQuery)
+          .catch(() => {});
+      }
+      return next;
+    });
+  };
+
+  const handleRemoveHistoryItem = (id: string, mode: HistoryMode) => {
+    setSongHistory((prev) => {
+      const next = removeHistoryItemFromMode(prev, id, mode);
       void persistSongHistory(next);
       return next;
     });
   };
 
-  const handleClearSongHistory = () => {
-    setSongHistory([]);
-    void persistSongHistory([]);
+  const handleClearSongHistory = (mode: HistoryMode) => {
+    setSongHistory((prev) => {
+      const next = clearHistoryByMode(prev, mode);
+      void persistSongHistory(next);
+      return next;
+    });
   };
 
-  // Blend the user's most frequently sung/viewed songs into "Bài hát quen thuộc"
+  // Blend the user's hearted & recently sung/viewed songs into "Bài hát quen thuộc"
   const familiarSuggestions = useMemo(() => {
     const habitSongs = [...songHistory]
       .filter((item) => category === 'all' || item.song.category === category)
       .sort((a, b) => {
+        const favDiff = (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0);
+        if (favDiff !== 0) return favDiff;
         const scoreA = a.singCount * 3 + a.viewCount;
         const scoreB = b.singCount * 3 + b.viewCount;
         if (scoreB !== scoreA) return scoreB - scoreA;
@@ -644,8 +693,9 @@ function KaraokeSearchScreen() {
           history={songHistory}
           savedIds={savedIds}
           onSelectSong={handleSelectSong}
+          onToggleFavorite={handleToggleFavoriteHistory}
           onRemoveItem={handleRemoveHistoryItem}
-          onClearAll={handleClearSongHistory}
+          onClearMode={handleClearSongHistory}
         />
       ) : (
         <>

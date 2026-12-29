@@ -136,14 +136,62 @@ export async function saveDismissedUpdateVersion(
   }
 }
 
-const MAX_HISTORY_ITEMS = 100;
+export const MAX_RECENT_HISTORY_ITEMS = 25;
+const MAX_FAVORITE_HISTORY_ITEMS = 60;
+
+export function pruneSongHistory(items: SongHistoryItem[]): SongHistoryItem[] {
+  const normalized = items.map((item) => ({
+    ...item,
+    isFavorite: Boolean(item.isFavorite),
+    inRecent: item.inRecent !== false,
+  }));
+
+  const recentIds = new Set(
+    normalized
+      .filter((item) => item.inRecent)
+      .sort((a, b) => b.lastViewedAt.localeCompare(a.lastViewedAt))
+      .slice(0, MAX_RECENT_HISTORY_ITEMS)
+      .map((item) => item.id)
+  );
+
+  const favoriteIds = new Set(
+    normalized
+      .filter((item) => item.isFavorite)
+      .sort((a, b) =>
+        (b.favoritedAt || b.lastViewedAt).localeCompare(
+          a.favoritedAt || a.lastViewedAt
+        )
+      )
+      .slice(0, MAX_FAVORITE_HISTORY_ITEMS)
+      .map((item) => item.id)
+  );
+
+  const kept: SongHistoryItem[] = [];
+  for (const item of normalized) {
+    const keepRecent = recentIds.has(item.id);
+    const keepFavorite = favoriteIds.has(item.id);
+    if (!keepRecent && !keepFavorite) continue;
+    kept.push({
+      ...item,
+      inRecent: keepRecent,
+      isFavorite: keepFavorite,
+    });
+  }
+
+  return kept.sort((a, b) => b.lastViewedAt.localeCompare(a.lastViewedAt));
+}
 
 export async function loadSongHistory(): Promise<SongHistoryItem[]> {
   try {
     const raw = await AsyncStorage.getItem(KEYS.SONG_HISTORY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as SongHistoryItem[];
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    const pruned = pruneSongHistory(parsed);
+    if (pruned.length !== parsed.length) {
+      void persistSongHistory(pruned);
+    }
+    return pruned;
   } catch {
     return [];
   }
@@ -153,10 +201,8 @@ export async function persistSongHistory(
   items: SongHistoryItem[]
 ): Promise<void> {
   try {
-    await AsyncStorage.setItem(
-      KEYS.SONG_HISTORY,
-      JSON.stringify(items.slice(0, MAX_HISTORY_ITEMS))
-    );
+    const pruned = pruneSongHistory(items);
+    await AsyncStorage.setItem(KEYS.SONG_HISTORY, JSON.stringify(pruned));
   } catch {
     // ignore
   }
@@ -192,19 +238,67 @@ export function mergeSongHistoryEntry(
       singCount: existing.singCount + (action === 'sing' ? 1 : 0),
       lastQuery: cleanQuery || existing.lastQuery,
       lastViewedAt: now,
+      inRecent: true,
     };
     const rest = prev.filter((_, idx) => idx !== existingIndex);
-    return [updated, ...rest].slice(0, MAX_HISTORY_ITEMS);
+    return pruneSongHistory([updated, ...rest]);
   }
 
   const created: SongHistoryItem = {
     id: song.id,
     song,
-    viewCount: action === 'view' ? 1 : 1,
+    viewCount: 1,
     singCount: action === 'sing' ? 1 : 0,
     lastQuery: cleanQuery,
     lastViewedAt: now,
+    isFavorite: false,
+    inRecent: true,
   };
 
-  return [created, ...prev].slice(0, MAX_HISTORY_ITEMS);
+  return pruneSongHistory([created, ...prev]);
+}
+
+export function toggleFavoriteHistoryItem(
+  prev: SongHistoryItem[],
+  id: string
+): SongHistoryItem[] {
+  const now = new Date().toISOString();
+  const next = prev.map((item) => {
+    if (item.id !== id) return item;
+    const nextFav = !item.isFavorite;
+    return {
+      ...item,
+      isFavorite: nextFav,
+      favoritedAt: nextFav ? now : undefined,
+    };
+  });
+  return pruneSongHistory(next);
+}
+
+export function removeHistoryItemFromMode(
+  prev: SongHistoryItem[],
+  id: string,
+  mode: 'recent' | 'frequent'
+): SongHistoryItem[] {
+  const next = prev.map((item) => {
+    if (item.id !== id) return item;
+    if (mode === 'recent') {
+      return { ...item, inRecent: false };
+    }
+    return { ...item, isFavorite: false, favoritedAt: undefined };
+  });
+  return pruneSongHistory(next);
+}
+
+export function clearHistoryByMode(
+  prev: SongHistoryItem[],
+  mode: 'recent' | 'frequent'
+): SongHistoryItem[] {
+  const next = prev.map((item) => {
+    if (mode === 'recent') {
+      return { ...item, inRecent: false };
+    }
+    return { ...item, isFavorite: false, favoritedAt: undefined };
+  });
+  return pruneSongHistory(next);
 }

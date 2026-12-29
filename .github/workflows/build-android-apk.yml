@@ -111,9 +111,9 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Tinh gọn giao diện mục Tác giả & Cập nhật, lược bỏ phần thống kê thừa cho gọn đẹp hơn.
-            - Đặt nút GỬI ĐÁNH GIÁ & GÓP Ý ngắn gọn duy nhất trong mục Tác giả & Cập nhật.
-            - Giữ nguyên 1 ô cập nhật chung và tối ưu độ mượt khi tra cứu lời bài hát.
+            - Nâng cấp thuật toán tìm kiếm chuẩn xác hơn: ưu tiên bài hát chính có nhiều lượt xem & nghe nhất, lọc sạch video rác và link quảng cáo.
+            - Thêm nút trái tim ở mục Gần đây để thả tim lưu bài vào mục Hay hát tách biệt rõ ràng.
+            - Tự động dọn gọn danh sách Gần đây (tối đa 25 bài mới nhất) giúp tiết kiệm bộ nhớ thiết bị.
           files: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk
           draft: false
           prerelease: false
