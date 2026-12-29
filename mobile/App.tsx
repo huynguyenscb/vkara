@@ -3,9 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Animated,
   AppState,
-  Easing,
   Image,
   Keyboard,
   Platform,
@@ -173,25 +171,6 @@ function KaraokeSearchScreen() {
     string | null
   >(null);
   const [showSplashIntro, setShowSplashIntro] = useState(true);
-  const homeScale = useRef(new Animated.Value(0.96)).current;
-  const homeOpacity = useRef(new Animated.Value(0.75)).current;
-
-  const handleSplashExitStart = useCallback(() => {
-    Animated.parallel([
-      Animated.timing(homeScale, {
-        toValue: 1,
-        duration: 480,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(homeOpacity, {
-        toValue: 1,
-        duration: 380,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [homeScale, homeOpacity]);
 
   const handleSplashFinish = useCallback(() => {
     setShowSplashIntro(false);
@@ -229,58 +208,65 @@ function KaraokeSearchScreen() {
 
   useEffect(() => {
     let mounted = true;
+    let netTimer: ReturnType<typeof setTimeout> | null = null;
 
-    // 1. Load local SQLite & preferences immediately without blocking on Internet probes
-    (async () => {
-      await offlineDb.init();
-      const [
-        recent,
-        saved,
-        historyItems,
-        url,
-        syncedAt,
-        ghCatVer,
-        dismissedVer,
-      ] = await Promise.all([
-        loadRecentSearches(),
-        loadSavedSongs(),
-        loadSongHistory(),
-        loadApiBaseUrl(),
-        loadLastSyncedAt(),
-        loadLastGithubCatalogVersion(),
-        loadDismissedUpdateVersion(),
-      ]);
-      if (!mounted) return;
-      setRecentSearches(recent);
-      setSavedSongs(saved);
-      setSongHistory(historyItems);
-      setApiBaseUrl(url);
-      setLastSyncedAt(syncedAt);
-      setLastCatalogVersion(ghCatVer);
-      setDismissedUpdateVersion(dismissedVer);
-      await refreshStatsAndSuggestions('all');
-    })();
+    // 1. Wait briefly so the splash intro entrance stays at a locked 60fps
+    const localTimer = setTimeout(() => {
+      void (async () => {
+        await offlineDb.init();
+        const [
+          recent,
+          saved,
+          historyItems,
+          url,
+          syncedAt,
+          ghCatVer,
+          dismissedVer,
+        ] = await Promise.all([
+          loadRecentSearches(),
+          loadSavedSongs(),
+          loadSongHistory(),
+          loadApiBaseUrl(),
+          loadLastSyncedAt(),
+          loadLastGithubCatalogVersion(),
+          loadDismissedUpdateVersion(),
+        ]);
+        if (!mounted) return;
+        setRecentSearches(recent);
+        setSavedSongs(saved);
+        setSongHistory(historyItems);
+        setApiBaseUrl(url);
+        setLastSyncedAt(syncedAt);
+        setLastCatalogVersion(ghCatVer);
+        setDismissedUpdateVersion(dismissedVer);
+        await refreshStatsAndSuggestions('all');
+      })();
+    }, 450);
 
     // 2. Check connectivity & app updates asynchronously in the background
-    (async () => {
-      const connected = await checkInternetConnectivity();
-      if (!mounted) return;
-      setIsOnline(connected);
-      if (connected) {
-        try {
-          const release = await checkAppReleaseUpdate();
-          if (!mounted) return;
-          if (release.hasNewAppRelease && release.latestAppVersion) {
-            setAvailableAppUpdate(release);
+    netTimer = setTimeout(() => {
+      void (async () => {
+        const connected = await checkInternetConnectivity();
+        if (!mounted) return;
+        setIsOnline(connected);
+        if (connected) {
+          try {
+            const release = await checkAppReleaseUpdate();
+            if (!mounted) return;
+            if (release.hasNewAppRelease && release.latestAppVersion) {
+              setAvailableAppUpdate(release);
+            }
+          } catch {
+            // Ignore silent startup check failures
           }
-        } catch {
-          // Ignore silent startup check failures
         }
-      }
-    })();
+      })();
+    }, 650);
 
     return () => {
       mounted = false;
+      clearTimeout(localTimer);
+      if (netTimer) clearTimeout(netTimer);
     };
   }, [refreshStatsAndSuggestions]);
 
@@ -777,15 +763,6 @@ function KaraokeSearchScreen() {
 
   return (
     <View style={[styles.rootWrap, { backgroundColor: theme.background }]}>
-      <Animated.View
-        style={[
-          styles.rootAnimated,
-          {
-            opacity: homeOpacity,
-            transform: [{ scale: homeScale }],
-          },
-        ]}
-      >
       <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={['top', 'left', 'right', 'bottom']}
@@ -1614,12 +1591,10 @@ function KaraokeSearchScreen() {
         onClose={() => setFeedbackModalOpen(false)}
       />
     </SafeAreaView>
-      </Animated.View>
 
       {showSplashIntro && (
         <SplashIntroOverlay
-          durationMs={1550}
-          onExitStart={handleSplashExitStart}
+          durationMs={1350}
           onFinish={handleSplashFinish}
         />
       )}
@@ -1637,9 +1612,6 @@ export default function App() {
 
 const styles = StyleSheet.create({
   rootWrap: {
-    flex: 1,
-  },
-  rootAnimated: {
     flex: 1,
   },
   safeArea: {
