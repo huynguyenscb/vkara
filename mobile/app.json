@@ -2,7 +2,7 @@
   "expo": {
     "name": "vKara",
     "slug": "vkara",
-    "version": "1.1.11",
+    "version": "1.1.12",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -13,11 +13,16 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.vkara.app"
+      "bundleIdentifier": "com.vkara.app",
+      "infoPlist": {
+        "LSApplicationQueriesSchemes": [
+          "brave"
+        ]
+      }
     },
     "android": {
       "package": "com.vkara.app",
-      "versionCode": 10111,
+      "versionCode": 10112,
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],
@@ -33,6 +38,7 @@
     },
     "plugins": [
       "expo-sqlite",
+      "./plugins/withBravePackageQuery",
       [
         "expo-speech-recognition",
         {

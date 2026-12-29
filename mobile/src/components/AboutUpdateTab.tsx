@@ -595,9 +595,7 @@ export function AboutUpdateTab({
                   color={theme.success}
                 />
                 <Text style={[styles.statusText, { color: theme.success }]}>
-                  {lastResult.addedCount > 0
-                    ? `Phiên bản hiện tại v${CURRENT_APP_VERSION} là mới nhất.\nCập nhật thành công! Đã thêm ${lastResult.addedCount} bài hát mới (tổng ${lastResult.syncedCount} bài).`
-                    : `Phiên bản hiện tại v${CURRENT_APP_VERSION} là mới nhất.\nKho bài hát là mới nhất (${lastResult.syncedCount} bài).`}
+                  {`Phiên bản hiện tại v${CURRENT_APP_VERSION} và kho bài hát trên ứng dụng này đã được cập nhật lên phiên bản mới nhất!`}
                 </Text>
               </View>
             )}

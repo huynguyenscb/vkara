@@ -113,9 +113,9 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Tích hợp nút Micro tìm kiếm bằng giọng nói tiếng Việt ngay trong ô tìm kiếm: đọc tên bài hoặc câu hát để tự chuyển thành chữ và tra cứu tức thì.
-            - Tinh chỉnh dòng thông tin tác giả gọn đẹp 1 hàng ngang chuyên nghiệp.
-            - Giữ nguyên tìm kiếm ngầm ưu tiên bài hát phổ biến nhất, lịch sử Gần đây & Hay hát thả tim tách biệt.
+            - Bổ sung nút thông minh mở hát Karaoke không quảng cáo qua trình duyệt Brave ngay dưới nút YouTube (tự mở thẳng App Store nếu máy chưa cài Brave, và tự mở thẳng ứng dụng Brave từ lần sau trở đi).
+            - Rút gọn câu thông báo cập nhật ngắn gọn, dễ nhìn hơn trong mục Tác giả & Cập nhật.
+            - Giữ nguyên tìm kiếm giọng nói tiếng Việt, tìm kiếm ngầm ưu tiên bài hát phổ biến nhất và lịch sử Gần đây / Hay hát tách biệt.
           files: mobile/build-ipa/vKara-v${{ steps.meta.outputs.version }}-ios-unsigned.ipa
           draft: false
           prerelease: false

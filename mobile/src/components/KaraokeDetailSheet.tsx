@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AppState,
   Linking,
   Modal,
   Platform,
@@ -11,6 +12,11 @@ import {
   Text,
   View,
 } from 'react-native';
+import {
+  checkBraveInstalled,
+  openBraveStorePage,
+  openUrlInBrave,
+} from '../services/braveBrowser';
 import type { AppTheme } from '../theme/colors';
 import type { SongSearchResult } from '../types/song';
 import { HighlightedSnippet } from './HighlightedSnippet';
@@ -35,10 +41,30 @@ export function KaraokeDetailSheet({
   onSingSong,
 }: KaraokeDetailSheetProps) {
   const [copied, setCopied] = useState(false);
+  const [braveInstalled, setBraveInstalled] = useState(false);
+
+  const refreshBraveStatus = useCallback(async () => {
+    const installed = await checkBraveInstalled();
+    setBraveInstalled(installed);
+  }, []);
 
   useEffect(() => {
     setCopied(false);
-  }, [song?.id]);
+    if (song) {
+      void refreshBraveStatus();
+    }
+  }, [song?.id, song, refreshBraveStatus]);
+
+  // Automatically detect Brave right after the user returns from CH Play / App Store
+  useEffect(() => {
+    if (!song) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void refreshBraveStatus();
+      }
+    });
+    return () => sub.remove();
+  }, [song, refreshBraveStatus]);
 
   if (!song) return null;
 
@@ -46,6 +72,14 @@ export function KaraokeDetailSheet({
     if (Platform.OS === 'ios' || Platform.OS === 'android') {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
+  };
+
+  const buildKaraokeSearchQuery = () => {
+    const primaryArtist =
+      song.artists[0] && song.artists[0] !== 'Nhiều ca sĩ'
+        ? song.artists[0]
+        : '';
+    return encodeURIComponent(`${song.title} ${primaryArtist} karaoke`.trim());
   };
 
   const handleCopyTitle = async () => {
@@ -59,18 +93,35 @@ export function KaraokeDetailSheet({
   const handleOpenYouTubeKaraoke = async () => {
     triggerHaptic();
     onSingSong?.(song);
-    const primaryArtist = song.artists[0] ?? '';
-    const searchQuery = encodeURIComponent(
-      `${song.title} ${primaryArtist} karaoke`.trim()
-    );
+    const searchQuery = buildKaraokeSearchQuery();
     const url = `https://www.youtube.com/results?search_query=${searchQuery}`;
     await Linking.openURL(url);
+  };
+
+  const handleBraveAction = async () => {
+    triggerHaptic();
+    const searchQuery = buildKaraokeSearchQuery();
+    const mobileYouTubeUrl = `https://m.youtube.com/results?search_query=${searchQuery}`;
+
+    // Always try launching Brave directly first if installed — never send to store once installed
+    const openedInBrave = await openUrlInBrave(mobileYouTubeUrl);
+    if (openedInBrave) {
+      setBraveInstalled(true);
+      onSingSong?.(song);
+      return;
+    }
+
+    // Not installed yet — take user directly to Brave on CH Play / App Store
+    setBraveInstalled(false);
+    await openBraveStorePage();
   };
 
   const handleToggleSave = () => {
     triggerHaptic();
     onToggleSave(song);
   };
+
+  const storeName = Platform.OS === 'ios' ? 'App Store' : 'CH Play';
 
   return (
     <Modal
@@ -169,7 +220,7 @@ export function KaraokeDetailSheet({
             </View>
           )}
 
-          {/* Primary Action: Open YouTube Karaoke */}
+          {/* Primary Action 1: Open YouTube Karaoke (with ads) */}
           <Pressable
             onPress={handleOpenYouTubeKaraoke}
             style={({ pressed }) => [
@@ -181,9 +232,68 @@ export function KaraokeDetailSheet({
             ]}
           >
             <Ionicons name="play" size={18} color="#FFFFFF" />
-            <Text style={styles.primaryButtonText}>
-              Mở Karaoke trên YouTube
+            <Text style={styles.primaryButtonText} numberOfLines={1}>
+              Mở Karaoke trên YouTube (Có quảng cáo)
             </Text>
+          </Pressable>
+
+          {/* Primary Action 2: Smart Brave Ad-Free Button (Store install if missing -> Direct Brave launch once installed) */}
+          <Pressable
+            onPress={handleBraveAction}
+            style={({ pressed }) => [
+              styles.braveButton,
+              {
+                backgroundColor: braveInstalled
+                  ? '#F2542D'
+                  : theme.isDark
+                  ? 'rgba(242, 84, 45, 0.16)'
+                  : '#FFF3EF',
+                borderColor: braveInstalled
+                  ? '#F2542D'
+                  : theme.isDark
+                  ? 'rgba(242, 84, 45, 0.45)'
+                  : '#FBC7B9',
+                opacity: pressed ? 0.84 : 1,
+              },
+            ]}
+          >
+            <Ionicons
+              name={
+                braveInstalled
+                  ? 'shield-checkmark'
+                  : 'download-outline'
+              }
+              size={18}
+              color={braveInstalled ? '#FFFFFF' : '#E04822'}
+            />
+            <View style={styles.braveTextWrap}>
+              <Text
+                style={[
+                  styles.braveButtonTitle,
+                  { color: braveInstalled ? '#FFFFFF' : '#D9411C' },
+                ]}
+                numberOfLines={1}
+              >
+                {braveInstalled
+                  ? 'Mở Karaoke trên Brave (Không quảng cáo)'
+                  : 'Cài đặt ứng dụng Brave (Không quảng cáo)'}
+              </Text>
+              <Text
+                style={[
+                  styles.braveButtonSub,
+                  {
+                    color: braveInstalled
+                      ? 'rgba(255,255,255,0.86)'
+                      : theme.textSecondary,
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {braveInstalled
+                  ? 'Đã cài trên máy • Bấm để hát ngay không quảng cáo'
+                  : `Tải miễn phí trên ${storeName} • Lần sau tự mở thẳng Brave`}
+              </Text>
+            </View>
           </Pressable>
 
           {/* Secondary Actions: Copy Title & Save Karaoke Bookmark */}
@@ -343,18 +453,42 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
   primaryButton: {
-    marginTop: 20,
-    height: 52,
+    marginTop: 18,
+    height: 50,
     borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 14,
     gap: 8,
   },
   primaryButtonText: {
     color: '#FFFFFF',
-    fontSize: 16.5,
+    fontSize: 15,
     fontWeight: '600',
+  },
+  braveButton: {
+    marginTop: 10,
+    minHeight: 54,
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 10,
+  },
+  braveTextWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  braveButtonTitle: {
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
+  braveButtonSub: {
+    fontSize: 12,
+    marginTop: 2,
   },
   secondaryRow: {
     flexDirection: 'row',
