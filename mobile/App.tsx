@@ -174,7 +174,7 @@ function KaraokeSearchScreen() {
   >(null);
   const [showSplashIntro, setShowSplashIntro] = useState(true);
   const homeScale = useRef(new Animated.Value(0.96)).current;
-  const homeOpacity = useRef(new Animated.Value(0.55)).current;
+  const homeOpacity = useRef(new Animated.Value(0.75)).current;
 
   const handleSplashExitStart = useCallback(() => {
     Animated.parallel([
@@ -1618,7 +1618,7 @@ function KaraokeSearchScreen() {
 
       {showSplashIntro && (
         <SplashIntroOverlay
-          durationMs={1500}
+          durationMs={1550}
           onExitStart={handleSplashExitStart}
           onFinish={handleSplashFinish}
         />

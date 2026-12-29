@@ -1,7 +1,7 @@
 # vKara — Ứng dụng tra cứu bài hát Karaoke theo lời & giọng nói
 
 > **Trang tải ứng dụng chính thức:** [https://vkara.pages.dev](https://vkara.pages.dev)  
-> **Phiên bản mới nhất:** `v1.1.17` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
+> **Phiên bản mới nhất:** `v1.1.18` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
 
 ---
 
@@ -9,6 +9,7 @@
 
 | Phiên bản | Ngày | Cập nhật nổi bật |
 | :--- | :--- | :--- |
+| **`v1.1.18`** | 29/12/2026 | Sửa lỗi bố cục & thời điểm chạy **màn hình giới thiệu chuyển cảnh (`SplashIntroOverlay`)** trên iOS & Android Fabric (cố định kích thước full-screen theo `useWindowDimensions()`, căn giữa tuyệt đối vòng sóng âm vào đúng tâm logo, tách lớp bóng & bo góc, khởi chạy sau `onLayout`). |
 | **`v1.1.17`** | 29/12/2026 | Ra mắt bộ **icon logo `VKARA` tối giản mới** tông **Midnight Rose** (`#0B0712` / `#EC4899 → #D946EF`) đồng bộ trên app iOS, Android, favicon, màn hình chờ và website **`vkara.pages.dev`**; thêm **màn hình giới thiệu chuyển cảnh mượt (`1.5s`)** khi mở app. |
 | **`v1.1.16`** | 29/12/2026 | Đổi giao diện Tối sang **Midnight Rose** (nền đen-mận `#0B0712`, thẻ `#161020`, điểm nhấn hồng rose `#EC4899 / #F9A8D4` tương phản cao, dịu mắt và sang hơn); giữ nguyên **Pearl Studio** cho chế độ Sáng. |
 | **`v1.1.15`** | 29/12/2026 | Lột xác giao diện **Midnight Studio** (Tối) & **Pearl Studio** (Sáng) đồng bộ logo **VKARA** (thẻ bài hát bo mềm, thanh tìm kiếm pill, thanh tab nổi); tăng tốc mở app tức thì nhờ hiển thị trước dữ liệu cục bộ, kiểm tra mạng song song chạy nền, cache SQLite và giới hạn **Bài hát quen thuộc** còn tối đa **6 trang** (120 bài, vẫn tìm đủ toàn bộ kho bài). |
