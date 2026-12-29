@@ -1,5 +1,7 @@
 name: Build vKara iOS IPA (Unsigned)
 
+# Temporarily paused automatic iOS builds to focus on Android first.
+# Trigger manually via Actions -> "Build vKara iOS IPA (Unsigned)" when ready to resume.
 on:
   workflow_dispatch:
     inputs:
@@ -14,14 +16,6 @@ on:
           - macos-26
           - macos-15
           - macos-latest
-  push:
-    branches:
-      - main
-    paths:
-      - 'mobile/**'
-      - '.github/workflows/build-ios-ipa.yml'
-    tags:
-      - 'v*'
 
 permissions:
   contents: write
