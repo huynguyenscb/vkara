@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import {
   checkBraveInstalled,
+  openBraveAppOnly,
   openBraveStorePage,
   openUrlInBrave,
 } from '../services/braveBrowser';
@@ -58,6 +59,7 @@ export function KaraokeDetailSheet({
   const [braveInstalled, setBraveInstalled] = useState(false);
   const pendingBraveInstallAtRef = useRef<number | null>(null);
   const autoOpenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isLaunchingBraveRef = useRef(false);
 
   const clearAutoOpenTimer = useCallback(() => {
     if (autoOpenTimerRef.current) {
@@ -75,6 +77,7 @@ export function KaraokeDetailSheet({
   useEffect(() => {
     setCopied(false);
     pendingBraveInstallAtRef.current = null;
+    isLaunchingBraveRef.current = false;
     clearAutoOpenTimer();
     if (song) {
       void refreshBraveStatus();
@@ -152,34 +155,51 @@ export function KaraokeDetailSheet({
   const storeName = Platform.OS === 'ios' ? 'App Store' : 'CH Play';
 
   const handleBraveAction = async () => {
-    triggerHaptic();
-    const mobileYouTubeUrl = buildMobileYouTubeKaraokeUrl(song);
+    if (isLaunchingBraveRef.current) return;
+    isLaunchingBraveRef.current = true;
+    try {
+      triggerHaptic();
+      const mobileYouTubeUrl = buildMobileYouTubeKaraokeUrl(song);
+      const installed = await checkBraveInstalled();
 
-    // Always try launching Brave directly first if installed — never send to store once installed
-    const openedInBrave = await openUrlInBrave(mobileYouTubeUrl);
-    if (openedInBrave) {
-      pendingBraveInstallAtRef.current = null;
-      setBraveInstalled(true);
-      onSingSong?.(song);
-      return;
-    }
+      if (installed) {
+        setBraveInstalled(true);
+        const openedInBrave = await openUrlInBrave(mobileYouTubeUrl);
+        if (openedInBrave) {
+          pendingBraveInstallAtRef.current = null;
+          onSingSong?.(song);
+          return;
+        }
 
-    // Not installed yet — show brief guidance alert before taking user directly to CH Play / App Store
-    setBraveInstalled(false);
-    Alert.alert(
-      'Hướng dẫn cài đặt Brave',
-      `vKara sẽ mở ${storeName} để bạn tải ứng dụng Brave miễn phí.\n\nSau khi cài xong Brave, nhớ quay lại ứng dụng vKara để tiếp tục hát bài này không quảng cáo nhé!`,
-      [
-        { text: 'Để sau', style: 'cancel' },
-        {
-          text: `Mở ${storeName}`,
-          onPress: () => {
-            pendingBraveInstallAtRef.current = Date.now();
-            void openBraveStorePage();
+        // Brave IS installed — never bounce back to CH Play / App Store.
+        // Fallback: copy link and launch Brave directly.
+        await Clipboard.setStringAsync(mobileYouTubeUrl);
+        const launchedApp = openBraveAppOnly();
+        if (launchedApp) {
+          onSingSong?.(song);
+        }
+        return;
+      }
+
+      // Not installed yet — show brief guidance alert before taking user directly to CH Play / App Store
+      setBraveInstalled(false);
+      Alert.alert(
+        'Hướng dẫn cài đặt Brave',
+        `vKara sẽ mở ${storeName} để bạn tải ứng dụng Brave miễn phí.\n\nSau khi cài xong Brave, nhớ quay lại ứng dụng vKara để tiếp tục hát bài này không quảng cáo nhé!`,
+        [
+          { text: 'Để sau', style: 'cancel' },
+          {
+            text: `Mở ${storeName}`,
+            onPress: () => {
+              pendingBraveInstallAtRef.current = Date.now();
+              void openBraveStorePage();
+            },
           },
-        },
-      ],
-    );
+        ],
+      );
+    } finally {
+      isLaunchingBraveRef.current = false;
+    }
   };
 
   const handleToggleSave = () => {

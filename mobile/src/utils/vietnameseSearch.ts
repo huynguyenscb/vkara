@@ -110,11 +110,14 @@ export function scoreTextMatch(candidateRaw: string, queryRaw: string): number {
     );
     if (!hasLongExact) return 0;
   }
-  if (queryTokens.length >= 3 && queryTokens.length <= 4 && ratio < 0.65) {
+  if (queryTokens.length >= 3 && queryTokens.length <= 4 && ratio < 0.7) {
     return 0;
   }
-  if (queryTokens.length >= 5 && ratio < 0.6) {
-    return 0;
+  if (queryTokens.length >= 5) {
+    // Long lyric phrases must match >= 65% of words AND have at least one consecutive word pair
+    if (ratio < 0.65 || sequenceBonus < 0.4) {
+      return 0;
+    }
   }
 
   return Math.round((totalScore / queryTokens.length) * 60 + sequenceBonus * 10);

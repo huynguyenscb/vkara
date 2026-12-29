@@ -329,6 +329,49 @@ class OfflineSongDatabase {
     }));
   }
 
+  async getCatalogSongs(
+    category: FilterCategory = 'all'
+  ): Promise<SongSearchResult[]> {
+    await this.init();
+
+    let records: SongSeedRecord[] = [];
+    if (Platform.OS === 'web') {
+      records =
+        category === 'all'
+          ? [...this.webSongs]
+          : this.webSongs.filter((s) => s.category === category);
+    } else if (this.sqliteDb) {
+      const rows =
+        category === 'all'
+          ? await this.sqliteDb.getAllAsync<SqliteSongRow>('SELECT * FROM songs')
+          : await this.sqliteDb.getAllAsync<SqliteSongRow>(
+              'SELECT * FROM songs WHERE category = ?',
+              [category]
+            );
+      records = rows.map((r) => this.rowToRecord(r));
+    }
+
+    records.sort((a, b) =>
+      a.title.trim().localeCompare(b.title.trim(), 'vi', {
+        sensitivity: 'base',
+        numeric: true,
+      })
+    );
+
+    return records.map((r) => ({
+      id: r.id,
+      title: r.title,
+      originalTitle: r.originalTitle,
+      artists: r.artists,
+      category: r.category,
+      matchedSnippet: formatSingleLineSnippet(r.lyricCues[0] ?? ''),
+      matchSource: 'lyrics',
+      score: 1,
+      source: 'offline',
+      updatedAt: r.updatedAt,
+    }));
+  }
+
   async getStats(): Promise<OfflineCatalogStats> {
     await this.init();
 

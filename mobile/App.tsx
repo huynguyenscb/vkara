@@ -69,12 +69,57 @@ const FILTER_OPTIONS: { key: FilterCategory; label: string }[] = [
   { key: 'foreign_vn', label: 'Nhạc ngoại lời Việt' },
 ];
 
+const FAMILIAR_PAGE_SIZE = 20;
+
+type PaginationItem = number | 'ellipsis-left' | 'ellipsis-right';
+
+function getPaginationItems(
+  currentPage: number,
+  totalPages: number
+): PaginationItem[] {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+  }
+  if (currentPage <= 3) {
+    return [1, 2, 3, 4, 'ellipsis-right', totalPages];
+  }
+  if (currentPage >= totalPages - 2) {
+    return [
+      1,
+      'ellipsis-left',
+      totalPages - 3,
+      totalPages - 2,
+      totalPages - 1,
+      totalPages,
+    ];
+  }
+  return [
+    1,
+    'ellipsis-left',
+    currentPage - 1,
+    currentPage,
+    currentPage + 1,
+    'ellipsis-right',
+    totalPages,
+  ];
+}
+
+function compareVietnameseTitles(a: string, b: string): number {
+  const cmp = a.trim().localeCompare(b.trim(), 'vi', {
+    sensitivity: 'base',
+    numeric: true,
+  });
+  if (cmp !== 0) return cmp;
+  return a.trim().localeCompare(b.trim(), 'vi');
+}
+
 function KaraokeSearchScreen() {
   const colorScheme = useColorScheme();
   const theme = colorScheme === 'dark' ? DARK_THEME : LIGHT_THEME;
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<FilterCategory>('all');
+  const [familiarPage, setFamiliarPage] = useState(1);
   const [results, setResults] = useState<SongSearchResult[]>([]);
   const [suggestions, setSuggestions] = useState<SongSearchResult[]>([]);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
@@ -121,6 +166,7 @@ function KaraokeSearchScreen() {
   const searchRequestId = useRef(0);
   const lastNetworkProbeRef = useRef(0);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const mainScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const savedIds = useMemo(
     () => new Set(savedSongs.map((s) => s.id)),
@@ -136,12 +182,12 @@ function KaraokeSearchScreen() {
 
   const refreshStatsAndSuggestions = useCallback(
     async (cat: FilterCategory) => {
-      const [nextStats, popular] = await Promise.all([
+      const [nextStats, catalogSongs] = await Promise.all([
         offlineDb.getStats(),
-        offlineDb.getPopularSuggestions(cat, 6),
+        offlineDb.getCatalogSongs(cat),
       ]);
       setStats(nextStats);
-      setSuggestions(popular);
+      setSuggestions(catalogSongs);
     },
     []
   );
@@ -225,9 +271,10 @@ function KaraokeSearchScreen() {
   }, [isOnline]);
 
   useEffect(() => {
+    setFamiliarPage(1);
     void offlineDb
-      .getPopularSuggestions(category, 6)
-      .then((popular) => setSuggestions(popular));
+      .getCatalogSongs(category)
+      .then((catalogSongs) => setSuggestions(catalogSongs));
   }, [category]);
 
   const handleVoiceTranscript = useCallback((text: string, isFinal: boolean) => {
@@ -315,20 +362,36 @@ function KaraokeSearchScreen() {
                 }
               }
 
-              // If a top YouTube result omitted singer name, enrich from matching offline song if present
+              // Enrich online results from our curated offline catalog when artist or verified lyric snippet is missing
               const primaryOnline = [...onlineHits, ...backendHits].map(
                 (item) => {
-                  if (item.artists[0] === 'Nhiều ca sĩ') {
-                    const matchedOff = offlineByTitle.get(
-                      normalizeVietnamese(item.title)
-                    );
-                    if (
-                      matchedOff &&
-                      matchedOff.artists[0] &&
-                      matchedOff.artists[0] !== 'Chưa rõ ca sĩ'
-                    ) {
-                      return { ...item, artists: matchedOff.artists };
-                    }
+                  const matchedOff = offlineByTitle.get(
+                    normalizeVietnamese(item.title)
+                  );
+                  if (!matchedOff) return item;
+
+                  const nextArtists =
+                    item.artists[0] === 'Nhiều ca sĩ' &&
+                    matchedOff.artists[0] &&
+                    matchedOff.artists[0] !== 'Chưa rõ ca sĩ'
+                      ? matchedOff.artists
+                      : item.artists;
+                  const nextSnippet =
+                    item.matchedSnippet ||
+                    (matchedOff.matchSource === 'lyrics' &&
+                    matchedOff.score >= 100
+                      ? matchedOff.matchedSnippet
+                      : '');
+
+                  if (
+                    nextArtists !== item.artists ||
+                    nextSnippet !== item.matchedSnippet
+                  ) {
+                    return {
+                      ...item,
+                      artists: nextArtists,
+                      matchedSnippet: nextSnippet,
+                    };
                   }
                   return item;
                 }
@@ -339,7 +402,7 @@ function KaraokeSearchScreen() {
                 return;
               }
 
-              // Rank priority: YouTube-first popular main songs -> exact offline lyric matches -> strong offline title/artist matches (max 10 crisp results)
+              // Rank priority: verified online main songs -> exact offline lyric matches -> strong offline title/artist matches (max 10 crisp results)
               const merged: SongSearchResult[] = [];
               const seenIds = new Set<string>();
               const seenTitles = new Set<string>();
@@ -361,10 +424,9 @@ function KaraokeSearchScreen() {
                 }
               };
 
-              // Put YouTube-first popular main songs right at the top
               pushUnique(primaryOnline, 8);
               pushUnique(exactOfflineLyricHits, 10);
-              if (merged.length < 6) {
+              if (merged.length < 5) {
                 pushUnique(strongOfflineHits, 10);
               }
 
@@ -497,31 +559,45 @@ function KaraokeSearchScreen() {
     });
   };
 
-  // Blend the user's hearted & recently sung/viewed songs into "Bài hát quen thuộc"
+  // Show all catalog + learned songs for the active category sorted alphabetically (A–Z)
   const familiarSuggestions = useMemo(() => {
-    const habitSongs = [...songHistory]
+    const historyMatches = songHistory
       .filter((item) => category === 'all' || item.song.category === category)
-      .sort((a, b) => {
-        const favDiff = (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0);
-        if (favDiff !== 0) return favDiff;
-        const scoreA = a.singCount * 3 + a.viewCount;
-        const scoreB = b.singCount * 3 + b.viewCount;
-        if (scoreB !== scoreA) return scoreB - scoreA;
-        return b.lastViewedAt.localeCompare(a.lastViewedAt);
-      })
       .map((item) => item.song);
 
     const merged: SongSearchResult[] = [];
     const seenTitles = new Set<string>();
-    for (const s of [...habitSongs, ...suggestions]) {
+    for (const s of [...suggestions, ...historyMatches]) {
       const key = normalizeVietnamese(s.title);
       if (!key || seenTitles.has(key)) continue;
       seenTitles.add(key);
       merged.push(s);
-      if (merged.length >= 6) break;
     }
+
+    merged.sort((a, b) => compareVietnameseTitles(a.title, b.title));
     return merged;
   }, [songHistory, suggestions, category]);
+
+  const totalFamiliarPages = Math.max(
+    1,
+    Math.ceil(familiarSuggestions.length / FAMILIAR_PAGE_SIZE)
+  );
+  const safeFamiliarPage = Math.min(familiarPage, totalFamiliarPages);
+
+  const pagedFamiliarSongs = useMemo(() => {
+    const start = (safeFamiliarPage - 1) * FAMILIAR_PAGE_SIZE;
+    return familiarSuggestions.slice(start, start + FAMILIAR_PAGE_SIZE);
+  }, [familiarSuggestions, safeFamiliarPage]);
+
+  const familiarPaginationItems = useMemo(
+    () => getPaginationItems(safeFamiliarPage, totalFamiliarPages),
+    [safeFamiliarPage, totalFamiliarPages]
+  );
+
+  const handleSelectFamiliarPage = useCallback((nextPage: number) => {
+    setFamiliarPage(nextPage);
+    mainScrollRef.current?.scrollTo({ y: 0, animated: true });
+  }, []);
 
   const handleToggleSaveSong = (song: SongSearchResult) => {
     setSavedSongs((prev) => {
@@ -558,8 +634,8 @@ function KaraokeSearchScreen() {
       await refreshStatsAndSuggestions(category);
       setSyncMessage(
         result.addedCount > 0
-          ? `Cập nhật thành công! Đã thêm ${result.addedCount} bài hát mới (tổng ${result.syncedCount} bài).`
-          : `Kho bài hát là mới nhất (${result.syncedCount} bài).`
+          ? 'Đã cập nhật kho bài hát mới nhất!'
+          : 'Kho bài hát là mới nhất'
       );
     } catch (err) {
       void refreshNetworkStatus();
@@ -692,7 +768,7 @@ function KaraokeSearchScreen() {
               ]}
             />
             <Text style={[styles.offlineText, { color: theme.textPrimary }]}>
-              {isOnline ? 'Online' : 'Offline'} • {stats.total}
+              {isOnline ? 'Online' : 'Offline'}
             </Text>
           </Pressable>
 
@@ -1026,6 +1102,7 @@ function KaraokeSearchScreen() {
 
       {/* Main Content Area */}
       <ScrollView
+        ref={mainScrollRef}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -1136,32 +1213,151 @@ function KaraokeSearchScreen() {
               </View>
             )}
 
-            {/* Quick Karaoke Suggestions */}
-            {familiarSuggestions.length > 0 && (
+            {/* Full A-Z Paginated Song Directory (20 songs per page) */}
+            {pagedFamiliarSongs.length > 0 && (
               <View style={styles.sectionBlock}>
-                <Text
-                  style={[styles.sectionTitle, { color: theme.textPrimary }]}
-                >
-                  Bài hát quen thuộc
-                </Text>
+                <View style={styles.sectionHeaderRow}>
+                  <Text
+                    style={[styles.sectionTitle, { color: theme.textPrimary }]}
+                  >
+                    Bài hát quen thuộc
+                  </Text>
+                  <Text
+                    style={[
+                      styles.pageIndicatorText,
+                      { color: theme.textTertiary },
+                    ]}
+                  >
+                    {totalFamiliarPages > 1
+                      ? `A–Z • Trang ${safeFamiliarPage}/${totalFamiliarPages}`
+                      : 'A–Z'}
+                  </Text>
+                </View>
                 <View
                   style={[
                     styles.groupedCard,
-                    { backgroundColor: theme.surface, marginTop: 10 },
+                    { backgroundColor: theme.surface },
                   ]}
                 >
-                  {familiarSuggestions.map((song, idx) => (
+                  {pagedFamiliarSongs.map((song, idx) => (
                     <SongResultRow
                       key={song.id}
                       song={song}
                       query=""
                       theme={theme}
-                      isLast={idx === familiarSuggestions.length - 1}
+                      isLast={idx === pagedFamiliarSongs.length - 1}
                       isSaved={savedIds.has(song.id)}
                       onPress={handleSelectSong}
                     />
                   ))}
                 </View>
+
+                {totalFamiliarPages > 1 && (
+                  <View style={styles.paginationBar}>
+                    <Pressable
+                      onPress={() =>
+                        handleSelectFamiliarPage(
+                          Math.max(1, safeFamiliarPage - 1)
+                        )
+                      }
+                      disabled={safeFamiliarPage <= 1}
+                      hitSlop={6}
+                      style={({ pressed }) => [
+                        styles.pageNavBtn,
+                        {
+                          backgroundColor: theme.surface,
+                          borderColor: theme.separator,
+                          opacity:
+                            safeFamiliarPage <= 1 ? 0.35 : pressed ? 0.7 : 1,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name="chevron-back"
+                        size={16}
+                        color={theme.textPrimary}
+                      />
+                    </Pressable>
+
+                    {familiarPaginationItems.map((item) => {
+                      if (typeof item !== 'number') {
+                        return (
+                          <Text
+                            key={item}
+                            style={[
+                              styles.pageEllipsis,
+                              { color: theme.textTertiary },
+                            ]}
+                          >
+                            …
+                          </Text>
+                        );
+                      }
+                      const isCurrent = item === safeFamiliarPage;
+                      return (
+                        <Pressable
+                          key={`page-${item}`}
+                          onPress={() => handleSelectFamiliarPage(item)}
+                          hitSlop={4}
+                          style={({ pressed }) => [
+                            styles.pageNumberBtn,
+                            {
+                              backgroundColor: isCurrent
+                                ? theme.accent
+                                : theme.surface,
+                              borderColor: isCurrent
+                                ? theme.accent
+                                : theme.separator,
+                              opacity: pressed && !isCurrent ? 0.75 : 1,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.pageNumberText,
+                              {
+                                color: isCurrent
+                                  ? '#FFFFFF'
+                                  : theme.textPrimary,
+                              },
+                            ]}
+                          >
+                            {item}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+
+                    <Pressable
+                      onPress={() =>
+                        handleSelectFamiliarPage(
+                          Math.min(totalFamiliarPages, safeFamiliarPage + 1)
+                        )
+                      }
+                      disabled={safeFamiliarPage >= totalFamiliarPages}
+                      hitSlop={6}
+                      style={({ pressed }) => [
+                        styles.pageNavBtn,
+                        {
+                          backgroundColor: theme.surface,
+                          borderColor: theme.separator,
+                          opacity:
+                            safeFamiliarPage >= totalFamiliarPages
+                              ? 0.35
+                              : pressed
+                              ? 0.7
+                              : 1,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name="chevron-forward"
+                        size={16}
+                        color={theme.textPrimary}
+                      />
+                    </Pressable>
+                  </View>
+                )}
               </View>
             )}
           </>
@@ -1593,5 +1789,42 @@ const styles = StyleSheet.create({
   bottomTabLabel: {
     fontSize: 11.5,
     fontWeight: '600',
+  },
+  pageIndicatorText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  paginationBar: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  pageNavBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pageNumberBtn: {
+    minWidth: 34,
+    height: 34,
+    paddingHorizontal: 8,
+    borderRadius: 17,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pageNumberText: {
+    fontSize: 13.5,
+    fontWeight: '600',
+  },
+  pageEllipsis: {
+    fontSize: 14,
+    fontWeight: '600',
+    paddingHorizontal: 2,
   },
 });

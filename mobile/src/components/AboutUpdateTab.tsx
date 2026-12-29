@@ -322,7 +322,7 @@ export function AboutUpdateTab({
 
             {lastResult.addedCount > 0 && (
               <Text style={[styles.syncedInlineNote, { color: theme.success }]}>
-                Đã đồng bộ thêm {lastResult.addedCount} bài hát mới.
+                Đã cập nhật kho bài hát mới nhất.
               </Text>
             )}
 

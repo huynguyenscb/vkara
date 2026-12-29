@@ -113,9 +113,10 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Hiện thông báo hướng dẫn ngắn gọn khi bấm nút cài đặt Brave (nhắc người dùng sau khi cài xong Brave nhớ quay lại ứng dụng vKara để tiếp tục hát không quảng cáo).
-            - Tự động nhận diện và mở thẳng bài hát đang chọn trong trình duyệt Brave ngay khi người dùng cài xong và quay lại vKara.
-            - Giữ nguyên nút thông minh tách biệt App Store (iOS) và tìm kiếm giọng nói tiếng Việt.
+            - Tăng cường độ ổn định khi bấm nút **Mở Karaoke trên Brave (Không quảng cáo)** (kiểm tra trạng thái cài đặt trước khi điều hướng, chống bấm đúp và đảm bảo không quay lại App Store khi Brave đã cài sẵn).
+            - Nâng cấp mục **Bài hát quen thuộc**: hiển thị đầy đủ toàn bộ bài hát theo từng mục (`Tất cả`, `Nhạc Việt`, `Nhạc ngoại lời Việt`), sắp xếp theo thứ tự bảng chữ cái **A–Z** và phân trang gọn gàng 20 bài/trang (`1`, `2`, `3`...).
+            - Siết chặt độ chính xác tìm kiếm theo lời: loại bỏ bài gợi ý lạc đề không chứa lời hát, bỏ lỗi ghép sai câu hát tìm kiếm lên bài khác, và sửa lỗi tách tên bài dạng `Ca sĩ | Tên bài` hoặc `Full Tone Nữ`.
+            - Ẩn số lượng bài hát ở thanh trạng thái **Online/Offline** và gọn lại thông báo cập nhật kho bài hát thành *"Kho bài hát là mới nhất"*.
           files: mobile/build-ipa/vKara-v${{ steps.meta.outputs.version }}-ios-unsigned.ipa
           draft: false
           prerelease: false

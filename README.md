@@ -1,7 +1,7 @@
 # vKara — Ứng dụng tra cứu bài hát Karaoke theo lời & giọng nói
 
 > **Trang tải ứng dụng chính thức:** [https://vkara.pages.dev](https://vkara.pages.dev)  
-> **Phiên bản mới nhất:** `v1.1.13` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
+> **Phiên bản mới nhất:** `v1.1.14` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
 
 ---
 
@@ -9,6 +9,7 @@
 
 | Phiên bản | Ngày | Cập nhật nổi bật |
 | :--- | :--- | :--- |
+| **`v1.1.14`** | 29/12/2026 | Khắc phục lỗi mở **Brave** trên Android 13+ (`IntentDispatcher`); nâng cấp **Bài hát quen thuộc** hiện toàn bộ bài sắp xếp **A–Z** phân trang 20 bài/trang; ẩn số bài trên nút **Online/Offline**; lọc sạch bài gợi ý lạc đề và tiêu đề rác khi tìm theo lời. |
 | **`v1.1.13`** | 29/12/2026 | Hiện thông báo hướng dẫn khi bấm nút cài đặt **Brave** (nhắc cài xong quay lại vKara để tiếp tục) và tự động mở thẳng bài hát đang chọn trong Brave ngay khi người dùng cài xong và quay lại app. |
 | **`v1.1.12`** | 29/12/2026 | Thêm nút thông minh **Brave (Không quảng cáo)** ngay dưới nút YouTube (Android tự mở thẳng CH Play, iOS tự mở thẳng App Store nếu chưa cài; đã cài thì tự mở thẳng Brave kèm sẵn YouTube Karaoke); rút gọn thông báo cập nhật trong tab Tác giả. |
 | **`v1.1.11`** | 29/12/2026 | Tích hợp nút Micro tìm kiếm bằng giọng nói tiếng Việt (`vi-VN`), tinh chỉnh dòng tác giả gọn 1 hàng ngang (`Designed in Dec 2026 • vKara`), cập nhật mô phỏng tương tác trên `vkara.pages.dev`. |

@@ -2,9 +2,31 @@ import * as IntentLauncher from 'expo-intent-launcher';
 import { Linking, Platform } from 'react-native';
 
 const BRAVE_ANDROID_PACKAGE = 'com.brave.browser';
-const BRAVE_ANDROID_ACTIVITIES = [
-  'com.google.android.apps.chrome.Main',
-  'org.chromium.chrome.browser.document.ChromeLauncherActivity',
+// Android Intent.FLAG_ACTIVITY_NEW_TASK: launches Brave in its own task cleanly and
+// ensures startActivityForResult resolves immediately without hanging expo-intent-launcher.
+const FLAG_ACTIVITY_NEW_TASK = 0x10000000;
+const CATEGORY_BROWSABLE = 'android.intent.category.BROWSABLE';
+
+interface AndroidLaunchAttempt {
+  className: string;
+  category?: string;
+}
+
+// On Android 13+ (API 33+), explicit intents MUST match a declared <intent-filter>.
+// Brave/Chromium's exported ACTION_VIEW + http/https alias is IntentDispatcher.
+// Main only declares ACTION_MAIN/LAUNCHER (blocked on Android 13+ for ACTION_VIEW),
+// and ChromeLauncherActivity is android:exported="false".
+const BRAVE_ANDROID_VIEW_ATTEMPTS: AndroidLaunchAttempt[] = [
+  {
+    className: 'com.google.android.apps.chrome.IntentDispatcher',
+    category: CATEGORY_BROWSABLE,
+  },
+  {
+    className: 'com.google.android.apps.chrome.IntentDispatcher',
+  },
+  {
+    className: 'com.google.android.apps.chrome.Main',
+  },
 ];
 const BRAVE_PLAY_MARKET_URL = `market://details?id=${BRAVE_ANDROID_PACKAGE}`;
 const BRAVE_PLAY_WEB_URL = `https://play.google.com/store/apps/details?id=${BRAVE_ANDROID_PACKAGE}`;
@@ -71,16 +93,18 @@ export async function openBraveStorePage(): Promise<void> {
  */
 export async function openUrlInBrave(targetUrl: string): Promise<boolean> {
   if (Platform.OS === 'android') {
-    for (const className of BRAVE_ANDROID_ACTIVITIES) {
+    for (const attempt of BRAVE_ANDROID_VIEW_ATTEMPTS) {
       try {
         await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
           data: targetUrl,
           packageName: BRAVE_ANDROID_PACKAGE,
-          className,
+          className: attempt.className,
+          category: attempt.category,
+          flags: FLAG_ACTIVITY_NEW_TASK,
         });
         return true;
       } catch {
-        // Try next activity class
+        // Try next candidate activity/intent configuration
       }
     }
     return false;
@@ -99,4 +123,18 @@ export async function openUrlInBrave(targetUrl: string): Promise<boolean> {
   }
 
   return false;
+}
+
+/**
+ * Fallback for Android when Brave is confirmed installed on device:
+ * launches the Brave application directly so the user is never bounced back to CH Play.
+ */
+export function openBraveAppOnly(): boolean {
+  if (Platform.OS !== 'android') return false;
+  try {
+    IntentLauncher.openApplication(BRAVE_ANDROID_PACKAGE);
+    return true;
+  } catch {
+    return false;
+  }
 }
