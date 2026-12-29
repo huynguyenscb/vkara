@@ -111,8 +111,8 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Gộp nút cập nhật ứng dụng & kho bài hát mới, giao diện gọn gàng hơn.
-            - Tự động hiển thị trạng thái Online (chấm xanh) / Offline (chấm đỏ) và tìm kiếm mở rộng mượt mà.
+            - Tự động thông báo khi có phiên bản mới ngay lúc mở ứng dụng.
+            - Tăng cường tìm kiếm bài hát theo lời gợi ý khi có kết nối Internet.
             - Hỗ trợ tải và cài đặt bản cập nhật Android trực tiếp trên ứng dụng.
           files: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk
           draft: false

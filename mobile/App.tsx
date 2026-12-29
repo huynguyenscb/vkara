@@ -22,6 +22,8 @@ import { SongResultRow } from './src/components/SongResultRow';
 import { SyncSheetModal } from './src/components/SyncSheetModal';
 import { searchOnlineSongs } from './src/services/apiClient';
 import {
+  type AppReleaseCheckResult,
+  checkAppReleaseUpdate,
   type GitHubUpdateResult,
   syncSongCatalog,
   updateAppAndCatalogFromGitHub,
@@ -30,11 +32,13 @@ import { checkInternetConnectivity } from './src/services/networkStatus';
 import { offlineDb } from './src/services/offlineDb';
 import {
   loadApiBaseUrl,
+  loadDismissedUpdateVersion,
   loadLastGithubCatalogVersion,
   loadLastSyncedAt,
   loadRecentSearches,
   loadSavedSongs,
   persistSavedSongs,
+  saveDismissedUpdateVersion,
   saveLastGithubCatalogVersion,
   saveLastSyncedAt,
   saveRecentSearches,
@@ -93,6 +97,11 @@ function KaraokeSearchScreen() {
   const [lastCatalogVersion, setLastCatalogVersion] = useState<string | null>(
     null
   );
+  const [availableAppUpdate, setAvailableAppUpdate] =
+    useState<AppReleaseCheckResult | null>(null);
+  const [dismissedUpdateVersion, setDismissedUpdateVersion] = useState<
+    string | null
+  >(null);
 
   const searchRequestId = useRef(0);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -124,13 +133,14 @@ function KaraokeSearchScreen() {
     let mounted = true;
     (async () => {
       await offlineDb.init();
-      const [recent, saved, url, syncedAt, ghCatVer, connected] =
+      const [recent, saved, url, syncedAt, ghCatVer, dismissedVer, connected] =
         await Promise.all([
           loadRecentSearches(),
           loadSavedSongs(),
           loadApiBaseUrl(),
           loadLastSyncedAt(),
           loadLastGithubCatalogVersion(),
+          loadDismissedUpdateVersion(),
           checkInternetConnectivity(),
         ]);
       if (!mounted) return;
@@ -139,8 +149,22 @@ function KaraokeSearchScreen() {
       setApiBaseUrl(url);
       setLastSyncedAt(syncedAt);
       setLastCatalogVersion(ghCatVer);
+      setDismissedUpdateVersion(dismissedVer);
       setIsOnline(connected);
       await refreshStatsAndSuggestions('all');
+
+      // Quietly check for a newer app release in the background when online
+      if (connected) {
+        try {
+          const release = await checkAppReleaseUpdate();
+          if (!mounted) return;
+          if (release.hasNewAppRelease && release.latestAppVersion) {
+            setAvailableAppUpdate(release);
+          }
+        } catch {
+          // Ignore silent startup check failures
+        }
+      }
     })();
     return () => {
       mounted = false;
@@ -349,6 +373,7 @@ function KaraokeSearchScreen() {
       const result = await updateAppAndCatalogFromGitHub();
       setIsOnline(true);
       setGithubUpdateResult(result);
+      setAvailableAppUpdate(result.hasNewAppRelease ? result : null);
       setLastSyncedAt(result.checkedAt);
       await saveLastSyncedAt(result.checkedAt);
       if (result.catalogVersion) {
@@ -367,6 +392,38 @@ function KaraokeSearchScreen() {
       setGithubUpdating(false);
     }
   };
+
+  const handleOpenAvailableUpdate = () => {
+    if (availableAppUpdate) {
+      setGithubUpdateError(null);
+      setGithubUpdateResult((prev) =>
+        prev && prev.latestAppVersion === availableAppUpdate.latestAppVersion
+          ? prev
+          : {
+              ...availableAppUpdate,
+              catalogVersion: lastCatalogVersion,
+              syncedCount: stats.total,
+              addedCount: 0,
+              preservedCuesCount: 0,
+            }
+      );
+    }
+    setActiveTab('about');
+  };
+
+  const handleDismissUpdateBanner = () => {
+    const version = availableAppUpdate?.latestAppVersion;
+    if (!version) return;
+    setDismissedUpdateVersion(version);
+    void saveDismissedUpdateVersion(version);
+  };
+
+  const hasPendingAppUpdate = Boolean(
+    availableAppUpdate?.hasNewAppRelease && availableAppUpdate.latestAppVersion
+  );
+  const showUpdateNoticeBanner =
+    hasPendingAppUpdate &&
+    dismissedUpdateVersion !== availableAppUpdate?.latestAppVersion;
 
   const trimmedQuery = query.trim();
 
@@ -446,6 +503,80 @@ function KaraokeSearchScreen() {
         />
       ) : (
         <>
+          {showUpdateNoticeBanner && availableAppUpdate && (
+            <View
+              style={[
+                styles.updateNoticeCard,
+                {
+                  backgroundColor: theme.surface,
+                  borderColor: theme.accent,
+                },
+              ]}
+            >
+              <View style={styles.updateNoticeHeader}>
+                <Ionicons
+                  name="arrow-up-circle"
+                  size={20}
+                  color={theme.accent}
+                />
+                <View style={styles.updateNoticeTextWrap}>
+                  <Text
+                    style={[
+                      styles.updateNoticeTitle,
+                      { color: theme.textPrimary },
+                    ]}
+                  >
+                    Đã có phiên bản mới v{availableAppUpdate.latestAppVersion}
+                  </Text>
+                  {!!availableAppUpdate.releaseNotes && (
+                    <Text
+                      style={[
+                        styles.updateNoticeSub,
+                        { color: theme.textSecondary },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {availableAppUpdate.releaseNotes}
+                    </Text>
+                  )}
+                </View>
+              </View>
+              <View style={styles.updateNoticeActions}>
+                <Pressable
+                  onPress={handleDismissUpdateBanner}
+                  style={({ pressed }) => [
+                    styles.updateNoticeLaterBtn,
+                    {
+                      backgroundColor: theme.surfaceSecondary,
+                      opacity: pressed ? 0.75 : 1,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.updateNoticeLaterText,
+                      { color: theme.textSecondary },
+                    ]}
+                  >
+                    Để sau
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleOpenAvailableUpdate}
+                  style={({ pressed }) => [
+                    styles.updateNoticeNowBtn,
+                    {
+                      backgroundColor: theme.accent,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}
+                >
+                  <Text style={styles.updateNoticeNowText}>Cập nhật ngay</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+
           {/* Prominent Search-First Bar */}
       <View style={styles.searchSection}>
         <View
@@ -710,18 +841,28 @@ function KaraokeSearchScreen() {
         </Pressable>
 
         <Pressable
-          onPress={() => setActiveTab('about')}
+          onPress={handleOpenAvailableUpdate}
           style={styles.bottomTabBtn}
         >
-          <Ionicons
-            name={
-              activeTab === 'about'
-                ? 'information-circle'
-                : 'information-circle-outline'
-            }
-            size={22}
-            color={activeTab === 'about' ? theme.accent : theme.textTertiary}
-          />
+          <View style={styles.tabIconWrap}>
+            <Ionicons
+              name={
+                activeTab === 'about'
+                  ? 'information-circle'
+                  : 'information-circle-outline'
+              }
+              size={22}
+              color={activeTab === 'about' ? theme.accent : theme.textTertiary}
+            />
+            {hasPendingAppUpdate && (
+              <View
+                style={[
+                  styles.updateBadgeDot,
+                  { backgroundColor: theme.youtubeRed },
+                ]}
+              />
+            )}
+          </View>
           <Text
             style={[
               styles.bottomTabLabel,
@@ -955,6 +1096,65 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 3,
     paddingVertical: 2,
+  },
+  tabIconWrap: {
+    position: 'relative',
+  },
+  updateBadgeDot: {
+    position: 'absolute',
+    top: -1,
+    right: -4,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  updateNoticeCard: {
+    marginHorizontal: 16,
+    marginBottom: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 12,
+    gap: 10,
+  },
+  updateNoticeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+  },
+  updateNoticeTextWrap: {
+    flex: 1,
+  },
+  updateNoticeTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  updateNoticeSub: {
+    fontSize: 12.5,
+    marginTop: 2,
+  },
+  updateNoticeActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
+  },
+  updateNoticeLaterBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  updateNoticeLaterText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  updateNoticeNowBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  updateNoticeNowText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
   },
   bottomTabLabel: {
     fontSize: 11.5,

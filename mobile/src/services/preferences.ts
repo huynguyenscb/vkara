@@ -8,6 +8,7 @@ const KEYS = {
   API_BASE_URL: 'tim_karaoke_api_base_url_v1',
   LAST_SYNCED_AT: 'tim_karaoke_last_synced_at_v1',
   LAST_GITHUB_CATALOG_VERSION: 'tim_karaoke_github_catalog_version_v1',
+  DISMISSED_APP_UPDATE_VERSION: 'tim_karaoke_dismissed_app_update_version_v1',
 };
 
 const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL || '';
@@ -110,6 +111,24 @@ export async function saveLastGithubCatalogVersion(
 ): Promise<void> {
   try {
     await AsyncStorage.setItem(KEYS.LAST_GITHUB_CATALOG_VERSION, version);
+  } catch {
+    // ignore
+  }
+}
+
+export async function loadDismissedUpdateVersion(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(KEYS.DISMISSED_APP_UPDATE_VERSION);
+  } catch {
+    return null;
+  }
+}
+
+export async function saveDismissedUpdateVersion(
+  version: string
+): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.DISMISSED_APP_UPDATE_VERSION, version);
   } catch {
     // ignore
   }
