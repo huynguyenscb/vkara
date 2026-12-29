@@ -1,53 +1,36 @@
-# vKara — Ứng dụng iOS tra cứu bài hát karaoke theo lời (Offline + Online)
+# vKara — Ứng dụng tra cứu bài hát Karaoke theo lời & giọng nói
 
-Ứng dụng iOS xây dựng bằng **React Native (Expo)** kết hợp **Backend API (Node.js + SQLite FTS5)**, thiết kế tối giản chuẩn Apple iOS (tự động Chế độ Sáng / Tối), tập trung hoàn toàn vào việc **nhập 1 đoạn lời bài hát để tìm nhanh tên bài & ca sĩ hát karaoke** (ưu tiên **Nhạc Việt** và **Nhạc ngoại lời Việt**).
+> **Trang tải ứng dụng chính thức:** [https://vkara.pages.dev](https://vkara.pages.dev)  
+> **Phiên bản mới nhất:** `v1.1.11` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
+
+---
+
+## Lịch sử cập nhật phiên bản
+
+| Phiên bản | Ngày | Cập nhật nổi bật |
+| :--- | :--- | :--- |
+| **`v1.1.11`** | 29/12/2026 | Tích hợp nút Micro tìm kiếm bằng giọng nói tiếng Việt (`vi-VN`), tinh chỉnh dòng tác giả gọn 1 hàng ngang (`Designed in Dec 2026 • vKara`), cập nhật mô phỏng tương tác trên `vkara.pages.dev`. |
+| **`v1.1.10`** | 29/12/2026 | Đồng bộ tìm kiếm ngầm ngoài kho dữ liệu trên cả iOS và Android (bổ sung cơ chế YouTube dự phòng không cần key), tăng độ ổn định nhận diện mạng Online/Offline trên iPhone. |
+| **`v1.1.9`** | 29/12/2026 | Nâng cấp thuật toán tìm kiếm ưu tiên bài hát chính có nhiều lượt xem nhất; thêm nút thả tim tách biệt mục **Gần đây** (tối đa 25 bài) và **Hay hát**; bố cục tải trực tiếp 3 cột trên web. |
+| **`v1.1.8`** | 29/12/2026 | Tinh gọn tab **Tác giả & Cập nhật**, gom nút góp ý gọn gàng trong tab Tác giả, ra mắt trang web giới thiệu & tải trực tiếp vKara. |
+| **`v1.1.7`** | 29/12/2026 | Thống nhất hộp cập nhật ứng dụng thành 1 khối duy nhất và bổ sung mục gửi đánh giá & góp ý trực tiếp. |
+| **`v1.1.6`** | 29/12/2026 | Nâng cấp tìm kiếm ưu tiên Online chuẩn xác, tự lưu ngầm bài đã xem/hát để dùng Offline và thêm tab **Lịch sử**. |
+| **`v1.1.5`** | 29/12/2026 | Tự động kiểm tra và báo phiên bản mới khi khởi động ứng dụng; tích hợp tìm kiếm YouTube Data API v3. |
+| **`v1.1.4`** | 29/12/2026 | Thêm chấm trạng thái Online/Offline trực tiếp, cơ chế tìm kiếm ngầm mở rộng và chuẩn hóa cấu hình sẵn sàng cho Google Play. |
+| **`v1.1.3`** | 29/12/2026 | Hỗ trợ tải và mở trình cài đặt cập nhật Android APK trực tiếp ngay trong ứng dụng. |
+| **`v1.1.0 – v1.1.2`** | 28/12/2026 | Bộ biểu tượng & màn hình chờ Neon vKara, tab **Tác giả & Cập nhật** và đồng bộ kho 725 bài hát (Nhạc Việt + Nhạc ngoại lời Việt). |
+
+---
 
 ## Tính năng chính
-- **Tìm kiếm Offline tức thì (`expo-sqlite` + FTS5):** Hỗ trợ gõ **tiếng Việt có dấu, không dấu** và sai lỗi chính tả nhẹ.
-- **Tránh rủi ro bản quyền lời bài hát:** Chỉ lưu & lập chỉ mục các câu trích ngắn quen thuộc; giao diện chỉ hiện **đúng 1 dòng gợi ý khớp từ khóa** (tô đậm từ khóa khớp), **không hiển thị toàn bộ lời bài hát**.
-- **Tập trung cho Karaoke:** Bấm vào bài hát sẽ mở bảng chi tiết gồm Tên bài (kèm Tên gốc nếu là nhạc ngoại lời Việt), Ca sĩ nổi tiếng, nút **Mở Karaoke trên YouTube**, **Copy tên bài** (1 chạm) và **Lưu tủ bài**.
-- **Online Fallback & Đồng bộ Delta Sync:** Nếu kho offline có ít kết quả, app tự động tìm bổ sung trên Backend API và cho phép bấm **Đồng bộ bài hát mới** về máy.
+- **Tìm kiếm theo lời không dấu & giọng nói tiếng Việt:** Gõ 3–5 chữ bất kỳ trong điệp khúc hoặc bấm nút **Micro** đọc tên bài/câu hát tiếng Việt để chuyển thành chữ và tra cứu tức thì.
+- **Kết hợp Online & Offline thông minh:** Khi có Internet tự động ưu tiên tìm bài hát chính nhiều lượt nghe/xem nhất; khi mất mạng vẫn tra cứu mượt từ kho SQLite FTS5 trong máy (và tự học bài người dùng hay hát).
+- **Lịch sử Gần đây & Hay hát tách biệt:** Tự dọn gọn danh sách **Gần đây** (tối đa 25 bài mới nhất) và tách riêng danh sách **Hay hát** theo những bài bạn thả tim.
+- **Mở hát Karaoke 1 chạm:** Chọn nhanh beat chuẩn, lọc theo tông Nam / tông Nữ / Bolero / Remix, tự đồng bộ giao diện Sáng / Tối theo điện thoại.
 
 ## Cấu trúc thư mục
-- `mobile/` — Ứng dụng iOS bằng React Native + Expo (TypeScript).
-- `backend/` — Backend API (`Express` + `SQLite FTS5`) phục vụ tìm kiếm mở rộng & đồng bộ.
-- `data/` — Bộ dữ liệu mẫu (`songs.seed.json`, `songs.online-extra.json`) và file mẫu CSV (`songs.template.csv`).
-
-## Cách chạy nhanh
-
-### 1. Chạy Backend API
-```bash
-cd backend
-npm install
-npm run build
-npm start
-# Mặc định chạy tại http://0.0.0.0:8787
-```
-
-### 2. Chạy thử App trên iPhone (không cần máy Mac)
-1. Cài ứng dụng **Expo Go** từ App Store trên iPhone.
-2. Chạy lệnh sau trên máy tính cùng mạng Wi-Fi với iPhone:
-```bash
-cd mobile
-npm install
-npx expo start
-```
-3. Quét mã QR bằng Camera iPhone để mở app trực tiếp trong Expo Go.
-4. Trong app, bấm nút **Offline** ở góc trên bên phải để nhập địa chỉ Backend (ví dụ `http://<IP-máy-tính>:8787` hoặc URL server đã deploy) rồi bấm **Đồng bộ bài hát mới ngay**.
-
-### 3. Nạp thêm hàng nghìn bài hát từ file Excel / CSV hoặc JSON
-Điền danh sách bài hát theo mẫu [`data/songs.template.csv`](data/songs.template.csv) (dùng dấu `|` ngăn cách nhiều ca sĩ hoặc nhiều câu trích ngắn), sau đó chạy:
-```bash
-cd backend
-npm run build
-node dist/scripts/import-songs.js ../data/songs.template.csv
-```
-
-### 4. Đóng gói file iOS (`.ipa`) lên TestFlight / App Store không cần Mac
-Sử dụng **Expo EAS Build**:
-```bash
-npm install -g eas-cli
-cd mobile
-eas login
-eas build --platform ios
-```
+- `mobile/` — Ứng dụng Android & iOS xây dựng bằng React Native + Expo SDK 58 (TypeScript).
+- `docs/` — Trang web giới thiệu & tải ứng dụng (`https://vkara.pages.dev`).
+- `functions/` — Cloudflare Pages Functions phục vụ tải trực tiếp bộ cài APK mới nhất cùng tên miền.
+- `backend/` — Backend API tùy chọn (`Express` + `SQLite FTS5`).
+- `data/` — Bộ dữ liệu bài hát khởi tạo và mẫu CSV.
