@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   AppState,
   Linking,
   Modal,
@@ -20,6 +21,19 @@ import {
 import type { AppTheme } from '../theme/colors';
 import type { SongSearchResult } from '../types/song';
 import { HighlightedSnippet } from './HighlightedSnippet';
+
+const BRAVE_INSTALL_AUTO_OPEN_WINDOW_MS = 10 * 60 * 1000;
+
+function buildMobileYouTubeKaraokeUrl(targetSong: SongSearchResult): string {
+  const primaryArtist =
+    targetSong.artists[0] && targetSong.artists[0] !== 'Nhiều ca sĩ'
+      ? targetSong.artists[0]
+      : '';
+  const searchQuery = encodeURIComponent(
+    `${targetSong.title} ${primaryArtist} karaoke`.trim(),
+  );
+  return `https://m.youtube.com/results?search_query=${searchQuery}`;
+}
 
 interface KaraokeDetailSheetProps {
   song: SongSearchResult | null;
@@ -42,29 +56,66 @@ export function KaraokeDetailSheet({
 }: KaraokeDetailSheetProps) {
   const [copied, setCopied] = useState(false);
   const [braveInstalled, setBraveInstalled] = useState(false);
+  const pendingBraveInstallAtRef = useRef<number | null>(null);
+  const autoOpenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearAutoOpenTimer = useCallback(() => {
+    if (autoOpenTimerRef.current) {
+      clearTimeout(autoOpenTimerRef.current);
+      autoOpenTimerRef.current = null;
+    }
+  }, []);
 
   const refreshBraveStatus = useCallback(async () => {
     const installed = await checkBraveInstalled();
     setBraveInstalled(installed);
+    return installed;
   }, []);
 
   useEffect(() => {
     setCopied(false);
+    pendingBraveInstallAtRef.current = null;
+    clearAutoOpenTimer();
     if (song) {
       void refreshBraveStatus();
     }
-  }, [song?.id, song, refreshBraveStatus]);
+    return () => {
+      clearAutoOpenTimer();
+    };
+  }, [song?.id, song, refreshBraveStatus, clearAutoOpenTimer]);
 
-  // Automatically detect Brave right after the user returns from CH Play / App Store
+  // Automatically detect Brave right after the user returns from CH Play / App Store,
+  // and immediately continue opening the current song in Brave if they just went to install it.
   useEffect(() => {
     if (!song) return;
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
-        void refreshBraveStatus();
-      }
+      if (state !== 'active') return;
+      void (async () => {
+        const installed = await refreshBraveStatus();
+        const startedAt = pendingBraveInstallAtRef.current;
+        if (!installed || !startedAt) return;
+
+        pendingBraveInstallAtRef.current = null;
+        if (Date.now() - startedAt > BRAVE_INSTALL_AUTO_OPEN_WINDOW_MS) {
+          return;
+        }
+
+        clearAutoOpenTimer();
+        autoOpenTimerRef.current = setTimeout(() => {
+          const mobileYouTubeUrl = buildMobileYouTubeKaraokeUrl(song);
+          void openUrlInBrave(mobileYouTubeUrl).then((opened) => {
+            if (opened) {
+              onSingSong?.(song);
+            }
+          });
+        }, 350);
+      })();
     });
-    return () => sub.remove();
-  }, [song, refreshBraveStatus]);
+    return () => {
+      sub.remove();
+      clearAutoOpenTimer();
+    };
+  }, [song, refreshBraveStatus, onSingSong, clearAutoOpenTimer]);
 
   if (!song) return null;
 
@@ -98,30 +149,43 @@ export function KaraokeDetailSheet({
     await Linking.openURL(url);
   };
 
+  const storeName = Platform.OS === 'ios' ? 'App Store' : 'CH Play';
+
   const handleBraveAction = async () => {
     triggerHaptic();
-    const searchQuery = buildKaraokeSearchQuery();
-    const mobileYouTubeUrl = `https://m.youtube.com/results?search_query=${searchQuery}`;
+    const mobileYouTubeUrl = buildMobileYouTubeKaraokeUrl(song);
 
     // Always try launching Brave directly first if installed — never send to store once installed
     const openedInBrave = await openUrlInBrave(mobileYouTubeUrl);
     if (openedInBrave) {
+      pendingBraveInstallAtRef.current = null;
       setBraveInstalled(true);
       onSingSong?.(song);
       return;
     }
 
-    // Not installed yet — take user directly to Brave on CH Play / App Store
+    // Not installed yet — show brief guidance alert before taking user directly to CH Play / App Store
     setBraveInstalled(false);
-    await openBraveStorePage();
+    Alert.alert(
+      'Hướng dẫn cài đặt Brave',
+      `vKara sẽ mở ${storeName} để bạn tải ứng dụng Brave miễn phí.\n\nSau khi cài xong Brave, nhớ quay lại ứng dụng vKara để tiếp tục hát bài này không quảng cáo nhé!`,
+      [
+        { text: 'Để sau', style: 'cancel' },
+        {
+          text: `Mở ${storeName}`,
+          onPress: () => {
+            pendingBraveInstallAtRef.current = Date.now();
+            void openBraveStorePage();
+          },
+        },
+      ],
+    );
   };
 
   const handleToggleSave = () => {
     triggerHaptic();
     onToggleSave(song);
   };
-
-  const storeName = Platform.OS === 'ios' ? 'App Store' : 'CH Play';
 
   return (
     <Modal

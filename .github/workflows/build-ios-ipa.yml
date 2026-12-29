@@ -113,9 +113,9 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Bổ sung nút thông minh mở hát Karaoke không quảng cáo qua trình duyệt Brave ngay dưới nút YouTube (tự mở thẳng App Store nếu máy chưa cài Brave, và tự mở thẳng ứng dụng Brave từ lần sau trở đi).
-            - Rút gọn câu thông báo cập nhật ngắn gọn, dễ nhìn hơn trong mục Tác giả & Cập nhật.
-            - Giữ nguyên tìm kiếm giọng nói tiếng Việt, tìm kiếm ngầm ưu tiên bài hát phổ biến nhất và lịch sử Gần đây / Hay hát tách biệt.
+            - Hiện thông báo hướng dẫn ngắn gọn khi bấm nút cài đặt Brave (nhắc người dùng sau khi cài xong Brave nhớ quay lại ứng dụng vKara để tiếp tục hát không quảng cáo).
+            - Tự động nhận diện và mở thẳng bài hát đang chọn trong trình duyệt Brave ngay khi người dùng cài xong và quay lại vKara.
+            - Giữ nguyên nút thông minh tách biệt App Store (iOS) và tìm kiếm giọng nói tiếng Việt.
           files: mobile/build-ipa/vKara-v${{ steps.meta.outputs.version }}-ios-unsigned.ipa
           draft: false
           prerelease: false
