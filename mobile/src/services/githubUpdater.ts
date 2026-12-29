@@ -4,7 +4,7 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.3';
+export const CURRENT_APP_VERSION = '1.1.4';
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';
 export const VKARA_RELEASES_URL =
@@ -205,14 +205,41 @@ function pickAndroidApkAsset(
   );
 }
 
+function sanitizeUpdateSummary(raw?: string | null): string | null {
+  if (!raw) return null;
+  const lines = raw
+    .split(/\r?\n/)
+    .map((line) =>
+      line
+        .replace(/^[-*•\s]+/, '')
+        .replace(/[*_`]/g, '')
+        .replace(/\([^)]*github[^)]*\)/gi, '')
+        .replace(/\s*(?:từ|trên|qua|bởi)?\s*github(?:\s+(?:actions|releases?))?/gi, '')
+        .replace(/\s*từ\s+kho-bai-hat-karaoke-cap-nhat/gi, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim()
+    )
+    .filter(
+      (line) =>
+        line.length > 0 &&
+        !/^bản phát hành\b/i.test(line) &&
+        !/tự động đính kèm file/i.test(line)
+    );
+
+  if (lines.length === 0) return null;
+  const summary = lines.slice(0, 2).join(' • ');
+  return summary.length > 150 ? `${summary.slice(0, 147).trimEnd()}...` : summary;
+}
+
 export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResult> {
   const checkedAt = new Date().toISOString();
 
-  // 1. Check latest vKara release on GitHub (non-fatal if unavailable/rate-limited)
+  // 1. Check latest vKara release (non-fatal if unavailable/rate-limited)
   let latestAppVersion: string | null = null;
   let hasNewAppRelease = false;
   let releaseUrl = VKARA_RELEASES_URL;
   let releaseName: string | null = null;
+  let appReleaseNotes: string | null = null;
   let apkDownloadUrl: string | null = null;
   let apkAssetName: string | null = null;
   let apkAssetSize: number | null = null;
@@ -229,6 +256,7 @@ export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResul
     }
     if (release.html_url) releaseUrl = release.html_url;
     if (release.name) releaseName = release.name;
+    appReleaseNotes = sanitizeUpdateSummary(release.body);
     const apkAsset = pickAndroidApkAsset(release.assets);
     if (apkAsset?.browser_download_url) {
       apkDownloadUrl = apkAsset.browser_download_url;
@@ -321,7 +349,7 @@ export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResul
     apkAssetName,
     apkAssetSize,
     catalogVersion: manifest.catalog_version ?? null,
-    releaseNotes: manifest.release_notes ?? null,
+    releaseNotes: appReleaseNotes,
     syncedCount: toUpsert.length,
     addedCount,
     preservedCuesCount,

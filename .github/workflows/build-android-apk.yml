@@ -102,13 +102,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "vKara ${{ steps.meta.outputs.tag }} — Android APK & iOS IPA"
+          name: "vKara ${{ steps.meta.outputs.tag }} — Android APK"
           body: |
-            Bản phát hành **vKara ${{ steps.meta.outputs.tag }}** (Tác giả: Huy Nguyễn — Tháng 12/2026)
+            Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Hỗ trợ tải & cài đặt bản cập nhật Android APK trực tiếp trong ứng dụng (không cần mở trình duyệt GitHub).
-            - Hỗ trợ tải & đồng bộ kho 725 bài hát (638 Nhạc Việt + 87 Nhạc ngoại lời Việt) từ `kho-bai-hat-karaoke-cap-nhat`.
-            - Tự động đính kèm file `.apk` (Android) và `.ipa` (iOS unsigned) từ GitHub Actions.
+            - Gọn hóa thông báo cập nhật ngay trong ứng dụng.
+            - Hỗ trợ tải và cài đặt bản cập nhật Android trực tiếp trên ứng dụng.
+            - Đồng bộ kho bài hát offline Nhạc Việt & Nhạc ngoại lời Việt.
           files: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk
           draft: false
           prerelease: false

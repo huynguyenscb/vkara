@@ -363,12 +363,17 @@ export function AboutUpdateTab({
                 ]}
               >
                 {lastResult.hasNewAppRelease
-                  ? `Có phiên bản ứng dụng mới v${lastResult.latestAppVersion}! Đã đồng bộ ${lastResult.syncedCount} bài (+${lastResult.addedCount} bài mới).`
-                  : `Đang dùng phiên bản mới nhất v${CURRENT_APP_VERSION}. Đã đồng bộ ${lastResult.syncedCount} bài (+${lastResult.addedCount} bài mới, giữ nguyên ${lastResult.preservedCuesCount} câu gợi ý cũ).`}
+                  ? lastResult.addedCount > 0
+                    ? `Có phiên bản mới v${lastResult.latestAppVersion}! Đã thêm ${lastResult.addedCount} bài hát mới.`
+                    : `Có phiên bản mới v${lastResult.latestAppVersion}!`
+                  : lastResult.addedCount > 0
+                  ? `Cập nhật thành công! Đã thêm ${lastResult.addedCount} bài hát mới (tổng ${lastResult.syncedCount} bài). Phiên bản hiện tại v${CURRENT_APP_VERSION} là mới nhất.`
+                  : `Phiên bản hiện tại v${CURRENT_APP_VERSION} là mới nhất.`}
               </Text>
-              {!!lastResult.releaseNotes && (
+              {lastResult.hasNewAppRelease && !!lastResult.releaseNotes && (
                 <Text
                   style={[styles.notesText, { color: theme.textSecondary }]}
+                  numberOfLines={3}
                 >
                   {lastResult.releaseNotes}
                 </Text>
