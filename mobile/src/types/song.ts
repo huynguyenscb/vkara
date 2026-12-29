@@ -34,3 +34,12 @@ export interface OfflineCatalogStats {
   foreign_vn: number;
   latestUpdatedAt: string | null;
 }
+
+export interface SongHistoryItem {
+  id: string;
+  song: SongSearchResult;
+  viewCount: number;
+  singCount: number;
+  lastQuery: string;
+  lastViewedAt: string;
+}

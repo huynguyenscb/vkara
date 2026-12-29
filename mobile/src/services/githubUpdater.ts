@@ -4,7 +4,7 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.5';
+export const CURRENT_APP_VERSION = '1.1.6';
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';
 export const VKARA_RELEASES_URL =

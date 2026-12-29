@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AboutUpdateTab } from './src/components/AboutUpdateTab';
+import { HistoryTab } from './src/components/HistoryTab';
 import { KaraokeDetailSheet } from './src/components/KaraokeDetailSheet';
 import { SavedSongsModal } from './src/components/SavedSongsModal';
 import { SongResultRow } from './src/components/SongResultRow';
@@ -37,7 +38,10 @@ import {
   loadLastSyncedAt,
   loadRecentSearches,
   loadSavedSongs,
+  loadSongHistory,
+  mergeSongHistoryEntry,
   persistSavedSongs,
+  persistSongHistory,
   saveDismissedUpdateVersion,
   saveLastGithubCatalogVersion,
   saveLastSyncedAt,
@@ -48,6 +52,7 @@ import { DARK_THEME, LIGHT_THEME } from './src/theme/colors';
 import type {
   FilterCategory,
   OfflineCatalogStats,
+  SongHistoryItem,
   SongSearchResult,
 } from './src/types/song';
 import { normalizeVietnamese } from './src/utils/vietnameseSearch';
@@ -87,7 +92,10 @@ function KaraokeSearchScreen() {
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'search' | 'about'>('search');
+  const [activeTab, setActiveTab] = useState<'search' | 'history' | 'about'>(
+    'search'
+  );
+  const [songHistory, setSongHistory] = useState<SongHistoryItem[]>([]);
   const [githubUpdating, setGithubUpdating] = useState(false);
   const [githubUpdateResult, setGithubUpdateResult] =
     useState<GitHubUpdateResult | null>(null);
@@ -133,19 +141,29 @@ function KaraokeSearchScreen() {
     let mounted = true;
     (async () => {
       await offlineDb.init();
-      const [recent, saved, url, syncedAt, ghCatVer, dismissedVer, connected] =
-        await Promise.all([
-          loadRecentSearches(),
-          loadSavedSongs(),
-          loadApiBaseUrl(),
-          loadLastSyncedAt(),
-          loadLastGithubCatalogVersion(),
-          loadDismissedUpdateVersion(),
-          checkInternetConnectivity(),
-        ]);
+      const [
+        recent,
+        saved,
+        historyItems,
+        url,
+        syncedAt,
+        ghCatVer,
+        dismissedVer,
+        connected,
+      ] = await Promise.all([
+        loadRecentSearches(),
+        loadSavedSongs(),
+        loadSongHistory(),
+        loadApiBaseUrl(),
+        loadLastSyncedAt(),
+        loadLastGithubCatalogVersion(),
+        loadDismissedUpdateVersion(),
+        checkInternetConnectivity(),
+      ]);
       if (!mounted) return;
       setRecentSearches(recent);
       setSavedSongs(saved);
+      setSongHistory(historyItems);
       setApiBaseUrl(url);
       setLastSyncedAt(syncedAt);
       setLastCatalogVersion(ghCatVer);
@@ -197,7 +215,7 @@ function KaraokeSearchScreen() {
       .then((popular) => setSuggestions(popular));
   }, [category]);
 
-  // Offline-first instant search + silent background online enrichment when connected
+  // Online-first precision search when connected, seamless offline fallback when disconnected
   useEffect(() => {
     const trimmed = query.trim();
     const currentId = ++searchRequestId.current;
@@ -209,28 +227,35 @@ function KaraokeSearchScreen() {
     }
 
     let cancelled = false;
-    let silentTimer: ReturnType<typeof setTimeout> | null = null;
+    let onlineTimer: ReturnType<typeof setTimeout> | null = null;
     const abortController = new AbortController();
 
     const runSearch = async () => {
       const offlineHits = await offlineDb.searchOffline(trimmed, category, 20);
       if (cancelled || currentId !== searchRequestId.current) return;
-      setResults(offlineHits);
 
-      // Silently query online sources in the background when offline matches are sparse
-      if (offlineHits.length < 5 && trimmed.length >= 4) {
-        if (offlineHits.length === 0) {
+      const strongOfflineHits = offlineHits.filter((s) => s.score >= 100);
+      const exactOfflineLyricHits = offlineHits.filter(
+        (s) => s.matchSource === 'lyrics' && s.score >= 105
+      );
+
+      // When online and query has >= 3 chars, ALWAYS prioritize online search first
+      if (isOnline && trimmed.length >= 3) {
+        if (strongOfflineHits.length > 0) {
+          setResults(strongOfflineHits);
+        } else {
+          setResults([]);
           setSearchingMore(true);
         }
 
-        silentTimer = setTimeout(() => {
+        onlineTimer = setTimeout(() => {
           void (async () => {
             try {
-              const [silentHits, backendHits] = await Promise.all([
+              const [onlineHits, backendHits] = await Promise.all([
                 searchSongsSilentlyOnline(
                   trimmed,
                   category,
-                  12,
+                  15,
                   abortController.signal
                 ),
                 apiBaseUrl.trim()
@@ -241,41 +266,56 @@ function KaraokeSearchScreen() {
               ]);
               if (cancelled || currentId !== searchRequestId.current) return;
 
-              const seenIds = new Set(offlineHits.map((s) => s.id));
-              const seenTitles = new Set(
-                offlineHits.map((s) => normalizeVietnamese(s.title))
-              );
-              const extraMatches: SongSearchResult[] = [];
+              const primaryOnline = [...onlineHits, ...backendHits];
+              if (primaryOnline.length === 0) {
+                setResults(offlineHits);
+                return;
+              }
 
-              for (const candidate of [...silentHits, ...backendHits]) {
-                const titleKey = normalizeVietnamese(candidate.title);
-                if (
-                  !titleKey ||
-                  seenIds.has(candidate.id) ||
-                  seenTitles.has(titleKey)
-                ) {
-                  continue;
+              // Rank priority: exact offline lyric cue matches -> online results -> strong offline title/artist matches -> fallback weak offline hits only if sparse
+              const merged: SongSearchResult[] = [];
+              const seenIds = new Set<string>();
+              const seenTitles = new Set<string>();
+
+              const pushUnique = (list: SongSearchResult[], maxTotal: number) => {
+                for (const item of list) {
+                  if (merged.length >= maxTotal) break;
+                  const titleKey = normalizeVietnamese(item.title);
+                  if (
+                    !titleKey ||
+                    seenIds.has(item.id) ||
+                    seenTitles.has(titleKey)
+                  ) {
+                    continue;
+                  }
+                  seenIds.add(item.id);
+                  seenTitles.add(titleKey);
+                  merged.push(item);
                 }
-                seenIds.add(candidate.id);
-                seenTitles.add(titleKey);
-                extraMatches.push(candidate);
-                if (offlineHits.length + extraMatches.length >= 16) break;
+              };
+
+              pushUnique(exactOfflineLyricHits, 4);
+              pushUnique(primaryOnline, 14);
+              pushUnique(strongOfflineHits, 18);
+              if (merged.length < 6) {
+                pushUnique(offlineHits, 12);
               }
 
-              if (extraMatches.length > 0) {
-                setResults([...offlineHits, ...extraMatches]);
-              }
+              setResults(merged);
             } catch {
-              // Offline mode gracefully ignores network unavailability
+              if (!cancelled && currentId === searchRequestId.current) {
+                setResults(offlineHits);
+              }
             } finally {
               if (!cancelled && currentId === searchRequestId.current) {
                 setSearchingMore(false);
               }
             }
           })();
-        }, 340);
+        }, 220);
       } else {
         setSearchingMore(false);
+        setResults(offlineHits);
       }
     };
 
@@ -288,9 +328,9 @@ function KaraokeSearchScreen() {
       cancelled = true;
       abortController.abort();
       clearTimeout(timer);
-      if (silentTimer) clearTimeout(silentTimer);
+      if (onlineTimer) clearTimeout(onlineTimer);
     };
-  }, [query, category, apiBaseUrl]);
+  }, [query, category, apiBaseUrl, isOnline]);
 
   const recordRecentQuery = useCallback(
     (term: string) => {
@@ -308,13 +348,79 @@ function KaraokeSearchScreen() {
     [recentSearches]
   );
 
+  const recordSongHabit = useCallback(
+    (song: SongSearchResult, action: 'view' | 'sing', searchTerm = '') => {
+      setSongHistory((prev) => {
+        const next = mergeSongHistoryEntry(prev, song, action, searchTerm);
+        void persistSongHistory(next);
+        return next;
+      });
+
+      // Silently cache viewed/sung songs & lyric cues offline for instant no-internet lookup
+      void offlineDb
+        .saveLearnedSongOffline(song, searchTerm)
+        .then((addedNew) => {
+          if (addedNew) {
+            void refreshStatsAndSuggestions(category);
+          }
+        })
+        .catch(() => {
+          // Silent background caching never interrupts user flow
+        });
+    },
+    [category, refreshStatsAndSuggestions]
+  );
+
   const handleSelectSong = (song: SongSearchResult) => {
     Keyboard.dismiss();
-    if (query.trim()) {
-      recordRecentQuery(query.trim());
+    const cleanQuery = query.trim();
+    if (cleanQuery) {
+      recordRecentQuery(cleanQuery);
     }
+    recordSongHabit(song, 'view', cleanQuery);
     setSelectedSong(song);
   };
+
+  const handleSingSong = (song: SongSearchResult) => {
+    recordSongHabit(song, 'sing', query.trim());
+  };
+
+  const handleRemoveHistoryItem = (id: string) => {
+    setSongHistory((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      void persistSongHistory(next);
+      return next;
+    });
+  };
+
+  const handleClearSongHistory = () => {
+    setSongHistory([]);
+    void persistSongHistory([]);
+  };
+
+  // Blend the user's most frequently sung/viewed songs into "Bài hát quen thuộc"
+  const familiarSuggestions = useMemo(() => {
+    const habitSongs = [...songHistory]
+      .filter((item) => category === 'all' || item.song.category === category)
+      .sort((a, b) => {
+        const scoreA = a.singCount * 3 + a.viewCount;
+        const scoreB = b.singCount * 3 + b.viewCount;
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        return b.lastViewedAt.localeCompare(a.lastViewedAt);
+      })
+      .map((item) => item.song);
+
+    const merged: SongSearchResult[] = [];
+    const seenTitles = new Set<string>();
+    for (const s of [...habitSongs, ...suggestions]) {
+      const key = normalizeVietnamese(s.title);
+      if (!key || seenTitles.has(key)) continue;
+      seenTitles.add(key);
+      merged.push(s);
+      if (merged.length >= 6) break;
+    }
+    return merged;
+  }, [songHistory, suggestions, category]);
 
   const handleToggleSaveSong = (song: SongSearchResult) => {
     setSavedSongs((prev) => {
@@ -437,7 +543,11 @@ function KaraokeSearchScreen() {
       {/* Top Navigation Bar */}
       <View style={styles.topBar}>
         <Text style={[styles.appTitle, { color: theme.textPrimary }]}>
-          {activeTab === 'about' ? 'Tác giả' : 'vKara'}
+          {activeTab === 'about'
+            ? 'Tác giả'
+            : activeTab === 'history'
+            ? 'Lịch sử'
+            : 'vKara'}
         </Text>
 
         <View style={styles.topActions}>
@@ -500,6 +610,15 @@ function KaraokeSearchScreen() {
           lastCatalogVersion={lastCatalogVersion}
           errorMessage={githubUpdateError}
           onPressUpdate={() => void handleUnifiedUpdate()}
+        />
+      ) : activeTab === 'history' ? (
+        <HistoryTab
+          theme={theme}
+          history={songHistory}
+          savedIds={savedIds}
+          onSelectSong={handleSelectSong}
+          onRemoveItem={handleRemoveHistoryItem}
+          onClearAll={handleClearSongHistory}
         />
       ) : (
         <>
@@ -773,7 +892,7 @@ function KaraokeSearchScreen() {
             )}
 
             {/* Quick Karaoke Suggestions */}
-            {suggestions.length > 0 && (
+            {familiarSuggestions.length > 0 && (
               <View style={styles.sectionBlock}>
                 <Text
                   style={[styles.sectionTitle, { color: theme.textPrimary }]}
@@ -786,13 +905,13 @@ function KaraokeSearchScreen() {
                     { backgroundColor: theme.surface, marginTop: 10 },
                   ]}
                 >
-                  {suggestions.map((song, idx) => (
+                  {familiarSuggestions.map((song, idx) => (
                     <SongResultRow
                       key={song.id}
                       song={song}
                       query=""
                       theme={theme}
-                      isLast={idx === suggestions.length - 1}
+                      isLast={idx === familiarSuggestions.length - 1}
                       isSaved={savedIds.has(song.id)}
                       onPress={handleSelectSong}
                     />
@@ -841,6 +960,30 @@ function KaraokeSearchScreen() {
         </Pressable>
 
         <Pressable
+          onPress={() => setActiveTab('history')}
+          style={styles.bottomTabBtn}
+        >
+          <Ionicons
+            name={activeTab === 'history' ? 'time' : 'time-outline'}
+            size={22}
+            color={
+              activeTab === 'history' ? theme.accent : theme.textTertiary
+            }
+          />
+          <Text
+            style={[
+              styles.bottomTabLabel,
+              {
+                color:
+                  activeTab === 'history' ? theme.accent : theme.textTertiary,
+              },
+            ]}
+          >
+            Lịch sử
+          </Text>
+        </Pressable>
+
+        <Pressable
           onPress={handleOpenAvailableUpdate}
           style={styles.bottomTabBtn}
         >
@@ -885,6 +1028,7 @@ function KaraokeSearchScreen() {
         isSaved={selectedSong ? savedIds.has(selectedSong.id) : false}
         onClose={() => setSelectedSong(null)}
         onToggleSave={handleToggleSaveSong}
+        onSingSong={handleSingSong}
       />
 
       <SavedSongsModal

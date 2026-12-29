@@ -103,7 +103,19 @@ export function scoreTextMatch(candidateRaw: string, queryRaw: string): number {
 
   if (matchedCount === 0) return 0;
   const ratio = matchedCount / queryTokens.length;
-  if (queryTokens.length >= 3 && ratio < 0.5) return 0;
+  if (queryTokens.length === 2 && matchedCount < 2) {
+    // Allow single-word match on a 2-word query only for a long exact token
+    const hasLongExact = queryTokens.some(
+      (qt) => qt.length >= 5 && candTokens.includes(qt)
+    );
+    if (!hasLongExact) return 0;
+  }
+  if (queryTokens.length >= 3 && queryTokens.length <= 4 && ratio < 0.65) {
+    return 0;
+  }
+  if (queryTokens.length >= 5 && ratio < 0.6) {
+    return 0;
+  }
 
   return Math.round((totalScore / queryTokens.length) * 60 + sequenceBonus * 10);
 }

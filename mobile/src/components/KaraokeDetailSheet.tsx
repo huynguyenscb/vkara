@@ -22,6 +22,7 @@ interface KaraokeDetailSheetProps {
   isSaved: boolean;
   onClose: () => void;
   onToggleSave: (song: SongSearchResult) => void;
+  onSingSong?: (song: SongSearchResult) => void;
 }
 
 export function KaraokeDetailSheet({
@@ -31,6 +32,7 @@ export function KaraokeDetailSheet({
   isSaved,
   onClose,
   onToggleSave,
+  onSingSong,
 }: KaraokeDetailSheetProps) {
   const [copied, setCopied] = useState(false);
 
@@ -56,6 +58,7 @@ export function KaraokeDetailSheet({
 
   const handleOpenYouTubeKaraoke = async () => {
     triggerHaptic();
+    onSingSong?.(song);
     const primaryArtist = song.artists[0] ?? '';
     const searchQuery = encodeURIComponent(
       `${song.title} ${primaryArtist} karaoke`.trim()

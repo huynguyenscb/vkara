@@ -111,9 +111,9 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Tự động thông báo khi có phiên bản mới ngay lúc mở ứng dụng.
-            - Tăng cường tìm kiếm bài hát theo lời gợi ý khi có kết nối Internet.
-            - Hỗ trợ tải và cài đặt bản cập nhật Android trực tiếp trên ứng dụng.
+            - Ưu tiên tìm kiếm Online chuẩn xác hơn và chống loãng kết quả khi gõ lời bài hát.
+            - Thêm tab Lịch sử (Gần đây / Hay hát) và tự động lưu bài hát hay tra cứu về máy để dùng khi mất mạng.
+            - Tự động thông báo và cập nhật Android trực tiếp ngay trong ứng dụng.
           files: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk
           draft: false
           prerelease: false

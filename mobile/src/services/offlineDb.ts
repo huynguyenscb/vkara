@@ -278,9 +278,13 @@ class OfflineSongDatabase {
       }
     }
 
-    scored.sort(
-      (a, b) => b.score - a.score || a.title.localeCompare(b.title, 'vi')
-    );
+    scored.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      const aHasLyrics = a.matchedSnippet ? 1 : 0;
+      const bHasLyrics = b.matchedSnippet ? 1 : 0;
+      if (bHasLyrics !== aHasLyrics) return bHasLyrics - aHasLyrics;
+      return a.title.localeCompare(b.title, 'vi');
+    });
     return scored.slice(0, limit);
   }
 
@@ -384,6 +388,95 @@ class OfflineSongDatabase {
     if (!db) return [];
     const rows = await db.getAllAsync<SqliteSongRow>('SELECT * FROM songs');
     return rows.map((r) => this.rowToRecord(r));
+  }
+
+  /**
+   * Silently persists a song the user viewed or sang into the offline library,
+   * merging any newly discovered lyric cues so it is instantly searchable offline.
+   * Returns true if a brand-new song record was added to the offline database.
+   */
+  async saveLearnedSongOffline(
+    song: SongSearchResult,
+    searchQuery?: string
+  ): Promise<boolean> {
+    await this.init();
+
+    const cleanTitle = song.title.trim();
+    if (cleanTitle.length < 2) return false;
+
+    const targetKey = `${song.category}__${normalizeVietnamese(cleanTitle)}`;
+    const existingRecords = await this.getAllRecords();
+    const existing = existingRecords.find(
+      (rec) => `${rec.category}__${normalizeVietnamese(rec.title)}` === targetKey
+    );
+
+    const candidateCues: string[] = [];
+    const cleanSnippet = (song.matchedSnippet ?? '')
+      .replace(/^\.{2,}\s*/, '')
+      .replace(/\s*\.{2,}$/, '')
+      .trim();
+    if (cleanSnippet.length >= 4) {
+      candidateCues.push(cleanSnippet);
+    }
+
+    const cleanQuery = (searchQuery ?? '').trim();
+    if (cleanQuery.length >= 4) {
+      const qNorm = normalizeVietnamese(cleanQuery);
+      const titleNorm = normalizeVietnamese(cleanTitle);
+      const artistNorm = normalizeVietnamese(song.artists.join(' '));
+      if (qNorm && qNorm !== titleNorm && qNorm !== artistNorm) {
+        candidateCues.push(cleanQuery);
+      }
+    }
+
+    const mergeUniqueCues = (base: string[], additions: string[]): string[] => {
+      const seen = new Set(base.map((c) => normalizeVietnamese(c)));
+      const merged = [...base];
+      for (const cue of additions) {
+        const key = normalizeVietnamese(cue);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        merged.push(cue);
+        if (merged.length >= 8) break;
+      }
+      return merged;
+    };
+
+    const now = new Date().toISOString();
+
+    if (existing) {
+      const mergedCues = mergeUniqueCues(existing.lyricCues, candidateCues);
+      if (mergedCues.length === existing.lyricCues.length) {
+        return false;
+      }
+      await this.upsertSongs([
+        {
+          ...existing,
+          lyricCues: mergedCues,
+          updatedAt: now,
+        },
+      ]);
+      return false;
+    }
+
+    const learnedId =
+      song.id && song.id.trim()
+        ? song.id.trim()
+        : `learned-${normalizeVietnamese(cleanTitle).replace(/\s+/g, '-')}`;
+
+    await this.upsertSongs([
+      {
+        id: learnedId,
+        title: cleanTitle,
+        originalTitle: song.originalTitle,
+        artists:
+          song.artists.length > 0 ? song.artists : ['Nhiều ca sĩ'],
+        category: song.category,
+        lyricCues: mergeUniqueCues([], candidateCues),
+        updatedAt: now,
+      },
+    ]);
+    return true;
   }
 }
 
