@@ -2,14 +2,14 @@
   "expo": {
     "name": "vKara",
     "slug": "vkara",
-    "version": "1.1.16",
+    "version": "1.1.17",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#060E21"
+      "backgroundColor": "#0B0712"
     },
     "ios": {
       "supportsTablet": true,
@@ -22,12 +22,12 @@
     },
     "android": {
       "package": "com.vkara.app",
-      "versionCode": 10116,
+      "versionCode": 10117,
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#060E21",
+        "backgroundColor": "#0B0712",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png"
       },

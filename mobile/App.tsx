@@ -3,7 +3,9 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   AppState,
+  Easing,
   Image,
   Keyboard,
   Platform,
@@ -22,6 +24,7 @@ import { type HistoryMode, HistoryTab } from './src/components/HistoryTab';
 import { KaraokeDetailSheet } from './src/components/KaraokeDetailSheet';
 import { SavedSongsModal } from './src/components/SavedSongsModal';
 import { SongResultRow } from './src/components/SongResultRow';
+import { SplashIntroOverlay } from './src/components/SplashIntroOverlay';
 import { SyncSheetModal } from './src/components/SyncSheetModal';
 import { searchOnlineSongs } from './src/services/apiClient';
 import { flushPendingFeedback } from './src/services/feedbackService';
@@ -169,6 +172,30 @@ function KaraokeSearchScreen() {
   const [dismissedUpdateVersion, setDismissedUpdateVersion] = useState<
     string | null
   >(null);
+  const [showSplashIntro, setShowSplashIntro] = useState(true);
+  const homeScale = useRef(new Animated.Value(0.96)).current;
+  const homeOpacity = useRef(new Animated.Value(0.55)).current;
+
+  const handleSplashExitStart = useCallback(() => {
+    Animated.parallel([
+      Animated.timing(homeScale, {
+        toValue: 1,
+        duration: 480,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(homeOpacity, {
+        toValue: 1,
+        duration: 380,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [homeScale, homeOpacity]);
+
+  const handleSplashFinish = useCallback(() => {
+    setShowSplashIntro(false);
+  }, []);
 
   const searchRequestId = useRef(0);
   const lastNetworkProbeRef = useRef(0);
@@ -749,7 +776,17 @@ function KaraokeSearchScreen() {
   const trimmedQuery = query.trim();
 
   return (
-    <SafeAreaView
+    <View style={[styles.rootWrap, { backgroundColor: theme.background }]}>
+      <Animated.View
+        style={[
+          styles.rootAnimated,
+          {
+            opacity: homeOpacity,
+            transform: [{ scale: homeScale }],
+          },
+        ]}
+      >
+      <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={['top', 'left', 'right', 'bottom']}
     >
@@ -1577,6 +1614,16 @@ function KaraokeSearchScreen() {
         onClose={() => setFeedbackModalOpen(false)}
       />
     </SafeAreaView>
+      </Animated.View>
+
+      {showSplashIntro && (
+        <SplashIntroOverlay
+          durationMs={1500}
+          onExitStart={handleSplashExitStart}
+          onFinish={handleSplashFinish}
+        />
+      )}
+    </View>
   );
 }
 
@@ -1589,6 +1636,12 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  rootWrap: {
+    flex: 1,
+  },
+  rootAnimated: {
+    flex: 1,
+  },
   safeArea: {
     flex: 1,
     overflow: 'hidden',
