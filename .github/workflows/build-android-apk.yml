@@ -111,9 +111,9 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Gộp gọn giao diện kiểm tra và tải cập nhật thành 1 ô cập nhật chung chuyên nghiệp hơn.
-            - Thêm mục Gửi đánh giá & góp ý ở dưới cùng ứng dụng để người dùng dễ dàng đóng góp ý kiến.
-            - Cải thiện độ ổn định khi tra cứu lời bài hát và đồng bộ kho dữ liệu.
+            - Tinh gọn giao diện mục Tác giả & Cập nhật, lược bỏ phần thống kê thừa cho gọn đẹp hơn.
+            - Đặt nút GỬI ĐÁNH GIÁ & GÓP Ý ngắn gọn duy nhất trong mục Tác giả & Cập nhật.
+            - Giữ nguyên 1 ô cập nhật chung và tối ưu độ mượt khi tra cứu lời bài hát.
           files: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk
           draft: false
           prerelease: false

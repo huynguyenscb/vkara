@@ -117,44 +117,6 @@ export function SyncSheetModal({
             </Pressable>
           </View>
 
-          <View
-            style={[
-              styles.statsCard,
-              { backgroundColor: theme.isDark ? '#2C2C2E' : '#F2F2F7' },
-            ]}
-          >
-            <View style={styles.statCol}>
-              <Text style={[styles.statNumber, { color: theme.textPrimary }]}>
-                {stats.total}
-              </Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>
-                Tổng bài offline
-              </Text>
-            </View>
-            <View
-              style={[styles.statDivider, { backgroundColor: theme.separator }]}
-            />
-            <View style={styles.statCol}>
-              <Text style={[styles.statNumber, { color: theme.textPrimary }]}>
-                {stats.vn}
-              </Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>
-                Nhạc Việt
-              </Text>
-            </View>
-            <View
-              style={[styles.statDivider, { backgroundColor: theme.separator }]}
-            />
-            <View style={styles.statCol}>
-              <Text style={[styles.statNumber, { color: theme.textPrimary }]}>
-                {stats.foreign_vn}
-              </Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>
-                Ngoại lời Việt
-              </Text>
-            </View>
-          </View>
-
           <Text style={[styles.metaLine, { color: theme.textSecondary }]}>
             Cập nhật lần cuối: {formatTime(lastSyncedAt)}
           </Text>

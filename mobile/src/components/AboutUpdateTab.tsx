@@ -204,48 +204,15 @@ export function AboutUpdateTab({
           </View>
         </View>
 
-        <Text style={[styles.descText, { color: theme.textSecondary }]}>
-          Ứng dụng tìm tên bài hát karaoke nhanh theo lời bài hát, hỗ trợ tra
-          cứu offline và đồng bộ trực tiếp trên ứng dụng.
-        </Text>
-
-        <View
+        <Text
           style={[
-            styles.statsStrip,
-            { backgroundColor: theme.isDark ? '#2C2C2E' : '#F2F2F7' },
+            styles.descText,
+            { color: theme.textSecondary, marginBottom: 0 },
           ]}
         >
-          <View style={styles.statCol}>
-            <Text style={[styles.statNum, { color: theme.textPrimary }]}>
-              {stats.total}
-            </Text>
-            <Text style={[styles.statLbl, { color: theme.textSecondary }]}>
-              Tổng bài
-            </Text>
-          </View>
-          <View
-            style={[styles.divider, { backgroundColor: theme.separator }]}
-          />
-          <View style={styles.statCol}>
-            <Text style={[styles.statNum, { color: theme.textPrimary }]}>
-              {stats.vn}
-            </Text>
-            <Text style={[styles.statLbl, { color: theme.textSecondary }]}>
-              Nhạc Việt
-            </Text>
-          </View>
-          <View
-            style={[styles.divider, { backgroundColor: theme.separator }]}
-          />
-          <View style={styles.statCol}>
-            <Text style={[styles.statNum, { color: theme.textPrimary }]}>
-              {stats.foreign_vn}
-            </Text>
-            <Text style={[styles.statLbl, { color: theme.textSecondary }]}>
-              Ngoại lời Việt
-            </Text>
-          </View>
-        </View>
+          Ứng dụng tìm tên bài hát karaoke nhanh theo lời bài hát, hỗ trợ tra
+          cứu thông minh và đồng bộ trực tiếp trên ứng dụng.
+        </Text>
       </View>
 
       {/* Update Card */}
@@ -633,7 +600,7 @@ export function AboutUpdateTab({
         )}
       </View>
 
-      {/* Feedback & Review Card */}
+      {/* Feedback & Review Button */}
       <Pressable
         onPress={onOpenFeedback}
         style={({ pressed }) => [
@@ -644,27 +611,10 @@ export function AboutUpdateTab({
           },
         ]}
       >
-        <View
-          style={[
-            styles.feedbackIconBadge,
-            { backgroundColor: 'rgba(255, 184, 0, 0.14)' },
-          ]}
-        >
-          <Ionicons name="chatbubble-ellipses" size={20} color="#FFB800" />
-        </View>
-        <View style={styles.feedbackTextWrap}>
-          <Text style={[styles.feedbackTitle, { color: theme.textPrimary }]}>
-            Gửi đánh giá &amp; góp ý
-          </Text>
-          <Text style={[styles.feedbackSub, { color: theme.textSecondary }]}>
-            Chia sẻ nhận xét hoặc đề xuất để cải thiện vKara
-          </Text>
-        </View>
-        <Ionicons
-          name="chevron-forward"
-          size={18}
-          color={theme.textTertiary}
-        />
+        <Ionicons name="chatbubble-ellipses" size={19} color="#FFB800" />
+        <Text style={[styles.feedbackTitle, { color: theme.textPrimary }]}>
+          GỬI ĐÁNH GIÁ &amp; GÓP Ý
+        </Text>
       </Pressable>
 
       <Text style={[styles.copyrightFooter, { color: theme.textTertiary }]}>
@@ -924,32 +874,18 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
   feedbackCard: {
-    borderRadius: 18,
+    height: 52,
+    borderRadius: 16,
     paddingHorizontal: 16,
-    paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-  },
-  feedbackIconBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: 'center',
     justifyContent: 'center',
-  },
-  feedbackTextWrap: {
-    flex: 1,
+    gap: 9,
   },
   feedbackTitle: {
-    fontSize: 15.5,
+    fontSize: 14.5,
     fontWeight: '700',
-    letterSpacing: -0.2,
-  },
-  feedbackSub: {
-    fontSize: 12.5,
-    marginTop: 2,
-    lineHeight: 17,
+    letterSpacing: 0.4,
   },
   copyrightFooter: {
     textAlign: 'center',

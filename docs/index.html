@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>vKara — Tìm bài hát Karaoke nhanh theo lời bài hát</title>
+  <meta name="description" content="vKara giúp bạn tìm chính xác tên bài hát karaoke chỉ từ vài chữ lời nhớ thoáng qua. Hỗ trợ tìm kiếm Online &amp; Offline thông minh, mở hát Karaoke tức thì và tải trực tiếp file APK cho Android." />
+  <link rel="icon" type="image/png" href="./assets/vkara-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #FFFFFF;
+      --bg-soft: #F8FAFC;
+      --bg-surface: #FFFFFF;
+      --border-subtle: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --accent: #0284C7;
+      --accent-hover: #0369A1;
+      --accent-soft: #E0F2FE;
+      --accent-text: #0369A1;
+      --success: #16A34A;
+      --success-soft: #F0FDF4;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --shadow-card: 0 10px 30px rgba(15, 23, 42, 0.05), 0 2px 6px rgba(15, 23, 42, 0.03);
+      --shadow-card-hover: 0 18px 40px rgba(15, 23, 42, 0.09), 0 4px 10px rgba(15, 23, 42, 0.04);
+      --max-w: 1120px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(960px 420px at 84% -8%, rgba(14, 165, 233, 0.08), transparent 64%),
+        var(--bg-base);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 1.18rem;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      object-fit: cover;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .nav-links a {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: color 0.18s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.22);
+      transition: background 0.18s ease, transform 0.18s ease;
+    }
+
+    .nav-cta:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 68px 0 84px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      gap: 56px;
+      align-items: center;
+    }
+
+    .hero-eyebrow {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+
+    .hero-title {
+      font-size: clamp(2.15rem, 4.1vw, 3.25rem);
+      font-weight: 800;
+      line-height: 1.16;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      margin-bottom: 20px;
+    }
+
+    .hero-desc {
+      font-size: 1.04rem;
+      line-height: 1.72;
+      color: var(--text-secondary);
+      max-width: 540px;
+      margin-bottom: 32px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 42px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      height: 52px;
+      padding: 0 26px;
+      border-radius: 14px;
+      border: none;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 0.96rem;
+      font-weight: 600;
+      box-shadow: 0 10px 24px rgba(2, 132, 199, 0.24);
+      transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(2, 132, 199, 0.3);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 52px;
+      padding: 0 22px;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-soft);
+      border-color: #94A3B8;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      padding-top: 26px;
+      border-top: 1px solid var(--border-subtle);
+      max-width: 520px;
+    }
+
+    .metric-val {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-lbl {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    /* Interactive Phone Mockup (Sleek dark-bezel device anchored softly on white) */
+    .phone-stage {
+      display: flex;
+      justify-content: center;
+    }
+
+    .phone-device {
+      width: 100%;
+      max-width: 356px;
+      background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
+      border-radius: 36px;
+      padding: 12px;
+      border: 1px solid rgba(15, 23, 42, 0.2);
+      box-shadow:
+        0 28px 64px rgba(15, 23, 42, 0.22),
+        0 8px 20px rgba(15, 23, 42, 0.1);
+    }
+
+    .phone-screen {
+      background: #081022;
+      border-radius: 26px;
+      padding: 16px 15px 14px;
+      color: #F8FAFC;
+    }
+
+    .phone-notch {
+      width: 84px;
+      height: 18px;
+      border-radius: 999px;
+      background: #020617;
+      margin: 0 auto 14px;
+    }
+
+    .app-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .app-wordmark {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #F8FAFC;
+    }
+
+    .app-wordmark img {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+    }
+
+    .app-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #F8FAFC;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22C55E;
+    }
+
+    .demo-search-wrap {
+      position: relative;
+      margin-bottom: 10px;
+    }
+
+    .demo-search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94A3B8;
+      pointer-events: none;
+    }
+
+    .demo-search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 32px 0 36px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: #F8FAFC;
+      font-family: inherit;
+      font-size: 0.82rem;
+      outline: none;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .demo-search-input:focus {
+      border-color: #38BDF8;
+      background: rgba(14, 165, 233, 0.12);
+    }
+
+    .demo-search-input::placeholder {
+      color: #94A3B8;
+    }
+
+    .demo-clear-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #CBD5E1;
+      font-size: 0.72rem;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .demo-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .demo-chip {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: #CBD5E1;
+      font-size: 0.71rem;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 999px;
+      transition: all 0.16s ease;
+    }
+
+    .demo-chip:hover, .demo-chip.active {
+      background: rgba(14, 165, 233, 0.2);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7DD3FC;
+    }
+
+    .demo-results {
+      background: #101C36;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+      min-height: 204px;
+    }
+
+    .demo-row {
+      padding: 11px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: background 0.15s ease;
+    }
+
+    .demo-row:last-child {
+      border-bottom: none;
+    }
+
+    .demo-row:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .demo-song-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #F8FAFC;
+      line-height: 1.3;
+    }
+
+    .demo-song-artist {
+      font-size: 0.72rem;
+      color: #94A3B8;
+      margin-top: 2px;
+    }
+
+    .demo-song-lyric {
+      font-size: 0.71rem;
+      color: #38BDF8;
+      margin-top: 3px;
+      font-style: italic;
+    }
+
+    .demo-sing-tag {
+      flex-shrink: 0;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.18);
+      color: #FCA5A5;
+    }
+
+    .demo-tabbar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+      font-size: 0.66rem;
+      font-weight: 600;
+      color: #64748B;
+    }
+
+    .demo-tabbar .active-tab {
+      color: #38BDF8;
+    }
+
+    /* Sections */
+    .section {
+      padding: 84px 0;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-base);
+    }
+
+    .section-head {
+      max-width: 640px;
+      margin-bottom: 48px;
+    }
+
+    .section-eyebrow {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: clamp(1.7rem, 3vw, 2.35rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.22;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+
+    .section-sub {
+      font-size: 0.98rem;
+      color: var(--text-secondary);
+      line-height: 1.68;
+    }
+
+    /* Features Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .feature-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 26px 24px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    .feature-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      margin-bottom: 9px;
+    }
+
+    .feature-desc {
+      font-size: 0.9rem;
+      line-height: 1.66;
+      color: var(--text-secondary);
+    }
+
+    /* Download Section — 3 Columns */
+    .download-section {
+      padding: 84px 0 96px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-soft);
+    }
+
+    .download-head {
+      text-align: center;
+      margin: 0 auto 48px;
+    }
+
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .dl-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: #FFFFFF;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px 24px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .dl-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .dl-card.featured {
+      background: linear-gradient(180deg, #F0F9FF 0%, #FFFFFF 36%);
+      border-color: rgba(2, 132, 199, 0.32);
+      box-shadow:
+        0 18px 44px rgba(2, 132, 199, 0.1),
+        0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .dl-card-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .platform-icon-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: #F8FAFC;
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .dl-card.featured .platform-icon-box {
+      background: #FFFFFF;
+      border-color: rgba(2, 132, 199, 0.2);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.08);
+    }
+
+    .platform-title {
+      font-size: 1.24rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .platform-sub {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .dl-desc {
+      font-size: 0.9rem;
+      line-height: 1.65;
+      color: var(--text-secondary);
+      margin-bottom: 22px;
+      flex: 1;
+    }
+
+    .dl-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #F8FAFC;
+      border: 1px solid var(--border-subtle);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dl-meta strong {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .status-waiting {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 50px;
+      padding: 12px 16px;
+      border-radius: 13px;
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      color: #B45309;
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    .apk-download-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 50px;
+      padding: 12px 18px;
+      border-radius: 13px;
+      border: none;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 0.94rem;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(2, 132, 199, 0.25);
+      transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .apk-download-btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(2, 132, 199, 0.32);
+    }
+
+    .apk-download-btn:active {
+      transform: translateY(0);
+    }
+
+    .apk-toast {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--success-soft);
+      border: 1px solid #BBF7D0;
+      color: #15803D;
+      font-size: 0.79rem;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .apk-toast.visible {
+      display: block;
+    }
+
+    .install-guide {
+      margin-top: 30px;
+      padding: 20px 24px;
+      border-radius: var(--radius-md);
+      background: #FFFFFF;
+      border: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: auto repeat(3, minmax(0, 1fr));
+      gap: 18px 24px;
+      align-items: center;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
+    }
+
+    .install-guide-label {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .install-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .install-step strong {
+      color: var(--text-primary);
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: 0.74rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border-subtle);
+      background: #FFFFFF;
+      padding: 38px 0 44px;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .author-credit {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .author-avatar-ring {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      padding: 2px;
+      background: linear-gradient(145deg, rgba(2, 132, 199, 0.45), rgba(148, 163, 184, 0.35));
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+    }
+
+    .author-avatar {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      background: #FFFFFF;
+    }
+
+    .copyright-main {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .copyright-sub {
+      font-size: 0.81rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .footer-brand-note {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .footer-brand-note img {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+    }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 44px;
+      }
+
+      .hero {
+        padding: 46px 0 64px;
+      }
+
+      .hero-desc {
+        max-width: 100%;
+      }
+
+      .features-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .download-grid {
+        grid-template-columns: 1fr;
+        max-width: 520px;
+        margin: 0 auto;
+      }
+
+      .install-guide {
+        grid-template-columns: 1fr;
+        max-width: 520px;
+        margin: 24px auto 0;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 0 18px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-metrics {
+        gap: 14px;
+      }
+
+      .metric-val {
+        font-size: 1.15rem;
+      }
+
+      .footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#" class="brand" id="nav-brand">
+        <img src="./assets/vkara-icon.png" alt="Biểu tượng ứng dụng vKara" class="brand-icon" />
+        <span>vKara</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Điều hướng chính">
+        <a href="#tinh-nang">Tính năng nổi bật</a>
+        <a href="#tai-xuong">Tải ứng dụng</a>
+        <a href="#ban-quyen">Tác giả</a>
+      </nav>
+
+      <a href="#tai-xuong" class="nav-cta" id="header-download-cta">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        <span>Tải vKara</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <p class="hero-eyebrow">Ứng dụng tìm kiếm Karaoke thông minh</p>
+          <h1 class="hero-title">Nhớ thoáng qua một câu hát. Tìm đúng bài Karaoke tức thì.</h1>
+          <p class="hero-desc">
+            vKara giúp bạn nhận diện chính xác tên bài hát và ca sĩ chỉ từ vài chữ lời nhớ mang máng — không cần gõ dấu. Kết hợp mượt mà giữa kho bài hát sẵn trong máy và khả năng mở rộng trực tuyến, sẵn sàng mở hát Karaoke chỉ với một chạm.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#tai-xuong" class="btn-primary" id="hero-download-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>Tải ứng dụng ngay</span>
+            </a>
+            <a href="#tinh-nang" class="btn-secondary">
+              <span>Xem tính năng nổi bật</span>
+            </a>
+          </div>
+
+          <div class="hero-metrics">
+            <div>
+              <div class="metric-val">725+</div>
+              <div class="metric-lbl">Bài hát sẵn Offline</div>
+            </div>
+            <div>
+              <div class="metric-val">Hàng triệu</div>
+              <div class="metric-lbl">Bài mở rộng Online</div>
+            </div>
+            <div>
+              <div class="metric-val">1 chạm</div>
+              <div class="metric-lbl">Mở hát Karaoke ngay</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive App Preview -->
+        <div class="phone-stage">
+          <div class="phone-device" aria-label="Bản xem trước tương tác ứng dụng vKara">
+            <div class="phone-screen">
+              <div class="phone-notch"></div>
+              <div class="app-topbar">
+                <div class="app-wordmark">
+                  <img src="./assets/vkara-icon.png" alt="vKara" />
+                  <span>vKara</span>
+                </div>
+                <div class="app-status-pill">
+                  <span class="status-dot"></span>
+                  <span>Online • 725</span>
+                </div>
+              </div>
+
+              <div class="demo-search-wrap">
+                <svg class="demo-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input
+                  id="demo-search-input"
+                  type="text"
+                  class="demo-search-input"
+                  placeholder="Gõ thử vài chữ lời bài hát..."
+                  autocomplete="off"
+                />
+                <button id="demo-clear-btn" type="button" class="demo-clear-btn" aria-label="Xóa từ khóa">✕</button>
+              </div>
+
+              <div class="demo-chips" id="demo-chips">
+                <button type="button" class="demo-chip active" data-q="cơn mưa ngang qua">cơn mưa ngang qua</button>
+                <button type="button" class="demo-chip" data-q="vùng lá me bay">vùng lá me bay</button>
+                <button type="button" class="demo-chip" data-q="chung tình được mãi">chung tình được mãi</button>
+              </div>
+
+              <div class="demo-results" id="demo-results"></div>
+
+              <div class="demo-tabbar" aria-hidden="true">
+                <span class="active-tab">Tìm kiếm</span>
+                <span>Lịch sử</span>
+                <span>Tác giả &amp; Cập nhật</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="section" id="tinh-nang">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-eyebrow">Tính năng nổi bật</p>
+          <h2 class="section-title">Thiết kế gọn gàng cho mọi buổi hát Karaoke</h2>
+          <p class="section-sub">
+            Không còn cảnh lúng túng khi quên tên bài hát lúc cầm micro. Mọi thao tác trên vKara đều được tối giản để tìm nhanh, chuẩn xác và hát liền mạch.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+                <path d="M8 11h6" />
+              </svg>
+            </div>
+            <h3 class="feature-title">Tìm bài hát theo lời siêu nhạy</h3>
+            <p class="feature-desc">
+              Chỉ cần gõ 3–5 chữ bất kỳ trong điệp khúc, có dấu hay không dấu tiếng Việt, vKara lập tức trả về tên bài hát, ca sĩ và đoạn lời khớp chính xác.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a10 10 0 1 0 10 10" />
+                <path d="M12 6v6l4 2" />
+                <path d="M19 3v4h4" />
+              </svg>
+            </div>
+            <h3 class="feature-title">Vận hành mượt cả Online &amp; Offline</h3>
+            <p class="feature-desc">
+              Tự động kiểm tra kết nối mạng theo thời gian thực. Mở rộng tra cứu hàng triệu bài hát khi có Internet và vẫn tra cứu ổn định từ kho bài hát trong máy khi mất mạng.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="22" />
+              </svg>
+            </div>
+            <h3 class="feature-title">Mở beat Karaoke &amp; chọn tông nhanh</h3>
+            <p class="feature-desc">
+              Chạm vào kết quả để mở thẳng video Karaoke chất lượng cao, hỗ trợ tìm nhanh theo tông Nam, tông Nữ, bản Bolero hoặc Remix chỉ trong tích tắc.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M12 7v5l4 2" />
+              </svg>
+            </div>
+            <h3 class="feature-title">Ghi nhớ thói quen &amp; Tab Lịch sử</h3>
+            <p class="feature-desc">
+              Tự động lưu những bài bạn hay tìm và hay hát về kho offline của máy, kèm mục Lịch sử (Gần đây / Hay hát) giúp mở lại bài tủ cực kỳ nhanh chóng.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                <path d="M16 16h5v5" />
+              </svg>
+            </div>
+            <h3 class="feature-title">Cập nhật ứng dụng trực tiếp 1 chạm</h3>
+            <p class="feature-desc">
+              Tự động phát hiện phiên bản mới ngay khi mở ứng dụng, cho phép đồng bộ kho bài hát và tải cài đặt phiên bản mới trực tiếp ngay bên trong vKara.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                <path d="M8 10h8" />
+                <path d="M8 14h5" />
+              </svg>
+            </div>
+            <h3 class="feature-title">Giao diện hiện đại &amp; gửi góp ý nhanh</h3>
+            <p class="feature-desc">
+              Thiết kế tối giản chuẩn hiện đại, tự động thích ứng chế độ Sáng/Tối và tích hợp sẵn hộp thoại đánh giá, góp ý để vKara liên tục hoàn thiện theo nhu cầu người dùng.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download Section (3 Columns) -->
+    <section class="download-section" id="tai-xuong">
+      <div class="container">
+        <div class="section-head download-head">
+          <p class="section-eyebrow">Tải ứng dụng vKara</p>
+          <h2 class="section-title">Chọn nền tảng thiết bị của bạn</h2>
+          <p class="section-sub">
+            Hiện tại bạn có thể cài đặt và trải nghiệm đầy đủ toàn bộ tính năng của vKara trên điện thoại Android thông qua file cài đặt APK trực tiếp.
+          </p>
+        </div>
+
+        <div class="download-grid">
+          <!-- Column 1: CH Play -->
+          <article class="dl-card" id="download-chplay">
+            <div class="dl-card-header">
+              <div class="platform-icon-box" aria-hidden="true">
+                <!-- Google Play Icon -->
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                  <path d="M3.61 1.814L13.793 12 3.61 22.186a1.73 1.73 0 0 1-.61-1.32V3.134c0-.517.23-.983.61-1.32z" fill="#00D2FF" />
+                  <path d="M17.27 8.523L13.793 12l3.477 3.477 3.927-2.244c.79-.45.79-1.586 0-2.036l-3.927-2.674z" fill="#FFCE00" />
+                  <path d="M3.61 22.186L13.793 12l3.477 3.477-11.825 6.757c-.668.382-1.44.274-1.835-.048z" fill="#F14336" />
+                  <path d="M3.61 1.814c.395-.322 1.167-.43 1.835-.048l11.825 6.757L13.793 12 3.61 1.814z" fill="#00F076" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="platform-title">CH Play</h3>
+                <p class="platform-sub">Android • Google Play</p>
+              </div>
+            </div>
+
+            <p class="dl-desc">
+              Phiên bản phát hành chính thức cho hệ điều hành Android thông qua cửa hàng ứng dụng Google Play Store.
+            </p>
+
+            <div class="status-waiting" role="status">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              <span>Đang chờ cập nhật lên kho ứng dụng</span>
+            </div>
+          </article>
+
+          <!-- Column 2: iOS -->
+          <article class="dl-card" id="download-ios">
+            <div class="dl-card-header">
+              <div class="platform-icon-box" aria-hidden="true">
+                <!-- Apple iOS Icon -->
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="#0F172A">
+                  <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="platform-title">iOS</h3>
+                <p class="platform-sub">iPhone &amp; iPad • App Store</p>
+              </div>
+            </div>
+
+            <p class="dl-desc">
+              Phiên bản dành riêng cho các thiết bị iPhone và iPad, đang trong quá trình hoàn thiện và chuẩn bị phát hành lên App Store.
+            </p>
+
+            <div class="status-waiting" role="status">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              <span>Đang chờ cập nhật lên kho ứng dụng</span>
+            </div>
+          </article>
+
+          <!-- Column 3: Cài file APK -->
+          <article class="dl-card featured" id="download-apk">
+            <div class="dl-card-header">
+              <div class="platform-icon-box" aria-hidden="true">
+                <!-- Android APK Package Icon -->
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                  <path d="M6.5 10.5C6.5 7.46 8.96 5 12 5s5.5 2.46 5.5 5.5H6.5z" fill="#22C55E" />
+                  <path d="M8.7 5.7L7.3 3.6M15.3 5.7l1.4-2.1" stroke="#22C55E" stroke-width="1.6" stroke-linecap="round" />
+                  <circle cx="9.8" cy="8.2" r="0.85" fill="#FFFFFF" />
+                  <circle cx="14.2" cy="8.2" r="0.85" fill="#FFFFFF" />
+                  <rect x="6" y="11.5" width="12" height="8.5" rx="2.2" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5" />
+                  <path d="M12 13.4v4.2m0 0l-1.9-1.9m1.9 1.9l1.9-1.9" stroke="#0284C7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="platform-title">Cài file APK</h3>
+                <p class="platform-sub">Android • Tải trực tiếp</p>
+              </div>
+            </div>
+
+            <p class="dl-desc">
+              Tải ngay gói cài đặt mới nhất về máy Android. Hỗ trợ cài đặt nhanh và tự động cập nhật các phiên bản tiếp theo ngay bên trong ứng dụng.
+            </p>
+
+            <div class="dl-meta">
+              <span>Phiên bản: <strong id="apk-version-text">v1.1.7</strong></span>
+              <span id="apk-size-text">74.6 MB</span>
+            </div>
+
+            <button type="button" class="apk-download-btn" id="apk-download-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span id="apk-btn-label">Tải file APK về máy</span>
+            </button>
+
+            <div class="apk-toast" id="apk-toast" role="status" aria-live="polite">
+              Đang bắt đầu tải gói cài đặt <strong id="apk-toast-ver">vKara v1.1.7</strong> về máy của bạn...
+            </div>
+          </article>
+        </div>
+
+        <!-- Quick 3-Step APK Install Strip -->
+        <div class="install-guide" aria-label="Hướng dẫn cài đặt file APK">
+          <span class="install-guide-label">Cài đặt nhanh APK:</span>
+          <div class="install-step">
+            <span class="step-num">1</span>
+            <span>Bấm <strong>Tải file APK về máy</strong> để lưu bộ cài đặt vào điện thoại Android.</span>
+          </div>
+          <div class="install-step">
+            <span class="step-num">2</span>
+            <span>Mở tệp vừa tải xuống và chọn <strong>Cho phép cài đặt ứng dụng</strong> nếu máy hỏi.</span>
+          </div>
+          <div class="install-step">
+            <span class="step-num">3</span>
+            <span>Bấm <strong>Cài đặt</strong> và mở vKara để bắt đầu tìm kiếm bài hát Karaoke ngay.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer" id="ban-quyen">
+    <div class="container footer-inner">
+      <div class="author-credit">
+        <div class="author-avatar-ring">
+          <img src="./assets/author-avatar.png" alt="Avatar tác giả Huy Nguyễn" class="author-avatar" />
+        </div>
+        <div>
+          <p class="copyright-main">Bản quyền thuộc về Huy Nguyễn</p>
+          <p class="copyright-sub">© 2026 vKara • Phát triển và duy trì bởi Huy Nguyễn</p>
+        </div>
+      </div>
+
+      <div class="footer-brand-note">
+        <img src="./assets/vkara-icon.png" alt="vKara" />
+        <span>vKara Karaoke Finder</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const SAMPLE_SONGS = [
+        {
+          title: 'Cơn Mưa Ngang Qua',
+          artist: 'Sơn Tùng M-TP',
+          lyric: 'Cơn mưa ngang qua mang em đi xa...',
+          search: 'con mua ngang qua mang em di xa son tung mtp'
+        },
+        {
+          title: 'Vùng Lá Me Bay',
+          artist: 'Như Quỳnh',
+          lyric: 'Nhìn lá me bay nhớ kỷ niệm hai chúng mình...',
+          search: 'vung la me bay nhin la me bay nho ky niem hai chung minh nhu quynh bolero'
+        },
+        {
+          title: 'Ai Chung Tình Được Mãi',
+          artist: 'Đinh Tùng Huy',
+          lyric: 'Bình minh ơi dậy chưa, cà phê sáng với tôi được không...',
+          search: 'ai chung tinh duoc mai binh minh oi day chua ca phe sang voi toi duoc khong dinh tung huy'
+        },
+        {
+          title: 'Nơi Này Có Anh',
+          artist: 'Sơn Tùng M-TP',
+          lyric: 'Em là ai từ đâu bước đến nơi đây dịu dàng chân phương...',
+          search: 'noi nay co anh em la ai tu dau buoc den noi day diu dang chan phuong son tung'
+        },
+        {
+          title: 'Duyên Phận',
+          artist: 'Như Quỳnh',
+          lyric: 'Phận là con gái chưa một lần yêu ai...',
+          search: 'duyen phan phan la con gai chua mot lan yeu ai nhu quynh bolero'
+        },
+        {
+          title: 'Cắt Đôi Nỗi Sầu',
+          artist: 'Tăng Duy Tân',
+          lyric: 'Anh muốn cắt đôi nỗi sầu, anh muốn buông bỏ hết...',
+          search: 'cat doi noi sau anh muon cat doi noi sau tang duy tan'
+        }
+      ];
+
+      function normalizeVi(str) {
+        return (str || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/đ/g, 'd')
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      const inputEl = document.getElementById('demo-search-input');
+      const clearEl = document.getElementById('demo-clear-btn');
+      const resultsEl = document.getElementById('demo-results');
+      const chipsWrap = document.getElementById('demo-chips');
+
+      function renderDemo(query) {
+        const norm = normalizeVi(query);
+        clearEl.style.display = query ? 'flex' : 'none';
+
+        let list = SAMPLE_SONGS;
+        if (norm) {
+          const tokens = norm.split(' ').filter(Boolean);
+          list = SAMPLE_SONGS.filter(function (s) {
+            return tokens.every(function (t) {
+              return s.search.indexOf(t) !== -1;
+            });
+          });
+        }
+
+        const shown = list.slice(0, 3);
+        if (shown.length === 0) {
+          resultsEl.innerHTML =
+            '<div style="padding:28px 14px;text-align:center;color:#94A3B8;font-size:0.8rem;">' +
+            'Đang mở rộng tìm kiếm trực tuyến cho lời hát này trên ứng dụng vKara...</div>';
+          return;
+        }
+
+        resultsEl.innerHTML = shown
+          .map(function (song) {
+            return (
+              '<div class="demo-row">' +
+              '<div>' +
+              '<div class="demo-song-title">' + song.title + '</div>' +
+              '<div class="demo-song-artist">' + song.artist + '</div>' +
+              '<div class="demo-song-lyric">“' + song.lyric + '”</div>' +
+              '</div>' +
+              '<span class="demo-sing-tag">Karaoke</span>' +
+              '</div>'
+            );
+          })
+          .join('');
+      }
+
+      inputEl.value = 'cơn mưa ngang qua';
+      renderDemo(inputEl.value);
+
+      inputEl.addEventListener('input', function () {
+        const val = inputEl.value;
+        chipsWrap.querySelectorAll('.demo-chip').forEach(function (chip) {
+          chip.classList.toggle('active', chip.getAttribute('data-q') === val.trim());
+        });
+        renderDemo(val);
+      });
+
+      clearEl.addEventListener('click', function () {
+        inputEl.value = '';
+        chipsWrap.querySelectorAll('.demo-chip').forEach(function (chip) {
+          chip.classList.remove('active');
+        });
+        renderDemo('');
+        inputEl.focus();
+      });
+
+      chipsWrap.addEventListener('click', function (e) {
+        const btn = e.target.closest('.demo-chip');
+        if (!btn) return;
+        const q = btn.getAttribute('data-q') || '';
+        inputEl.value = q;
+        chipsWrap.querySelectorAll('.demo-chip').forEach(function (chip) {
+          chip.classList.toggle('active', chip === btn);
+        });
+        renderDemo(q);
+      });
+
+      const FALLBACK_VERSION = 'v1.1.7';
+      const FALLBACK_APK_URL =
+        'https://github.com/huynguyenscb/vkara/releases/download/v1.1.7/vKara-v1.1.7-android.apk';
+      const RELEASE_FEED_ENDPOINT =
+        'https://api.github.com/repos/huynguyenscb/vkara/releases/latest';
+
+      let resolvedApkUrl = FALLBACK_APK_URL;
+      let resolvedVersion = FALLBACK_VERSION;
+      let resolvedFileName = 'vKara-v1.1.7-android.apk';
+
+      const verEl = document.getElementById('apk-version-text');
+      const sizeEl = document.getElementById('apk-size-text');
+      const dlBtn = document.getElementById('apk-download-btn');
+      const toastEl = document.getElementById('apk-toast');
+      const toastVerEl = document.getElementById('apk-toast-ver');
+
+      function formatSizeMB(bytes) {
+        if (!bytes || !isFinite(bytes)) return '74.6 MB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      }
+
+      async function resolveLatestApkSilently() {
+        try {
+          const resp = await fetch(RELEASE_FEED_ENDPOINT, {
+            headers: { Accept: 'application/vnd.github+json' }
+          });
+          if (!resp.ok) return;
+          const data = await resp.json();
+          const assets = Array.isArray(data.assets) ? data.assets : [];
+          const apk = assets.find(function (a) {
+            return a && typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk');
+          });
+          if (apk && apk.browser_download_url) {
+            resolvedApkUrl = apk.browser_download_url;
+            resolvedFileName = apk.name;
+            if (typeof data.tag_name === 'string' && data.tag_name.trim()) {
+              resolvedVersion = data.tag_name.trim().startsWith('v')
+                ? data.tag_name.trim()
+                : 'v' + data.tag_name.trim();
+            }
+            verEl.textContent = resolvedVersion;
+            if (apk.size) {
+              sizeEl.textContent = formatSizeMB(apk.size);
+            }
+          }
+        } catch (err) {
+          // Silently retain verified fallback direct APK link
+        }
+      }
+
+      resolveLatestApkSilently();
+
+      dlBtn.addEventListener('click', function () {
+        toastVerEl.textContent = 'vKara ' + resolvedVersion;
+        toastEl.classList.add('visible');
+
+        const link = document.createElement('a');
+        link.href = resolvedApkUrl;
+        link.setAttribute('download', resolvedFileName);
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        setTimeout(function () {
+          document.body.removeChild(link);
+        }, 1200);
+      });
+    })();
+  </script>
+</body>
+</html>

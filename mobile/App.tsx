@@ -946,54 +946,6 @@ function KaraokeSearchScreen() {
                 </View>
               </View>
             )}
-
-            {/* User Feedback & Review Entry Box */}
-            <Pressable
-              onPress={() => setFeedbackModalOpen(true)}
-              style={({ pressed }) => [
-                styles.homeFeedbackCard,
-                {
-                  backgroundColor: theme.surface,
-                  opacity: pressed ? 0.78 : 1,
-                },
-              ]}
-            >
-              <View
-                style={[
-                  styles.homeFeedbackIcon,
-                  { backgroundColor: 'rgba(255, 184, 0, 0.14)' },
-                ]}
-              >
-                <Ionicons
-                  name="chatbubble-ellipses"
-                  size={19}
-                  color="#FFB800"
-                />
-              </View>
-              <View style={styles.homeFeedbackTextWrap}>
-                <Text
-                  style={[
-                    styles.homeFeedbackTitle,
-                    { color: theme.textPrimary },
-                  ]}
-                >
-                  Gửi đánh giá &amp; góp ý
-                </Text>
-                <Text
-                  style={[
-                    styles.homeFeedbackSub,
-                    { color: theme.textSecondary },
-                  ]}
-                >
-                  Chia sẻ cảm nhận hoặc góp ý để vKara tốt hơn
-                </Text>
-              </View>
-              <Ionicons
-                name="chevron-forward"
-                size={18}
-                color={theme.textTertiary}
-              />
-            </Pressable>
           </>
         )}
       </ScrollView>
@@ -1385,33 +1337,5 @@ const styles = StyleSheet.create({
   bottomTabLabel: {
     fontSize: 11.5,
     fontWeight: '600',
-  },
-  homeFeedbackCard: {
-    marginTop: 18,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  homeFeedbackIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  homeFeedbackTextWrap: {
-    flex: 1,
-  },
-  homeFeedbackTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-  },
-  homeFeedbackSub: {
-    fontSize: 12.5,
-    marginTop: 2,
   },
 });
