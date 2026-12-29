@@ -3,9 +3,10 @@ import {
   Animated,
   Easing,
   Image,
+  Modal,
+  Platform,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
 
@@ -13,8 +14,11 @@ const APP_ICON = require('../../assets/icon.png');
 
 const LOGO_SIZE = 112;
 const RING_SIZE = 122;
+const HALO_SIZE = 220;
 
 interface SplashIntroOverlayProps {
+  /** Controls visibility of the fullscreen intro modal */
+  visible: boolean;
   /** Called once the exit fade finishes so this overlay unmounts cleanly */
   onFinish: () => void;
   /** Hold time before exiting into the home screen (ms) */
@@ -22,16 +26,15 @@ interface SplashIntroOverlayProps {
 }
 
 /**
- * Lightweight, 60fps Midnight Rose intro overlay.
- * Kept intentionally minimal (single ripple ring, native-driver only, no looping dots
- * or heavy parent shadow re-rasterization) so iOS and Android transition without jank.
+ * Full-screen Midnight Rose intro overlay rendered inside a native fullscreen Modal
+ * so Yoga / SafeAreaView can never squeeze or push it underneath the Home screen.
+ * Uses only lightweight native-driver animations for silky 60fps transitions.
  */
 export function SplashIntroOverlay({
+  visible,
   onFinish,
   durationMs = 1350,
 }: SplashIntroOverlayProps) {
-  const { width, height } = useWindowDimensions();
-
   const overlayOpacity = useRef(new Animated.Value(1)).current;
   const logoScale = useRef(new Animated.Value(0.9)).current;
   const ringOpacity = useRef(new Animated.Value(0.55)).current;
@@ -43,11 +46,12 @@ export function SplashIntroOverlay({
   onFinishRef.current = onFinish;
 
   useEffect(() => {
+    if (!visible) return;
+
     let cancelled = false;
     let exitAnim: Animated.CompositeAnimation | null = null;
     let entranceAnim: Animated.CompositeAnimation | null = null;
 
-    // Wait 1 frame so native splash handoff & window dimensions settle cleanly
     const raf = requestAnimationFrame(() => {
       if (cancelled) return;
 
@@ -123,6 +127,7 @@ export function SplashIntroOverlay({
       exitAnim?.stop();
     };
   }, [
+    visible,
     durationMs,
     overlayOpacity,
     logoScale,
@@ -132,80 +137,82 @@ export function SplashIntroOverlay({
     textTranslateY,
   ]);
 
+  if (!visible) return null;
+
   return (
-    <Animated.View
-      pointerEvents="none"
-      collapsable={false}
-      style={[
-        styles.overlay,
-        {
-          width: width > 0 ? width : '100%',
-          height: height > 0 ? height : '100%',
-          opacity: overlayOpacity,
-        },
-      ]}
+    <Modal
+      visible={visible}
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      hardwareAccelerated
+      presentationStyle="overFullScreen"
+      onRequestClose={() => {}}
     >
-      <View style={styles.centerColumn}>
-        <View style={styles.logoStage}>
-          <View style={styles.haloStatic} />
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.overlay,
+          {
+            opacity: overlayOpacity,
+          },
+        ]}
+      >
+        <View style={styles.centerColumn}>
+          <View style={styles.logoStage}>
+            <View style={styles.haloStatic} />
+
+            <Animated.View
+              style={[
+                styles.ring,
+                {
+                  opacity: ringOpacity,
+                  transform: [{ scale: ringScale }],
+                },
+              ]}
+            />
+
+            <Animated.View
+              style={[
+                styles.logoClip,
+                {
+                  transform: [{ scale: logoScale }],
+                },
+              ]}
+            >
+              <Image
+                source={APP_ICON}
+                resizeMode="cover"
+                style={styles.logoImage}
+              />
+            </Animated.View>
+          </View>
 
           <Animated.View
             style={[
-              styles.ring,
+              styles.textBlock,
               {
-                opacity: ringOpacity,
-                transform: [{ scale: ringScale }],
-              },
-            ]}
-          />
-
-          <Animated.View
-            style={[
-              styles.logoClip,
-              {
-                transform: [{ scale: logoScale }],
+                opacity: textOpacity,
+                transform: [{ translateY: textTranslateY }],
               },
             ]}
           >
-            <Image
-              source={APP_ICON}
-              resizeMode="cover"
-              style={styles.logoImage}
-            />
+            <Text style={styles.title}>vKara</Text>
+            <Text style={styles.tagline}>
+              Tìm bài karaoke nhanh theo lời &amp; giọng nói
+            </Text>
           </Animated.View>
         </View>
 
-        <Animated.View
-          style={[
-            styles.textBlock,
-            {
-              opacity: textOpacity,
-              transform: [{ translateY: textTranslateY }],
-            },
-          ]}
-        >
-          <Text style={styles.title}>vKara</Text>
-          <Text style={styles.tagline}>
-            Tìm bài karaoke nhanh theo lời &amp; giọng nói
-          </Text>
-        </Animated.View>
-      </View>
-
-      <Text style={styles.author}>HUY NGUYỄN</Text>
-    </Animated.View>
+        <Text style={styles.author}>HUY NGUYỄN</Text>
+      </Animated.View>
+    </Modal>
   );
 }
 
-const HALO_SIZE = 220;
-
 const styles = StyleSheet.create({
   overlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: 999,
+    flex: 1,
     backgroundColor: '#0B0712',
     alignItems: 'center',
     justifyContent: 'center',
@@ -275,7 +282,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 48,
+    bottom: Platform.OS === 'android' ? 68 : 48,
     textAlign: 'center',
     fontSize: 11.5,
     fontWeight: '700',

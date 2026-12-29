@@ -1592,12 +1592,11 @@ function KaraokeSearchScreen() {
       />
     </SafeAreaView>
 
-      {showSplashIntro && (
-        <SplashIntroOverlay
-          durationMs={1350}
-          onFinish={handleSplashFinish}
-        />
-      )}
+      <SplashIntroOverlay
+        visible={showSplashIntro}
+        durationMs={1350}
+        onFinish={handleSplashFinish}
+      />
     </View>
   );
 }

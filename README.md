@@ -1,7 +1,7 @@
 # vKara — Ứng dụng tra cứu bài hát Karaoke theo lời & giọng nói
 
 > **Trang tải ứng dụng chính thức:** [https://vkara.pages.dev](https://vkara.pages.dev)  
-> **Phiên bản mới nhất:** `v1.1.19` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
+> **Phiên bản mới nhất:** `v1.1.20` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
 
 ---
 
@@ -9,6 +9,7 @@
 
 | Phiên bản | Ngày | Cập nhật nổi bật |
 | :--- | :--- | :--- |
+| **`v1.1.20`** | 29/12/2026 | Chuyển **màn hình giới thiệu (`SplashIntroOverlay`)** sang **`Modal` toàn màn hình native** (`statusBarTranslucent`, `overFullScreen`, `hardwareAccelerated`) — khắc phục triệt để lỗi bị đẩy xuống nửa dưới màn hình trên Android, tăng khoảng trống né thanh điều hướng 3 nút và giữ chuyển cảnh mượt 60fps. |
 | **`v1.1.19`** | 29/12/2026 | Tối ưu chuyển cảnh mở app **`SplashIntroOverlay` mượt 60fps** (bỏ phóng to toàn bộ danh sách Home gây khựng GPU, giảm lớp animation/bóng đổ nặng và dời nạp SQLite/mạng về sau `450–650ms` trong lúc màn giới thiệu đang hiện). |
 | **`v1.1.18`** | 29/12/2026 | Sửa lỗi bố cục & thời điểm chạy **màn hình giới thiệu chuyển cảnh (`SplashIntroOverlay`)** trên iOS & Android Fabric (cố định kích thước full-screen theo `useWindowDimensions()`, căn giữa tuyệt đối vòng sóng âm vào đúng tâm logo, tách lớp bóng & bo góc, khởi chạy sau `onLayout`). |
 | **`v1.1.17`** | 29/12/2026 | Ra mắt bộ **icon logo `VKARA` tối giản mới** tông **Midnight Rose** (`#0B0712` / `#EC4899 → #D946EF`) đồng bộ trên app iOS, Android, favicon, màn hình chờ và website **`vkara.pages.dev`**; thêm **màn hình giới thiệu chuyển cảnh mượt (`1.5s`)** khi mở app. |
