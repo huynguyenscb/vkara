@@ -61,6 +61,9 @@ jobs:
 
       - name: Generate native Android project (Expo Prebuild)
         working-directory: mobile
+        env:
+          EXPO_PUBLIC_DISTRIBUTION: apk
+          EXPO_PUBLIC_YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: npx expo prebuild --platform android --clean --no-install
 
       - name: Ensure release build is installable (debug-signed fallback)
@@ -75,6 +78,8 @@ jobs:
         working-directory: mobile/android
         env:
           CI: true
+          EXPO_PUBLIC_DISTRIBUTION: apk
+          EXPO_PUBLIC_YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: ./gradlew assembleRelease --no-daemon
 
       - name: Package APK
@@ -106,9 +111,9 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Gọn hóa thông báo cập nhật ngay trong ứng dụng.
+            - Gộp nút cập nhật ứng dụng & kho bài hát mới, giao diện gọn gàng hơn.
+            - Tự động hiển thị trạng thái Online (chấm xanh) / Offline (chấm đỏ) và tìm kiếm mở rộng mượt mà.
             - Hỗ trợ tải và cài đặt bản cập nhật Android trực tiếp trên ứng dụng.
-            - Đồng bộ kho bài hát offline Nhạc Việt & Nhạc ngoại lời Việt.
           files: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk
           draft: false
           prerelease: false

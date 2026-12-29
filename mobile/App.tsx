@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Keyboard,
   Platform,
   Pressable,
@@ -19,11 +20,13 @@ import { KaraokeDetailSheet } from './src/components/KaraokeDetailSheet';
 import { SavedSongsModal } from './src/components/SavedSongsModal';
 import { SongResultRow } from './src/components/SongResultRow';
 import { SyncSheetModal } from './src/components/SyncSheetModal';
-import { searchOnlineSongs, syncSongsFromBackend } from './src/services/apiClient';
+import { searchOnlineSongs } from './src/services/apiClient';
 import {
   type GitHubUpdateResult,
+  syncSongCatalog,
   updateAppAndCatalogFromGitHub,
 } from './src/services/githubUpdater';
+import { checkInternetConnectivity } from './src/services/networkStatus';
 import { offlineDb } from './src/services/offlineDb';
 import {
   loadApiBaseUrl,
@@ -32,17 +35,18 @@ import {
   loadRecentSearches,
   loadSavedSongs,
   persistSavedSongs,
-  saveApiBaseUrl,
   saveLastGithubCatalogVersion,
   saveLastSyncedAt,
   saveRecentSearches,
 } from './src/services/preferences';
+import { searchSongsSilentlyOnline } from './src/services/silentOnlineSearch';
 import { DARK_THEME, LIGHT_THEME } from './src/theme/colors';
 import type {
   FilterCategory,
   OfflineCatalogStats,
   SongSearchResult,
 } from './src/types/song';
+import { normalizeVietnamese } from './src/utils/vietnameseSearch';
 
 const FILTER_OPTIONS: { key: FilterCategory; label: string }[] = [
   { key: 'all', label: 'Tất cả' },
@@ -67,15 +71,16 @@ function KaraokeSearchScreen() {
     latestUpdatedAt: null,
   });
 
-  const [searchingOnline, setSearchingOnline] = useState(false);
-  const [onlineFallbackNote, setOnlineFallbackNote] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState(false);
+  const [searchingMore, setSearchingMore] = useState(false);
   const [selectedSong, setSelectedSong] = useState<SongSearchResult | null>(null);
   const [savedModalOpen, setSavedModalOpen] = useState(false);
   const [syncModalOpen, setSyncModalOpen] = useState(false);
 
-  const [apiBaseUrl, setApiBaseUrl] = useState('http://localhost:8787');
+  const [apiBaseUrl, setApiBaseUrl] = useState('');
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
-  const [syncing, setSyncing] = useState(false);
+  const [syncingCatalog, setSyncingCatalog] = useState(false);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<'search' | 'about'>('search');
@@ -97,6 +102,12 @@ function KaraokeSearchScreen() {
     [savedSongs]
   );
 
+  const refreshNetworkStatus = useCallback(async () => {
+    const connected = await checkInternetConnectivity();
+    setIsOnline(connected);
+    return connected;
+  }, []);
+
   const refreshStatsAndSuggestions = useCallback(
     async (cat: FilterCategory) => {
       const [nextStats, popular] = await Promise.all([
@@ -113,19 +124,22 @@ function KaraokeSearchScreen() {
     let mounted = true;
     (async () => {
       await offlineDb.init();
-      const [recent, saved, url, syncedAt, ghCatVer] = await Promise.all([
-        loadRecentSearches(),
-        loadSavedSongs(),
-        loadApiBaseUrl(),
-        loadLastSyncedAt(),
-        loadLastGithubCatalogVersion(),
-      ]);
+      const [recent, saved, url, syncedAt, ghCatVer, connected] =
+        await Promise.all([
+          loadRecentSearches(),
+          loadSavedSongs(),
+          loadApiBaseUrl(),
+          loadLastSyncedAt(),
+          loadLastGithubCatalogVersion(),
+          checkInternetConnectivity(),
+        ]);
       if (!mounted) return;
       setRecentSearches(recent);
       setSavedSongs(saved);
       setApiBaseUrl(url);
       setLastSyncedAt(syncedAt);
       setLastCatalogVersion(ghCatVer);
+      setIsOnline(connected);
       await refreshStatsAndSuggestions('all');
     })();
     return () => {
@@ -133,62 +147,111 @@ function KaraokeSearchScreen() {
     };
   }, [refreshStatsAndSuggestions]);
 
+  // Re-check Internet connectivity whenever returning to the app or periodically in foreground
+  useEffect(() => {
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void refreshNetworkStatus();
+      }
+    });
+
+    const interval = setInterval(() => {
+      if (AppState.currentState === 'active') {
+        void refreshNetworkStatus();
+      }
+    }, 25000);
+
+    return () => {
+      appStateSub.remove();
+      clearInterval(interval);
+    };
+  }, [refreshNetworkStatus]);
+
   useEffect(() => {
     void offlineDb
       .getPopularSuggestions(category, 6)
       .then((popular) => setSuggestions(popular));
   }, [category]);
 
-  // Offline-first instant search + automatic Online fallback when few offline hits
+  // Offline-first instant search + silent background online enrichment when connected
   useEffect(() => {
     const trimmed = query.trim();
     const currentId = ++searchRequestId.current;
 
     if (!trimmed) {
       setResults([]);
-      setSearchingOnline(false);
-      setOnlineFallbackNote(null);
+      setSearchingMore(false);
       return;
     }
 
     let cancelled = false;
-    setOnlineFallbackNote(null);
+    let silentTimer: ReturnType<typeof setTimeout> | null = null;
+    const abortController = new AbortController();
 
     const runSearch = async () => {
       const offlineHits = await offlineDb.searchOffline(trimmed, category, 20);
       if (cancelled || currentId !== searchRequestId.current) return;
       setResults(offlineHits);
 
-      // Automatically query online catalog if offline hits are sparse
-      if (offlineHits.length < 3 && trimmed.length >= 3 && apiBaseUrl.trim()) {
-        setSearchingOnline(true);
-        try {
-          const onlineHits = await searchOnlineSongs(
-            apiBaseUrl,
-            trimmed,
-            category,
-            15
-          );
-          if (cancelled || currentId !== searchRequestId.current) return;
-
-          const offlineIdSet = new Set(offlineHits.map((s) => s.id));
-          const extraOnline = onlineHits.filter((s) => !offlineIdSet.has(s.id));
-
-          if (extraOnline.length > 0) {
-            setResults([...offlineHits, ...extraOnline]);
-            setOnlineFallbackNote(
-              `Tìm thêm ${extraOnline.length} bài từ kho Online`
-            );
-          }
-        } catch {
-          // Offline mode gracefully ignores network unavailability
-        } finally {
-          if (!cancelled && currentId === searchRequestId.current) {
-            setSearchingOnline(false);
-          }
+      // Silently query online sources in the background when offline matches are sparse
+      if (offlineHits.length < 5 && trimmed.length >= 4) {
+        if (offlineHits.length === 0) {
+          setSearchingMore(true);
         }
+
+        silentTimer = setTimeout(() => {
+          void (async () => {
+            try {
+              const [silentHits, backendHits] = await Promise.all([
+                searchSongsSilentlyOnline(
+                  trimmed,
+                  category,
+                  12,
+                  abortController.signal
+                ),
+                apiBaseUrl.trim()
+                  ? searchOnlineSongs(apiBaseUrl, trimmed, category, 10).catch(
+                      () => [] as SongSearchResult[]
+                    )
+                  : Promise.resolve([] as SongSearchResult[]),
+              ]);
+              if (cancelled || currentId !== searchRequestId.current) return;
+
+              const seenIds = new Set(offlineHits.map((s) => s.id));
+              const seenTitles = new Set(
+                offlineHits.map((s) => normalizeVietnamese(s.title))
+              );
+              const extraMatches: SongSearchResult[] = [];
+
+              for (const candidate of [...silentHits, ...backendHits]) {
+                const titleKey = normalizeVietnamese(candidate.title);
+                if (
+                  !titleKey ||
+                  seenIds.has(candidate.id) ||
+                  seenTitles.has(titleKey)
+                ) {
+                  continue;
+                }
+                seenIds.add(candidate.id);
+                seenTitles.add(titleKey);
+                extraMatches.push(candidate);
+                if (offlineHits.length + extraMatches.length >= 16) break;
+              }
+
+              if (extraMatches.length > 0) {
+                setResults([...offlineHits, ...extraMatches]);
+              }
+            } catch {
+              // Offline mode gracefully ignores network unavailability
+            } finally {
+              if (!cancelled && currentId === searchRequestId.current) {
+                setSearchingMore(false);
+              }
+            }
+          })();
+        }, 340);
       } else {
-        setSearchingOnline(false);
+        setSearchingMore(false);
       }
     };
 
@@ -199,7 +262,9 @@ function KaraokeSearchScreen() {
 
     return () => {
       cancelled = true;
+      abortController.abort();
       clearTimeout(timer);
+      if (silentTimer) clearTimeout(silentTimer);
     };
   }, [query, category, apiBaseUrl]);
 
@@ -246,45 +311,43 @@ function KaraokeSearchScreen() {
     });
   };
 
-  const handleSaveApiUrl = (nextUrl: string) => {
-    setApiBaseUrl(nextUrl);
-    void saveApiBaseUrl(nextUrl);
-    setSyncMessage('Đã lưu địa chỉ máy chủ.');
-  };
-
-  const handleTriggerSync = async () => {
-    setSyncing(true);
+  const handleSyncCatalog = async () => {
+    setSyncingCatalog(true);
+    setCatalogError(null);
     setSyncMessage(null);
     try {
-      const payload = await syncSongsFromBackend(
-        apiBaseUrl,
-        stats.latestUpdatedAt
-      );
-      if (payload.songs.length > 0) {
-        await offlineDb.upsertSongs(payload.songs);
+      const result = await syncSongCatalog();
+      setIsOnline(true);
+      setLastSyncedAt(result.syncedAt);
+      await saveLastSyncedAt(result.syncedAt);
+      if (result.catalogVersion) {
+        setLastCatalogVersion(result.catalogVersion);
+        await saveLastGithubCatalogVersion(result.catalogVersion);
       }
-      await saveLastSyncedAt(payload.serverTime);
-      setLastSyncedAt(payload.serverTime);
       await refreshStatsAndSuggestions(category);
       setSyncMessage(
-        payload.songs.length > 0
-          ? `Đã đồng bộ thêm ${payload.songs.length} bài hát mới về máy!`
-          : `Kho offline đã mới nhất (${payload.totalOnlineSongs} bài).`
+        result.addedCount > 0
+          ? `Cập nhật thành công! Đã thêm ${result.addedCount} bài hát mới (tổng ${result.syncedCount} bài).`
+          : `Kho bài hát là mới nhất (${result.syncedCount} bài).`
       );
     } catch (err) {
+      void refreshNetworkStatus();
       const msg =
-        err instanceof Error ? err.message : 'Không thể kết nối máy chủ';
-      setSyncMessage(`Chưa đồng bộ được: ${msg}`);
+        err instanceof Error
+          ? err.message
+          : 'Không thể cập nhật kho bài hát. Vui lòng kiểm tra Internet.';
+      setCatalogError(msg);
     } finally {
-      setSyncing(false);
+      setSyncingCatalog(false);
     }
   };
 
-  const handleGitHubUpdate = async () => {
+  const handleUnifiedUpdate = async () => {
     setGithubUpdating(true);
     setGithubUpdateError(null);
     try {
       const result = await updateAppAndCatalogFromGitHub();
+      setIsOnline(true);
       setGithubUpdateResult(result);
       setLastSyncedAt(result.checkedAt);
       await saveLastSyncedAt(result.checkedAt);
@@ -294,6 +357,7 @@ function KaraokeSearchScreen() {
       }
       await refreshStatsAndSuggestions(category);
     } catch (err) {
+      void refreshNetworkStatus();
       const msg =
         err instanceof Error
           ? err.message
@@ -323,6 +387,8 @@ function KaraokeSearchScreen() {
           <Pressable
             onPress={() => {
               setSyncMessage(null);
+              setCatalogError(null);
+              void refreshNetworkStatus();
               setSyncModalOpen(true);
             }}
             style={({ pressed }) => [
@@ -334,10 +400,15 @@ function KaraokeSearchScreen() {
             ]}
           >
             <View
-              style={[styles.statusDot, { backgroundColor: theme.success }]}
+              style={[
+                styles.statusDot,
+                {
+                  backgroundColor: isOnline ? theme.success : theme.youtubeRed,
+                },
+              ]}
             />
             <Text style={[styles.offlineText, { color: theme.textPrimary }]}>
-              Offline • {stats.total}
+              {isOnline ? 'Online' : 'Offline'} • {stats.total}
             </Text>
           </Pressable>
 
@@ -371,7 +442,7 @@ function KaraokeSearchScreen() {
           lastSyncedAt={lastSyncedAt}
           lastCatalogVersion={lastCatalogVersion}
           errorMessage={githubUpdateError}
-          onPressUpdate={() => void handleGitHubUpdate()}
+          onPressUpdate={() => void handleUnifiedUpdate()}
         />
       ) : (
         <>
@@ -484,7 +555,7 @@ function KaraokeSearchScreen() {
                   />
                 ))}
               </View>
-            ) : !searchingOnline ? (
+            ) : !searchingMore ? (
               <View
                 style={[
                   styles.emptyStateCard,
@@ -503,13 +574,10 @@ function KaraokeSearchScreen() {
                   style={[styles.emptyHint, { color: theme.textSecondary }]}
                 >
                   Thử nhập ngắn hơn 3–5 chữ rõ nhất trong điệp khúc, hoặc bấm
-                  mục Offline phía trên để đồng bộ thêm bài mới.
+                  mục Offline phía trên để cập nhật thêm bài mới.
                 </Text>
               </View>
-            ) : null}
-
-            {/* Online Fallback Indicator */}
-            {searchingOnline && (
+            ) : (
               <View style={styles.onlineStatusRow}>
                 <ActivityIndicator size="small" color={theme.accent} />
                 <Text
@@ -518,20 +586,9 @@ function KaraokeSearchScreen() {
                     { color: theme.textSecondary },
                   ]}
                 >
-                  Đang tìm thêm trên kho Online...
+                  Đang tìm bài hát phù hợp...
                 </Text>
               </View>
-            )}
-
-            {!!onlineFallbackNote && !searchingOnline && (
-              <Text
-                style={[
-                  styles.onlineNoteText,
-                  { color: theme.textSecondary },
-                ]}
-              >
-                {onlineFallbackNote}
-              </Text>
             )}
           </>
         ) : (
@@ -702,13 +759,13 @@ function KaraokeSearchScreen() {
         visible={syncModalOpen}
         theme={theme}
         stats={stats}
-        apiBaseUrl={apiBaseUrl}
+        isOnline={isOnline}
         lastSyncedAt={lastSyncedAt}
-        syncing={syncing}
+        syncing={syncingCatalog}
         syncMessage={syncMessage}
+        syncError={catalogError}
         onClose={() => setSyncModalOpen(false)}
-        onSaveApiUrl={handleSaveApiUrl}
-        onTriggerSync={() => void handleTriggerSync()}
+        onTriggerSync={() => void handleSyncCatalog()}
       />
     </SafeAreaView>
   );

@@ -26,6 +26,9 @@ import type { AppTheme } from '../theme/colors';
 import type { OfflineCatalogStats } from '../types/song';
 
 const APP_ICON = require('../../assets/icon.png');
+const IS_PLAY_STORE_BUILD = process.env.EXPO_PUBLIC_DISTRIBUTION === 'play';
+const PLAY_STORE_URL =
+  'https://play.google.com/store/apps/details?id=com.vkara.app';
 
 interface AboutUpdateTabProps {
   theme: AppTheme;
@@ -103,7 +106,9 @@ export function AboutUpdateTab({
   };
 
   const canDirectInstallAndroid =
-    Platform.OS === 'android' && Boolean(lastResult?.apkDownloadUrl);
+    Platform.OS === 'android' &&
+    !IS_PLAY_STORE_BUILD &&
+    Boolean(lastResult?.apkDownloadUrl);
 
   const handleCancelApkDownload = () => {
     abortControllerRef.current?.abort();
@@ -247,12 +252,12 @@ export function AboutUpdateTab({
             color={theme.accent}
           />
           <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-            Cập nhật ứng dụng
+            Cập nhật
           </Text>
         </View>
 
         <Text style={[styles.descText, { color: theme.textSecondary }]}>
-          Kiểm tra phiên bản mới và đồng bộ trực tiếp trên ứng dụng.{' '}
+          Kiểm tra phiên bản ứng dụng mới và đồng bộ kho bài hát trực tiếp.{' '}
           <Text style={{ fontWeight: '600', color: theme.textPrimary }}>
             Yêu cầu thiết bị có kết nối Internet.
           </Text>
@@ -307,7 +312,9 @@ export function AboutUpdateTab({
             <Ionicons name="refresh" size={19} color="#FFFFFF" />
           )}
           <Text style={styles.updateBtnText}>
-            {updating ? 'Đang kiểm tra & đồng bộ...' : 'Cập nhật ứng dụng'}
+            {updating
+              ? 'Đang kiểm tra & cập nhật...'
+              : 'Cập nhật ứng dụng và kho bài hát mới'}
           </Text>
         </Pressable>
 
@@ -364,11 +371,11 @@ export function AboutUpdateTab({
               >
                 {lastResult.hasNewAppRelease
                   ? lastResult.addedCount > 0
-                    ? `Có phiên bản mới v${lastResult.latestAppVersion}! Đã thêm ${lastResult.addedCount} bài hát mới.`
+                    ? `Có phiên bản mới v${lastResult.latestAppVersion}!\nĐã thêm ${lastResult.addedCount} bài hát mới.`
                     : `Có phiên bản mới v${lastResult.latestAppVersion}!`
                   : lastResult.addedCount > 0
-                  ? `Cập nhật thành công! Đã thêm ${lastResult.addedCount} bài hát mới (tổng ${lastResult.syncedCount} bài). Phiên bản hiện tại v${CURRENT_APP_VERSION} là mới nhất.`
-                  : `Phiên bản hiện tại v${CURRENT_APP_VERSION} là mới nhất.`}
+                  ? `Phiên bản hiện tại v${CURRENT_APP_VERSION} là mới nhất.\nCập nhật thành công! Đã thêm ${lastResult.addedCount} bài hát mới (tổng ${lastResult.syncedCount} bài).`
+                  : `Phiên bản hiện tại v${CURRENT_APP_VERSION} là mới nhất.\nKho bài hát là mới nhất (${lastResult.syncedCount} bài).`}
               </Text>
               {lastResult.hasNewAppRelease && !!lastResult.releaseNotes && (
                 <Text
@@ -571,7 +578,11 @@ export function AboutUpdateTab({
               </>
             ) : (
               <Pressable
-                onPress={() => openUrl(lastResult.releaseUrl)}
+                onPress={() =>
+                  openUrl(
+                    IS_PLAY_STORE_BUILD ? PLAY_STORE_URL : lastResult.releaseUrl
+                  )
+                }
                 style={({ pressed }) => [
                   styles.downloadBtn,
                   {
@@ -586,7 +597,9 @@ export function AboutUpdateTab({
                   color={theme.accent}
                 />
                 <Text style={[styles.downloadBtnText, { color: theme.accent }]}>
-                  Tải phiên bản mới v{lastResult.latestAppVersion}
+                  {IS_PLAY_STORE_BUILD
+                    ? `Cập nhật v${lastResult.latestAppVersion} trên Google Play`
+                    : `Tải phiên bản mới v${lastResult.latestAppVersion}`}
                 </Text>
               </Pressable>
             )}
@@ -702,7 +715,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   updateBtn: {
-    height: 50,
+    minHeight: 50,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -711,8 +726,10 @@ const styles = StyleSheet.create({
   },
   updateBtnText: {
     color: '#FFFFFF',
-    fontSize: 15.5,
+    fontSize: 14.5,
     fontWeight: '600',
+    textAlign: 'center',
+    flexShrink: 1,
   },
   statusBanner: {
     marginTop: 12,

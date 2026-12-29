@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -7,7 +7,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import type { AppTheme } from '../theme/colors';
@@ -17,12 +16,12 @@ interface SyncSheetModalProps {
   visible: boolean;
   theme: AppTheme;
   stats: OfflineCatalogStats;
-  apiBaseUrl: string;
+  isOnline: boolean;
   lastSyncedAt: string | null;
   syncing: boolean;
   syncMessage: string | null;
+  syncError: string | null;
   onClose: () => void;
-  onSaveApiUrl: (url: string) => void;
   onTriggerSync: () => void;
 }
 
@@ -30,22 +29,16 @@ export function SyncSheetModal({
   visible,
   theme,
   stats,
-  apiBaseUrl,
+  isOnline,
   lastSyncedAt,
   syncing,
   syncMessage,
+  syncError,
   onClose,
-  onSaveApiUrl,
   onTriggerSync,
 }: SyncSheetModalProps) {
-  const [urlDraft, setUrlDraft] = useState(apiBaseUrl);
-
-  useEffect(() => {
-    setUrlDraft(apiBaseUrl);
-  }, [apiBaseUrl, visible]);
-
   const formatTime = (iso: string | null) => {
-    if (!iso) return 'Chưa đồng bộ online';
+    if (!iso) return 'Chưa cập nhật';
     try {
       const date = new Date(iso);
       return date.toLocaleString('vi-VN', {
@@ -79,9 +72,40 @@ export function SyncSheetModal({
           </View>
 
           <View style={styles.headerRow}>
-            <Text style={[styles.title, { color: theme.textPrimary }]}>
-              Kho Offline & Đồng bộ
-            </Text>
+            <View style={styles.titleWrap}>
+              <Text style={[styles.title, { color: theme.textPrimary }]}>
+                Kho bài hát
+              </Text>
+              <View
+                style={[
+                  styles.statusBadge,
+                  {
+                    backgroundColor: isOnline
+                      ? 'rgba(52, 199, 89, 0.16)'
+                      : 'rgba(255, 59, 48, 0.16)',
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.statusDot,
+                    {
+                      backgroundColor: isOnline
+                        ? theme.success
+                        : theme.youtubeRed,
+                    },
+                  ]}
+                />
+                <Text
+                  style={[
+                    styles.statusBadgeText,
+                    { color: isOnline ? theme.success : theme.youtubeRed },
+                  ]}
+                >
+                  {isOnline ? 'Online' : 'Offline'}
+                </Text>
+              </View>
+            </View>
             <Pressable
               onPress={onClose}
               style={[
@@ -135,50 +159,44 @@ export function SyncSheetModal({
             Cập nhật lần cuối: {formatTime(lastSyncedAt)}
           </Text>
 
-          <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>
-            Địa chỉ Backend API (tìm mở rộng & đồng bộ)
-          </Text>
-          <View style={styles.urlRow}>
-            <TextInput
-              value={urlDraft}
-              onChangeText={setUrlDraft}
-              placeholder="http://192.168.1.x:8787"
-              placeholderTextColor={theme.textTertiary}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
+          {!!syncError && (
+            <View
               style={[
-                styles.urlInput,
-                {
-                  backgroundColor: theme.isDark ? '#2C2C2E' : '#F2F2F7',
-                  color: theme.textPrimary,
-                },
-              ]}
-            />
-            <Pressable
-              onPress={() => onSaveApiUrl(urlDraft.trim())}
-              style={[
-                styles.saveUrlBtn,
-                { backgroundColor: theme.surfaceSecondary },
+                styles.statusBanner,
+                { backgroundColor: 'rgba(255, 59, 48, 0.14)' },
               ]}
             >
-              <Text style={[styles.saveUrlText, { color: theme.accent }]}>
-                Lưu
+              <Ionicons
+                name="alert-circle-outline"
+                size={18}
+                color={theme.youtubeRed}
+              />
+              <Text style={[styles.statusText, { color: theme.youtubeRed }]}>
+                {syncError}
               </Text>
-            </Pressable>
-          </View>
+            </View>
+          )}
 
-          {!!syncMessage && (
-            <Text style={[styles.syncMessage, { color: theme.textSecondary }]}>
-              {syncMessage}
-            </Text>
+          {!!syncMessage && !syncError && (
+            <View
+              style={[
+                styles.statusBanner,
+                { backgroundColor: 'rgba(52, 199, 89, 0.14)' },
+              ]}
+            >
+              <Ionicons
+                name="checkmark-circle-outline"
+                size={18}
+                color={theme.success}
+              />
+              <Text style={[styles.statusText, { color: theme.success }]}>
+                {syncMessage}
+              </Text>
+            </View>
           )}
 
           <Pressable
-            onPress={() => {
-              onSaveApiUrl(urlDraft.trim());
-              onTriggerSync();
-            }}
+            onPress={onTriggerSync}
             disabled={syncing}
             style={({ pressed }) => [
               styles.syncButton,
@@ -191,10 +209,10 @@ export function SyncSheetModal({
             {syncing ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <Ionicons name="sync-outline" size={19} color="#FFFFFF" />
+              <Ionicons name="musical-notes-outline" size={19} color="#FFFFFF" />
             )}
             <Text style={styles.syncButtonText}>
-              {syncing ? 'Đang đồng bộ...' : 'Đồng bộ bài hát mới ngay'}
+              {syncing ? 'Đang cập nhật bài hát...' : 'Cập nhật bài hát mới'}
             </Text>
           </Pressable>
         </View>
@@ -234,10 +252,32 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 16,
   },
+  titleWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   title: {
     fontSize: 20,
     fontWeight: '700',
     letterSpacing: -0.3,
+  },
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
+  statusBadgeText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   closeBtn: {
     width: 30,
@@ -273,38 +313,19 @@ const styles = StyleSheet.create({
     marginTop: 12,
     textAlign: 'center',
   },
-  inputLabel: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    marginTop: 18,
-    marginBottom: 6,
-  },
-  urlRow: {
+  statusBanner: {
+    marginTop: 12,
+    borderRadius: 12,
+    padding: 12,
     flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: 8,
   },
-  urlInput: {
+  statusText: {
     flex: 1,
-    height: 44,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    fontSize: 14,
-  },
-  saveUrlBtn: {
-    height: 44,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  saveUrlText: {
-    fontSize: 14.5,
-    fontWeight: '600',
-  },
-  syncMessage: {
-    fontSize: 13,
-    marginTop: 10,
-    textAlign: 'center',
+    fontSize: 13.5,
+    lineHeight: 19,
+    fontWeight: '500',
   },
   syncButton: {
     marginTop: 16,

@@ -50,16 +50,6 @@ export function SongResultRow({
               </Text>
             </View>
           )}
-
-          {song.source === 'online' && (
-            <View
-              style={[styles.onlineTag, { backgroundColor: theme.pillBackground }]}
-            >
-              <Text style={[styles.onlineTagText, { color: theme.textSecondary }]}>
-                Online
-              </Text>
-            </View>
-          )}
         </View>
 
         <Text

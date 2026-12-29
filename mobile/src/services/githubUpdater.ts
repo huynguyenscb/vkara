@@ -63,21 +63,29 @@ interface GitHubReleaseResponse {
   assets?: GitHubReleaseAsset[];
 }
 
-export interface GitHubUpdateResult {
+export interface CatalogSyncResult {
+  syncedAt: string;
+  catalogVersion: string | null;
+  syncedCount: number;
+  addedCount: number;
+  preservedCuesCount: number;
+}
+
+export interface AppReleaseCheckResult {
   checkedAt: string;
   latestAppVersion: string | null;
   hasNewAppRelease: boolean;
   releaseUrl: string;
   releaseName: string | null;
+  releaseNotes: string | null;
   apkDownloadUrl: string | null;
   apkAssetName: string | null;
   apkAssetSize: number | null;
-  catalogVersion: string | null;
-  releaseNotes: string | null;
-  syncedCount: number;
-  addedCount: number;
-  preservedCuesCount: number;
 }
+
+export interface GitHubUpdateResult
+  extends AppReleaseCheckResult,
+    Omit<CatalogSyncResult, 'syncedAt'> {}
 
 function compareVersions(a: string, b: string): number {
   const pa = a
@@ -231,46 +239,50 @@ function sanitizeUpdateSummary(raw?: string | null): string | null {
   return summary.length > 150 ? `${summary.slice(0, 147).trimEnd()}...` : summary;
 }
 
-export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResult> {
+export async function checkAppReleaseUpdate(): Promise<AppReleaseCheckResult> {
   const checkedAt = new Date().toISOString();
-
-  // 1. Check latest vKara release (non-fatal if unavailable/rate-limited)
-  let latestAppVersion: string | null = null;
-  let hasNewAppRelease = false;
-  let releaseUrl = VKARA_RELEASES_URL;
-  let releaseName: string | null = null;
-  let appReleaseNotes: string | null = null;
-  let apkDownloadUrl: string | null = null;
-  let apkAssetName: string | null = null;
-  let apkAssetSize: number | null = null;
-
+  let release: GitHubReleaseResponse;
   try {
-    const release = await fetchJsonWithTimeout<GitHubReleaseResponse>(
+    release = await fetchJsonWithTimeout<GitHubReleaseResponse>(
       VKARA_LATEST_RELEASE_API,
       9000
     );
-    if (release.tag_name) {
-      latestAppVersion = release.tag_name.replace(/^v/i, '');
-      hasNewAppRelease =
-        compareVersions(latestAppVersion, CURRENT_APP_VERSION) > 0;
-    }
-    if (release.html_url) releaseUrl = release.html_url;
-    if (release.name) releaseName = release.name;
-    appReleaseNotes = sanitizeUpdateSummary(release.body);
-    const apkAsset = pickAndroidApkAsset(release.assets);
-    if (apkAsset?.browser_download_url) {
-      apkDownloadUrl = apkAsset.browser_download_url;
-      apkAssetName = apkAsset.name ?? null;
-      apkAssetSize =
-        typeof apkAsset.size === 'number' && apkAsset.size > 0
-          ? apkAsset.size
-          : null;
-    }
   } catch {
-    // Keep going to check catalog manifest; if offline, manifest fetch below will throw clearly.
+    throw new Error(
+      'Không thể kiểm tra phiên bản mới. Vui lòng kiểm tra kết nối Internet và thử lại.'
+    );
   }
 
-  // 2. Fetch catalog manifest from GitHub
+  let latestAppVersion: string | null = null;
+  let hasNewAppRelease = false;
+  if (release.tag_name) {
+    latestAppVersion = release.tag_name.replace(/^v/i, '');
+    hasNewAppRelease =
+      compareVersions(latestAppVersion, CURRENT_APP_VERSION) > 0;
+  }
+
+  const apkAsset = pickAndroidApkAsset(release.assets);
+
+  return {
+    checkedAt,
+    latestAppVersion,
+    hasNewAppRelease,
+    releaseUrl: release.html_url || VKARA_RELEASES_URL,
+    releaseName: release.name ?? null,
+    releaseNotes: sanitizeUpdateSummary(release.body),
+    apkDownloadUrl: apkAsset?.browser_download_url ?? null,
+    apkAssetName: apkAsset?.name ?? null,
+    apkAssetSize:
+      typeof apkAsset?.size === 'number' && apkAsset.size > 0
+        ? apkAsset.size
+        : null,
+  };
+}
+
+export async function syncSongCatalog(): Promise<CatalogSyncResult> {
+  const syncedAt = new Date().toISOString();
+
+  // Fetch catalog manifest
   let manifest: RemoteCatalogManifest;
   try {
     manifest = await fetchJsonWithTimeout<RemoteCatalogManifest>(
@@ -279,7 +291,7 @@ export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResul
     );
   } catch {
     throw new Error(
-      'Không thể kết nối máy chủ cập nhật. Vui lòng kiểm tra kết nối Internet và thử lại.'
+      'Không thể kết nối máy chủ cập nhật bài hát. Vui lòng kiểm tra kết nối Internet và thử lại.'
     );
   }
 
@@ -292,10 +304,10 @@ export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResul
   ]);
 
   if (!Array.isArray(vnRows) || !Array.isArray(fnRows)) {
-    throw new Error('Dữ liệu danh mục từ máy chủ không hợp lệ.');
+    throw new Error('Dữ liệu danh mục bài hát từ máy chủ không hợp lệ.');
   }
 
-  // 3. Merge into offline DB while keeping existing IDs & lyricCues for matching titles
+  // Merge into offline DB while keeping existing IDs & lyricCues for matching titles
   const existingRecords = await offlineDb.getAllRecords();
   const existingByKey = new Map<string, SongSeedRecord>();
   for (const rec of existingRecords) {
@@ -340,18 +352,40 @@ export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResul
   }
 
   return {
-    checkedAt,
-    latestAppVersion,
-    hasNewAppRelease,
-    releaseUrl,
-    releaseName,
-    apkDownloadUrl,
-    apkAssetName,
-    apkAssetSize,
+    syncedAt,
     catalogVersion: manifest.catalog_version ?? null,
-    releaseNotes: appReleaseNotes,
     syncedCount: toUpsert.length,
     addedCount,
     preservedCuesCount,
+  };
+}
+
+export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResult> {
+  let appResult: AppReleaseCheckResult = {
+    checkedAt: new Date().toISOString(),
+    latestAppVersion: null,
+    hasNewAppRelease: false,
+    releaseUrl: VKARA_RELEASES_URL,
+    releaseName: null,
+    releaseNotes: null,
+    apkDownloadUrl: null,
+    apkAssetName: null,
+    apkAssetSize: null,
+  };
+  try {
+    appResult = await checkAppReleaseUpdate();
+  } catch {
+    // Non-fatal when combined; syncSongCatalog below will surface connectivity issues
+  }
+
+  const catalogResult = await syncSongCatalog();
+
+  return {
+    ...appResult,
+    checkedAt: catalogResult.syncedAt,
+    catalogVersion: catalogResult.catalogVersion,
+    syncedCount: catalogResult.syncedCount,
+    addedCount: catalogResult.addedCount,
+    preservedCuesCount: catalogResult.preservedCuesCount,
   };
 }

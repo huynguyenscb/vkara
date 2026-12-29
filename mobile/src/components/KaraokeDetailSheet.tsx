@@ -106,20 +106,6 @@ export function KaraokeDetailSheet({
                     : 'Nhạc Việt'}
                 </Text>
               </View>
-              {song.source === 'online' && (
-                <View
-                  style={[
-                    styles.sourcePill,
-                    { backgroundColor: theme.surfaceSecondary },
-                  ]}
-                >
-                  <Text
-                    style={[styles.sourceText, { color: theme.textSecondary }]}
-                  >
-                    Từ kho Online
-                  </Text>
-                </View>
-              )}
             </View>
 
             <Pressable

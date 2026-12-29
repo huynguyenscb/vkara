@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import type { SongSearchResult } from '../types/song';
 
 const KEYS = {
@@ -9,8 +10,7 @@ const KEYS = {
   LAST_GITHUB_CATALOG_VERSION: 'tim_karaoke_github_catalog_version_v1',
 };
 
-const DEFAULT_API_URL =
-  process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8787';
+const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL || '';
 
 const DEFAULT_RECENT = ['cắt đôi nỗi sầu', 'người tình mùa đông', 'duyên phận'];
 
@@ -60,7 +60,14 @@ export async function persistSavedSongs(
 export async function loadApiBaseUrl(): Promise<string> {
   try {
     const raw = await AsyncStorage.getItem(KEYS.API_BASE_URL);
-    return raw || DEFAULT_API_URL;
+    const value = (raw || DEFAULT_API_URL).trim();
+    if (
+      Platform.OS !== 'web' &&
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(value)
+    ) {
+      return '';
+    }
+    return value;
   } catch {
     return DEFAULT_API_URL;
   }
