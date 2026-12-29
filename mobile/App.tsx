@@ -118,6 +118,7 @@ function KaraokeSearchScreen() {
   >(null);
 
   const searchRequestId = useRef(0);
+  const lastNetworkProbeRef = useRef(0);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const savedIds = useMemo(
@@ -126,6 +127,7 @@ function KaraokeSearchScreen() {
   );
 
   const refreshNetworkStatus = useCallback(async () => {
+    lastNetworkProbeRef.current = Date.now();
     const connected = await checkInternetConnectivity();
     setIsOnline(connected);
     return connected;
@@ -354,6 +356,13 @@ function KaraokeSearchScreen() {
       } else {
         setSearchingMore(false);
         setResults(offlineHits);
+        if (
+          !isOnline &&
+          trimmed.length >= 3 &&
+          Date.now() - lastNetworkProbeRef.current > 4000
+        ) {
+          void refreshNetworkStatus();
+        }
       }
     };
 
@@ -368,7 +377,7 @@ function KaraokeSearchScreen() {
       clearTimeout(timer);
       if (onlineTimer) clearTimeout(onlineTimer);
     };
-  }, [query, category, apiBaseUrl, isOnline]);
+  }, [query, category, apiBaseUrl, isOnline, refreshNetworkStatus]);
 
   const recordRecentQuery = useCallback(
     (term: string) => {

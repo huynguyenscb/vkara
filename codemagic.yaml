@@ -16,6 +16,11 @@ workflows:
           npm -v
           xcodebuild -version
           pod --version
+          if [ -n "${EXPO_PUBLIC_YOUTUBE_API_KEY:-}" ]; then
+            echo "YouTube Data API key detected for iOS bundle."
+          else
+            echo "No EXPO_PUBLIC_YOUTUBE_API_KEY set; iOS will use built-in zero-key YouTube fallback."
+          fi
       - name: Install mobile dependencies
         working_directory: mobile
         script: |
@@ -55,18 +60,20 @@ workflows:
         working_directory: mobile
         script: |
           set -eo pipefail
+          VERSION=$(node -p "require('./app.json').expo.version")
           APP_PATH=$(find ios/build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
           if [ -z "$APP_PATH" ] || [ ! -d "$APP_PATH" ]; then
             echo "ERROR: .app bundle not found in ios/build/Build/Products/Release-iphoneos/"
             ls -la ios/build/Build/Products/Release-iphoneos/ || true
             exit 1
           fi
-          echo "Packaging $APP_PATH"
+          echo "Packaging $APP_PATH (v$VERSION)"
           rm -rf build-ipa
           mkdir -p build-ipa/Payload
           cp -R "$APP_PATH" build-ipa/Payload/
           cd build-ipa
           zip -qry vKara-unsigned.ipa Payload
-          ls -lh vKara-unsigned.ipa
+          cp vKara-unsigned.ipa "vKara-v${VERSION}-ios-unsigned.ipa"
+          ls -lh *.ipa
     artifacts:
-      - mobile/build-ipa/vKara-unsigned.ipa
+      - mobile/build-ipa/*.ipa

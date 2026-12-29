@@ -702,12 +702,225 @@ export function groupAndRankYouTubeCandidates(
   return results;
 }
 
+interface YouTubeTextRun {
+  text?: string;
+}
+
+interface YouTubeTextField {
+  simpleText?: string;
+  runs?: YouTubeTextRun[];
+  accessibility?: {
+    accessibilityData?: {
+      label?: string;
+    };
+  };
+}
+
+interface YouTubeWebVideoItem {
+  videoId: string;
+  title: string;
+  channelTitle: string;
+  description: string;
+  viewCount: number;
+  durationSec: number | null;
+}
+
+function readYouTubeText(field?: YouTubeTextField): string {
+  if (!field) return '';
+  if (typeof field.simpleText === 'string' && field.simpleText.trim()) {
+    return field.simpleText.trim();
+  }
+  if (Array.isArray(field.runs) && field.runs.length > 0) {
+    return field.runs
+      .map((r) => (typeof r?.text === 'string' ? r.text : ''))
+      .join('')
+      .trim();
+  }
+  return '';
+}
+
+function parseClockDurationToSeconds(text?: string): number | null {
+  if (!text) return null;
+  const parts = text
+    .trim()
+    .split(':')
+    .map((p) => parseInt(p.replace(/[^\d]/g, ''), 10));
+  if (parts.length < 2 || parts.length > 3 || parts.some((n) => !Number.isFinite(n))) {
+    return null;
+  }
+  if (parts.length === 2) {
+    return parts[0] * 60 + parts[1];
+  }
+  return parts[0] * 3600 + parts[1] * 60 + parts[2];
+}
+
+function parseHumanViewCount(raw?: string): number {
+  if (!raw) return 0;
+  const norm = normalizeVietnamese(raw);
+  if (!norm || norm.includes('khong co') || norm.includes('no view')) return 0;
+
+  // Compact Vietnamese/English shorthand: "10 triệu", "1,3 tr", "82 nghìn", "4.1M", "850K"
+  const compactMatch = norm.match(
+    /(\d+(?:[.,]\d+)?)\s*(ty|t\b|b\b|trieu|tr\b|m\b|nghin|ngan|n\b|k\b)/i
+  );
+  if (compactMatch) {
+    const num = parseFloat(compactMatch[1].replace(',', '.'));
+    const unit = compactMatch[2].toLowerCase();
+    if (Number.isFinite(num)) {
+      if (unit === 'ty' || unit === 't' || unit === 'b') {
+        return Math.round(num * 1_000_000_000);
+      }
+      if (unit === 'trieu' || unit === 'tr' || unit === 'm') {
+        return Math.round(num * 1_000_000);
+      }
+      if (unit === 'nghin' || unit === 'ngan' || unit === 'n' || unit === 'k') {
+        return Math.round(num * 1_000);
+      }
+    }
+  }
+
+  // Exact formatted integers: "10.171.821 lượt xem" or "1,362,496 views"
+  const digits = raw.replace(/[^\d]/g, '');
+  if (!digits) return 0;
+  const parsed = parseInt(digits, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+function extractYtInitialDataJson(html: string): Record<string, unknown> | null {
+  // Desktop format: var ytInitialData = {...};</script>
+  const desktopMarkers = ['var ytInitialData = ', 'window["ytInitialData"] = '];
+  for (const marker of desktopMarkers) {
+    const start = html.indexOf(marker);
+    if (start !== -1) {
+      const jsonStart = start + marker.length;
+      const scriptEnd = html.indexOf('</script>', jsonStart);
+      if (scriptEnd !== -1) {
+        const raw = html.slice(jsonStart, scriptEnd).trim().replace(/;+\s*$/, '');
+        if (raw.startsWith('{')) {
+          try {
+            return JSON.parse(raw) as Record<string, unknown>;
+          } catch {
+            // Try fallback formats
+          }
+        }
+      }
+    }
+  }
+
+  // Mobile format: var ytInitialData = '\x7b...\x7d';</script>
+  const mobileMarker = "ytInitialData = '";
+  const mobileStart = html.indexOf(mobileMarker);
+  if (mobileStart !== -1) {
+    const payloadStart = mobileStart + mobileMarker.length;
+    const payloadEnd = html.indexOf("';", payloadStart);
+    if (payloadEnd !== -1) {
+      try {
+        const decoded = html
+          .slice(payloadStart, payloadEnd)
+          .replace(/\\x([0-9a-fA-F]{2})/g, (_, hex: string) =>
+            String.fromCharCode(parseInt(hex, 16))
+          )
+          .replace(/\\\\/g, '\\');
+        return JSON.parse(decoded) as Record<string, unknown>;
+      } catch {
+        return null;
+      }
+    }
+  }
+
+  return null;
+}
+
+function extractYouTubeWebVideos(
+  data: Record<string, unknown>,
+  maxItems = 18
+): YouTubeWebVideoItem[] {
+  const contents = data.contents as Record<string, unknown> | undefined;
+  const desktopRoot = contents?.twoColumnSearchResultsRenderer as
+    | Record<string, unknown>
+    | undefined;
+  const primaryContents = desktopRoot?.primaryContents as
+    | Record<string, unknown>
+    | undefined;
+  const sectionList =
+    (primaryContents?.sectionListRenderer as Record<string, unknown> | undefined) ??
+    (contents?.sectionListRenderer as Record<string, unknown> | undefined);
+  const sections = Array.isArray(sectionList?.contents)
+    ? (sectionList.contents as Array<Record<string, unknown>>)
+    : [];
+
+  const videos: YouTubeWebVideoItem[] = [];
+  const seenIds = new Set<string>();
+
+  for (const section of sections) {
+    const itemSection = section?.itemSectionRenderer as
+      | Record<string, unknown>
+      | undefined;
+    const items = Array.isArray(itemSection?.contents)
+      ? (itemSection.contents as Array<Record<string, unknown>>)
+      : [];
+
+    for (const entry of items) {
+      if (videos.length >= maxItems) break;
+      const renderer = (entry?.videoRenderer ??
+        entry?.videoWithContextRenderer ??
+        entry?.compactVideoRenderer) as Record<string, unknown> | undefined;
+      const videoId =
+        typeof renderer?.videoId === 'string' ? renderer.videoId.trim() : '';
+      if (!videoId || seenIds.has(videoId)) continue;
+
+      const title =
+        readYouTubeText(renderer?.title as YouTubeTextField | undefined) ||
+        readYouTubeText(renderer?.headline as YouTubeTextField | undefined);
+      if (!title) continue;
+
+      const channelTitle =
+        readYouTubeText(renderer?.ownerText as YouTubeTextField | undefined) ||
+        readYouTubeText(renderer?.longBylineText as YouTubeTextField | undefined) ||
+        readYouTubeText(renderer?.shortBylineText as YouTubeTextField | undefined);
+
+      const snippetArr = Array.isArray(renderer?.detailedMetadataSnippets)
+        ? (renderer.detailedMetadataSnippets as Array<Record<string, unknown>>)
+        : [];
+      const firstSnippet = snippetArr[0]?.snippetText as
+        | YouTubeTextField
+        | undefined;
+      const description =
+        readYouTubeText(firstSnippet) ||
+        readYouTubeText(renderer?.descriptionSnippet as YouTubeTextField | undefined);
+
+      const viewField =
+        (renderer?.viewCountText as YouTubeTextField | undefined) ??
+        (renderer?.shortViewCountText as YouTubeTextField | undefined);
+      const viewLabel =
+        readYouTubeText(viewField) ||
+        viewField?.accessibility?.accessibilityData?.label ||
+        '';
+      const lengthLabel = readYouTubeText(
+        renderer?.lengthText as YouTubeTextField | undefined
+      );
+
+      seenIds.add(videoId);
+      videos.push({
+        videoId,
+        title,
+        channelTitle,
+        description,
+        viewCount: parseHumanViewCount(viewLabel),
+        durationSec: parseClockDurationToSeconds(lengthLabel),
+      });
+    }
+  }
+
+  return videos;
+}
+
 /**
- * Primary search engine: Official YouTube Data API v3 (`q + " karaoke"`),
+ * Primary engine (tier 1): Official YouTube Data API v3 (`q + " karaoke"`),
  * enriched with real viewCount & duration statistics so the most popular,
  * genuine main songs always rank at the very top.
  */
-async function searchYouTubePrimary(
+async function searchYouTubeDataApiV3(
   query: string,
   category: FilterCategory,
   limit: number,
@@ -783,6 +996,93 @@ async function searchYouTubePrimary(
   } finally {
     cleanup();
   }
+}
+
+/**
+ * Seamless zero-key YouTube fallback for iOS/Codemagic/local builds where
+ * EXPO_PUBLIC_YOUTUBE_API_KEY is not injected (or if Data API v3 quota is exhausted).
+ * Feeds directly into the exact same cleaning, viewCount ranking, and artist parser.
+ */
+async function searchYouTubePublicFallback(
+  query: string,
+  category: FilterCategory,
+  limit: number,
+  signal?: AbortSignal
+): Promise<SongSearchResult[]> {
+  const { controller, cleanup } = createLinkedController(
+    signal,
+    REQUEST_TIMEOUT_MS + 1000
+  );
+  try {
+    const suffix =
+      category === 'foreign_vn' ? 'nhạc ngoại lời việt karaoke' : 'karaoke';
+    const searchQuery = `${query} ${suffix}`.trim();
+    const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(
+      searchQuery
+    )}&hl=vi&gl=VN`;
+
+    const resp = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Accept: 'text/html,application/xhtml+xml',
+        'Accept-Language': 'vi-VN,vi;q=0.9,en-US;q=0.5',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      },
+      signal: controller.signal,
+    });
+    if (!resp.ok) return [];
+
+    const html = await resp.text();
+    if (signal?.aborted) return [];
+
+    const data = extractYtInitialDataJson(html);
+    if (!data) return [];
+
+    const webVideos = extractYouTubeWebVideos(data, 18);
+    if (webVideos.length === 0) return [];
+
+    const candidates: ParsedYouTubeCandidate[] = [];
+    for (let i = 0; i < webVideos.length; i += 1) {
+      const item = webVideos[i];
+      const parsed = parseYouTubeApiItemToSong(
+        item.title,
+        item.channelTitle,
+        query,
+        category,
+        item.videoId,
+        undefined,
+        item.description,
+        {
+          viewCount: item.viewCount,
+          durationSec: item.durationSec,
+        }
+      );
+      if (parsed) {
+        parsed.rankIndex = i;
+        candidates.push(parsed);
+      }
+    }
+
+    return groupAndRankYouTubeCandidates(candidates, limit);
+  } catch {
+    return [];
+  } finally {
+    cleanup();
+  }
+}
+
+async function searchYouTubePrimary(
+  query: string,
+  category: FilterCategory,
+  limit: number,
+  signal?: AbortSignal
+): Promise<SongSearchResult[]> {
+  const apiHits = await searchYouTubeDataApiV3(query, category, limit, signal);
+  if (apiHits.length > 0 || signal?.aborted) {
+    return apiHits;
+  }
+  return searchYouTubePublicFallback(query, category, limit, signal);
 }
 
 /**

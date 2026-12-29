@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 const PROBE_URLS = [
   'https://clients3.google.com/generate_204',
   'https://connectivitycheck.gstatic.com/generate_204',
+  'https://www.apple.com/library/test/success.html',
 ];
 
 async function probeUrl(url: string, timeoutMs: number): Promise<boolean> {

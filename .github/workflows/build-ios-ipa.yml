@@ -54,6 +54,8 @@ jobs:
 
       - name: Generate native iOS project (Expo Prebuild)
         working-directory: mobile
+        env:
+          EXPO_PUBLIC_YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: npx expo prebuild --platform ios --clean --no-install
 
       - name: Install CocoaPods dependencies
@@ -64,6 +66,7 @@ jobs:
         working-directory: mobile
         env:
           CI: true
+          EXPO_PUBLIC_YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
           set -o pipefail
           xcodebuild \
@@ -102,17 +105,17 @@ jobs:
           path: mobile/build-ipa/vKara-v${{ steps.meta.outputs.version }}-ios-unsigned.ipa
           retention-days: 30
 
-      - name: Publish iOS IPA to GitHub Release
+      - name: Publish iOS IPA to Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "vKara ${{ steps.meta.outputs.tag }} — Android APK & iOS IPA"
+          name: "vKara ${{ steps.meta.outputs.tag }}"
           body: |
-            Bản phát hành **vKara ${{ steps.meta.outputs.tag }}** (Tác giả: Huy Nguyễn — Tháng 12/2026)
+            Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Thêm tab **Tác giả & Cập nhật** kết nối trực tiếp với GitHub.
-            - Hỗ trợ tải & đồng bộ kho 725 bài hát (638 Nhạc Việt + 87 Nhạc ngoại lời Việt) từ `kho-bai-hat-karaoke-cap-nhat`.
-            - Tự động đính kèm file `.apk` (Android) và `.ipa` (iOS unsigned) từ GitHub Actions.
+            - Đồng bộ tìm kiếm ngầm ngoài kho dữ liệu mượt mà trên cả iOS và Android, tự động ưu tiên bài hát chính phổ biến nhất với cơ chế dự phòng ổn định.
+            - Tăng độ ổn định nhận diện trạng thái Online/Offline khi mở ứng dụng hoặc chuyển mạng trên iPhone và Android.
+            - Giữ nguyên danh sách Gần đây (tối đa 25 bài) và mục Hay hát thả tim tách biệt rõ ràng.
           files: mobile/build-ipa/vKara-v${{ steps.meta.outputs.version }}-ios-unsigned.ipa
           draft: false
           prerelease: false

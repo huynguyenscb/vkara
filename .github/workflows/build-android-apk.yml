@@ -111,9 +111,9 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Nâng cấp thuật toán tìm kiếm chuẩn xác hơn: ưu tiên bài hát chính có nhiều lượt xem & nghe nhất, lọc sạch video rác và link quảng cáo.
-            - Thêm nút trái tim ở mục Gần đây để thả tim lưu bài vào mục Hay hát tách biệt rõ ràng.
-            - Tự động dọn gọn danh sách Gần đây (tối đa 25 bài mới nhất) giúp tiết kiệm bộ nhớ thiết bị.
+            - Đồng bộ tìm kiếm ngầm ngoài kho dữ liệu mượt mà trên cả iOS và Android, tự động ưu tiên bài hát chính phổ biến nhất với cơ chế dự phòng ổn định.
+            - Tăng độ ổn định nhận diện trạng thái Online/Offline khi mở ứng dụng hoặc chuyển mạng trên iPhone và Android.
+            - Giữ nguyên danh sách Gần đây (tối đa 25 bài) và mục Hay hát thả tim tách biệt rõ ràng.
           files: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk
           draft: false
           prerelease: false
