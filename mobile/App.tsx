@@ -210,7 +210,7 @@ function KaraokeSearchScreen() {
     let mounted = true;
     let netTimer: ReturnType<typeof setTimeout> | null = null;
 
-    // 1. Wait briefly so the splash intro entrance stays at a locked 60fps
+    // 1. Wait until the intro entrance finishes so animations stay locked at 60fps
     const localTimer = setTimeout(() => {
       void (async () => {
         await offlineDb.init();
@@ -241,7 +241,7 @@ function KaraokeSearchScreen() {
         setDismissedUpdateVersion(dismissedVer);
         await refreshStatsAndSuggestions('all');
       })();
-    }, 450);
+    }, 620);
 
     // 2. Check connectivity & app updates asynchronously in the background
     netTimer = setTimeout(() => {
@@ -261,7 +261,7 @@ function KaraokeSearchScreen() {
           }
         }
       })();
-    }, 650);
+    }, 980);
 
     return () => {
       mounted = false;
@@ -1594,7 +1594,7 @@ function KaraokeSearchScreen() {
 
       <SplashIntroOverlay
         visible={showSplashIntro}
-        durationMs={1350}
+        durationMs={1500}
         onFinish={handleSplashFinish}
       />
     </View>
