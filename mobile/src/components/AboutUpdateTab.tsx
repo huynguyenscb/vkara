@@ -1,15 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import {
+  type ApkDownloadProgress,
+  downloadAndroidApk,
+  installLocalAndroidApk,
+} from '../services/androidApkInstaller';
 import {
   APP_AUTHOR,
   APP_CREATED_DATE,
@@ -32,6 +38,14 @@ interface AboutUpdateTabProps {
   onPressUpdate: () => void;
 }
 
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
+  const mb = bytes / (1024 * 1024);
+  if (mb >= 1) return `${mb.toFixed(1)} MB`;
+  const kb = bytes / 1024;
+  return `${Math.max(1, Math.round(kb))} KB`;
+}
+
 export function AboutUpdateTab({
   theme,
   stats,
@@ -42,6 +56,33 @@ export function AboutUpdateTab({
   errorMessage,
   onPressUpdate,
 }: AboutUpdateTabProps) {
+  const [downloadingApk, setDownloadingApk] = useState(false);
+  const [downloadProgress, setDownloadProgress] =
+    useState<ApkDownloadProgress | null>(null);
+  const [downloadedApk, setDownloadedApk] = useState<{
+    version: string;
+    uri: string;
+  } | null>(null);
+  const [installerLaunched, setInstallerLaunched] = useState(false);
+  const [apkInstallError, setApkInstallError] = useState<string | null>(null);
+
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    const targetVersion = lastResult?.latestAppVersion ?? null;
+    if (!targetVersion || downloadedApk?.version !== targetVersion) {
+      setDownloadedApk(null);
+      setInstallerLaunched(false);
+    }
+    setApkInstallError(null);
+  }, [lastResult?.latestAppVersion, downloadedApk?.version]);
+
   const formatTime = (iso: string | null) => {
     if (!iso) return 'Chưa cập nhật';
     try {
@@ -59,6 +100,75 @@ export function AboutUpdateTab({
 
   const openUrl = (url: string) => {
     void Linking.openURL(url);
+  };
+
+  const canDirectInstallAndroid =
+    Platform.OS === 'android' && Boolean(lastResult?.apkDownloadUrl);
+
+  const handleCancelApkDownload = () => {
+    abortControllerRef.current?.abort();
+  };
+
+  const handleDirectApkUpdate = async () => {
+    if (!lastResult?.apkDownloadUrl || downloadingApk) return;
+
+    const targetVersion = lastResult.latestAppVersion ?? 'latest';
+    setApkInstallError(null);
+
+    // If this version was already downloaded, reopen the system installer immediately
+    if (downloadedApk && downloadedApk.version === targetVersion) {
+      try {
+        await installLocalAndroidApk(downloadedApk.uri);
+        setInstallerLaunched(true);
+        return;
+      } catch {
+        // Cached APK might have been cleared by the OS; re-download cleanly below
+        setDownloadedApk(null);
+      }
+    }
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    setDownloadingApk(true);
+    setInstallerLaunched(false);
+    setDownloadProgress({
+      bytesWritten: 0,
+      totalBytes: lastResult.apkAssetSize ?? 0,
+      percent: 0,
+    });
+
+    try {
+      const localUri = await downloadAndroidApk(
+        lastResult.apkDownloadUrl,
+        targetVersion,
+        {
+          expectedSize: lastResult.apkAssetSize,
+          signal: controller.signal,
+          onProgress: (progress) => setDownloadProgress(progress),
+        }
+      );
+
+      setDownloadedApk({ version: targetVersion, uri: localUri });
+      setDownloadingApk(false);
+
+      await installLocalAndroidApk(localUri);
+      setInstallerLaunched(true);
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        setDownloadProgress(null);
+      } else {
+        setApkInstallError(
+          err instanceof Error
+            ? err.message
+            : 'Không thể tải và cài đặt gói cập nhật APK.'
+        );
+      }
+    } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
+      setDownloadingApk(false);
+    }
   };
 
   return (
@@ -182,12 +292,12 @@ export function AboutUpdateTab({
 
         <Pressable
           onPress={onPressUpdate}
-          disabled={updating}
+          disabled={updating || downloadingApk}
           style={({ pressed }) => [
             styles.updateBtn,
             {
               backgroundColor: theme.accent,
-              opacity: updating || pressed ? 0.82 : 1,
+              opacity: updating || downloadingApk || pressed ? 0.82 : 1,
             },
           ]}
         >
@@ -268,25 +378,214 @@ export function AboutUpdateTab({
         )}
 
         {!!lastResult?.hasNewAppRelease && (
-          <Pressable
-            onPress={() => openUrl(lastResult.releaseUrl)}
-            style={({ pressed }) => [
-              styles.downloadBtn,
-              {
-                borderColor: theme.accent,
-                opacity: pressed ? 0.75 : 1,
-              },
-            ]}
-          >
-            <Ionicons
-              name="download-outline"
-              size={18}
-              color={theme.accent}
-            />
-            <Text style={[styles.downloadBtnText, { color: theme.accent }]}>
-              Tải phiên bản mới v{lastResult.latestAppVersion}
-            </Text>
-          </Pressable>
+          <View style={styles.apkActionWrap}>
+            {canDirectInstallAndroid ? (
+              <>
+                {downloadingApk ? (
+                  <View
+                    style={[
+                      styles.progressCard,
+                      {
+                        backgroundColor: theme.isDark ? '#2C2C2E' : '#F2F2F7',
+                      },
+                    ]}
+                  >
+                    <View style={styles.progressHeader}>
+                      <View style={styles.progressTitleRow}>
+                        <ActivityIndicator size="small" color={theme.accent} />
+                        <Text
+                          style={[
+                            styles.progressTitle,
+                            { color: theme.textPrimary },
+                          ]}
+                        >
+                          Đang tải v{lastResult.latestAppVersion}...
+                        </Text>
+                      </View>
+                      <Text
+                        style={[
+                          styles.progressPercent,
+                          { color: theme.accent },
+                        ]}
+                      >
+                        {downloadProgress?.percent !== null &&
+                        downloadProgress?.percent !== undefined
+                          ? `${downloadProgress.percent}%`
+                          : '...'}
+                      </Text>
+                    </View>
+
+                    <View
+                      style={[
+                        styles.progressTrack,
+                        {
+                          backgroundColor: theme.isDark
+                            ? 'rgba(255,255,255,0.12)'
+                            : 'rgba(0,0,0,0.08)',
+                        },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.progressFill,
+                          {
+                            backgroundColor: theme.accent,
+                            width: `${downloadProgress?.percent ?? 8}%`,
+                          },
+                        ]}
+                      />
+                    </View>
+
+                    <View style={styles.progressFooter}>
+                      <Text
+                        style={[
+                          styles.progressBytes,
+                          { color: theme.textSecondary },
+                        ]}
+                      >
+                        {downloadProgress && downloadProgress.totalBytes > 0
+                          ? `${formatBytes(downloadProgress.bytesWritten)} / ${formatBytes(downloadProgress.totalBytes)}`
+                          : downloadProgress && downloadProgress.bytesWritten > 0
+                          ? `Đã tải ${formatBytes(downloadProgress.bytesWritten)}`
+                          : 'Đang kết nối máy chủ tải gói cài đặt...'}
+                      </Text>
+                      <Pressable
+                        onPress={handleCancelApkDownload}
+                        hitSlop={8}
+                        style={({ pressed }) => ({
+                          opacity: pressed ? 0.65 : 1,
+                        })}
+                      >
+                        <Text
+                          style={[
+                            styles.cancelText,
+                            { color: theme.youtubeRed },
+                          ]}
+                        >
+                          Hủy
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                ) : (
+                  <Pressable
+                    onPress={() => void handleDirectApkUpdate()}
+                    style={({ pressed }) => [
+                      styles.downloadBtn,
+                      styles.directInstallBtn,
+                      {
+                        backgroundColor: theme.accent,
+                        borderColor: theme.accent,
+                        opacity: pressed ? 0.82 : 1,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={
+                        downloadedApk?.version === lastResult.latestAppVersion
+                          ? 'arrow-down-circle-outline'
+                          : 'cloud-download-outline'
+                      }
+                      size={19}
+                      color="#FFFFFF"
+                    />
+                    <Text style={[styles.downloadBtnText, { color: '#FFFFFF' }]}>
+                      {downloadedApk?.version === lastResult.latestAppVersion
+                        ? `Mở trình cài đặt v${lastResult.latestAppVersion}`
+                        : `Cập nhật ngay lên v${lastResult.latestAppVersion}`}
+                    </Text>
+                  </Pressable>
+                )}
+
+                {installerLaunched && !downloadingApk && !apkInstallError && (
+                  <View
+                    style={[
+                      styles.statusBanner,
+                      { backgroundColor: 'rgba(0, 122, 255, 0.12)' },
+                    ]}
+                  >
+                    <Ionicons
+                      name="information-circle-outline"
+                      size={18}
+                      color={theme.accent}
+                    />
+                    <Text
+                      style={[styles.statusText, { color: theme.textPrimary }]}
+                    >
+                      Đã mở trình cài đặt Android cho v
+                      {lastResult.latestAppVersion}. Nếu máy yêu cầu, hãy bật
+                      &quot;Cho phép từ nguồn này&quot; cho vKara rồi bấm cài
+                      đặt lại.
+                    </Text>
+                  </View>
+                )}
+
+                {!!apkInstallError && (
+                  <View style={styles.errorWrap}>
+                    <View
+                      style={[
+                        styles.statusBanner,
+                        { backgroundColor: 'rgba(255, 59, 48, 0.14)' },
+                      ]}
+                    >
+                      <Ionicons
+                        name="alert-circle-outline"
+                        size={18}
+                        color={theme.youtubeRed}
+                      />
+                      <Text
+                        style={[styles.statusText, { color: theme.youtubeRed }]}
+                      >
+                        {apkInstallError}
+                      </Text>
+                    </View>
+
+                    <Pressable
+                      onPress={() => openUrl(lastResult.releaseUrl)}
+                      style={({ pressed }) => [
+                        styles.fallbackLinkBtn,
+                        { opacity: pressed ? 0.7 : 1 },
+                      ]}
+                    >
+                      <Ionicons
+                        name="open-outline"
+                        size={15}
+                        color={theme.textSecondary}
+                      />
+                      <Text
+                        style={[
+                          styles.fallbackLinkText,
+                          { color: theme.textSecondary },
+                        ]}
+                      >
+                        Hoặc mở trình duyệt để tải thủ công
+                      </Text>
+                    </Pressable>
+                  </View>
+                )}
+              </>
+            ) : (
+              <Pressable
+                onPress={() => openUrl(lastResult.releaseUrl)}
+                style={({ pressed }) => [
+                  styles.downloadBtn,
+                  {
+                    borderColor: theme.accent,
+                    opacity: pressed ? 0.75 : 1,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="download-outline"
+                  size={18}
+                  color={theme.accent}
+                />
+                <Text style={[styles.downloadBtnText, { color: theme.accent }]}>
+                  Tải phiên bản mới v{lastResult.latestAppVersion}
+                </Text>
+              </Pressable>
+            )}
+          </View>
         )}
       </View>
 
@@ -429,8 +728,10 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     marginTop: 4,
   },
-  downloadBtn: {
+  apkActionWrap: {
     marginTop: 10,
+  },
+  downloadBtn: {
     height: 46,
     borderRadius: 12,
     borderWidth: 1.5,
@@ -439,9 +740,74 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 7,
   },
+  directInstallBtn: {
+    height: 48,
+  },
   downloadBtnText: {
     fontSize: 14.5,
     fontWeight: '600',
+  },
+  progressCard: {
+    borderRadius: 12,
+    padding: 14,
+    gap: 10,
+  },
+  progressHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  progressTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  progressTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  progressPercent: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  progressTrack: {
+    height: 8,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
+  progressFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  progressBytes: {
+    fontSize: 12.5,
+  },
+  cancelText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  errorWrap: {
+    gap: 6,
+  },
+  fallbackLinkBtn: {
+    marginTop: 4,
+    paddingVertical: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  fallbackLinkText: {
+    fontSize: 13,
+    fontWeight: '500',
+    textDecorationLine: 'underline',
   },
   copyrightFooter: {
     textAlign: 'center',

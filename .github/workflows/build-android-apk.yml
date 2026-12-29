@@ -106,7 +106,7 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}** (Tác giả: Huy Nguyễn — Tháng 12/2026)
 
-            - Thêm tab **Tác giả & Cập nhật** kết nối trực tiếp với GitHub.
+            - Hỗ trợ tải & cài đặt bản cập nhật Android APK trực tiếp trong ứng dụng (không cần mở trình duyệt GitHub).
             - Hỗ trợ tải & đồng bộ kho 725 bài hát (638 Nhạc Việt + 87 Nhạc ngoại lời Việt) từ `kho-bai-hat-karaoke-cap-nhat`.
             - Tự động đính kèm file `.apk` (Android) và `.ipa` (iOS unsigned) từ GitHub Actions.
           files: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk

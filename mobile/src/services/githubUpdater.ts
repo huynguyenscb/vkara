@@ -4,7 +4,7 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.2';
+export const CURRENT_APP_VERSION = '1.1.3';
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';
 export const VKARA_RELEASES_URL =
@@ -48,11 +48,19 @@ interface RemoteCatalogRow {
   updatedAt?: string;
 }
 
+interface GitHubReleaseAsset {
+  name?: string;
+  browser_download_url?: string;
+  size?: number;
+  content_type?: string;
+}
+
 interface GitHubReleaseResponse {
   tag_name?: string;
   html_url?: string;
   name?: string;
   body?: string;
+  assets?: GitHubReleaseAsset[];
 }
 
 export interface GitHubUpdateResult {
@@ -61,6 +69,9 @@ export interface GitHubUpdateResult {
   hasNewAppRelease: boolean;
   releaseUrl: string;
   releaseName: string | null;
+  apkDownloadUrl: string | null;
+  apkAssetName: string | null;
+  apkAssetSize: number | null;
   catalogVersion: string | null;
   releaseNotes: string | null;
   syncedCount: number;
@@ -171,6 +182,29 @@ function makeTitleKey(title: string, category: SongCategory): string {
   return `${category}__${normalizeVietnamese(title)}`;
 }
 
+function pickAndroidApkAsset(
+  assets?: GitHubReleaseAsset[]
+): GitHubReleaseAsset | null {
+  if (!Array.isArray(assets) || assets.length === 0) return null;
+  const apkAssets = assets.filter((asset) => {
+    if (!asset?.browser_download_url) return false;
+    const name = (asset.name ?? '').toLowerCase();
+    const contentType = (asset.content_type ?? '').toLowerCase();
+    return (
+      name.endsWith('.apk') ||
+      contentType === 'application/vnd.android.package-archive'
+    );
+  });
+  if (apkAssets.length === 0) return null;
+
+  return (
+    apkAssets.find((asset) => {
+      const name = (asset.name ?? '').toLowerCase();
+      return name.includes('android') || name.includes('vkara');
+    }) ?? apkAssets[0]
+  );
+}
+
 export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResult> {
   const checkedAt = new Date().toISOString();
 
@@ -179,6 +213,9 @@ export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResul
   let hasNewAppRelease = false;
   let releaseUrl = VKARA_RELEASES_URL;
   let releaseName: string | null = null;
+  let apkDownloadUrl: string | null = null;
+  let apkAssetName: string | null = null;
+  let apkAssetSize: number | null = null;
 
   try {
     const release = await fetchJsonWithTimeout<GitHubReleaseResponse>(
@@ -192,6 +229,15 @@ export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResul
     }
     if (release.html_url) releaseUrl = release.html_url;
     if (release.name) releaseName = release.name;
+    const apkAsset = pickAndroidApkAsset(release.assets);
+    if (apkAsset?.browser_download_url) {
+      apkDownloadUrl = apkAsset.browser_download_url;
+      apkAssetName = apkAsset.name ?? null;
+      apkAssetSize =
+        typeof apkAsset.size === 'number' && apkAsset.size > 0
+          ? apkAsset.size
+          : null;
+    }
   } catch {
     // Keep going to check catalog manifest; if offline, manifest fetch below will throw clearly.
   }
@@ -271,6 +317,9 @@ export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResul
     hasNewAppRelease,
     releaseUrl,
     releaseName,
+    apkDownloadUrl,
+    apkAssetName,
+    apkAssetSize,
     catalogVersion: manifest.catalog_version ?? null,
     releaseNotes: manifest.release_notes ?? null,
     syncedCount: toUpsert.length,
