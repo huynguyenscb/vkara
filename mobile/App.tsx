@@ -251,8 +251,6 @@ function KaraokeSearchScreen() {
     void loadAppLanguage().then((savedLang) => {
       if (active) setLanguage(savedLang);
     });
-      if (active) setThemePreference(savedMode);
-    });
     return () => {
       active = false;
     };
