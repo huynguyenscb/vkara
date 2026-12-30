@@ -1,7 +1,7 @@
 # vKara — Ứng dụng tra cứu bài hát Karaoke theo lời & giọng nói
 
 > **Trang tải ứng dụng chính thức:** [https://vkara.pages.dev](https://vkara.pages.dev)  
-> **Phiên bản mới nhất:** `v1.1.23` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
+> **Phiên bản mới nhất:** `v1.1.24` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
 
 ---
 
@@ -9,6 +9,7 @@
 
 | Phiên bản | Ngày | Cập nhật nổi bật |
 | :--- | :--- | :--- |
+| **`v1.1.24`** | 30/12/2026 | Tích hợp **tìm kiếm lời bài hát chuẩn Google.com.vn** qua Cloudflare Edge (`/api/lyric-lookup`, hỗ trợ **Serper.dev** & **Google CSE**, cache biên 14 ngày tiết kiệm quota) — tra chính xác cả câu hát giữa bài Bolero/Nhạc vàng (ví dụ: *"Em quên câu yêu thương bao năm xa quê hương"* → **Gọi Đò — Dương Ngọc Thái**), tự ưu tiên lên **#1** và lọc sạch kết quả lạc đề. |
 | **`v1.1.23`** | 30/12/2026 | Thêm **bảng liệt kê nhỏ gọn "Tính năng mới trong v..."** ngay phía dưới thanh báo cập nhật thành công trong tab **Tác giả & Cập nhật** (tự động đọc nội dung phát hành mới nhất, tự lọc sạch ký tự thừa và đồng bộ giao diện Sáng/Tối). |
 | **`v1.1.22`** | 30/12/2026 | Tự động đồng bộ bài hát mới người dùng tìm thấy lên kho bài hát chung (qua Cloudflare Pages Function `/api/contribute-song` kèm bộ lọc chống rác & chống trùng lặp 4 lớp); thêm **chọn Tông 1 chạm** (`Chuẩn / Tone Nam / Tone Nữ / Song ca / Remix`) có **nhớ tông theo từng bài**; thêm công tắc chuyển giao diện **Mặc định / Sáng / Tối** ngay trong app; thêm mục **Hôm nay hát gì? / Đổi gợi ý** từ toàn kho và đồng bộ giao diện **Midnight Rose** lên `vkara.pages.dev`. |
 | **`v1.1.21`** | 29/12/2026 | Đồng bộ **100% đúng demo chuyển cảnh mở app**: thu chuẩn kích thước `splash-icon.png` (296/1024px) khớp đúng `112dp` trên màn intro để hết chớp thu nhỏ từ ngoài vào trong; hiệu ứng **banh mượt từ trong ra ngoài** (`0.78 → 1.0 → 1.09`), **2 vòng sóng âm hồng**, **3 chấm `...` nhấp nháy bên dưới** trên `HUY NGUYỄN`, giữ 60fps bằng `useNativeDriver: true` và dời nạp SQLite/mạng (`620–980ms`). |

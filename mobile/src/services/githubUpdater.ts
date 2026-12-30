@@ -4,7 +4,7 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.23';
+export const CURRENT_APP_VERSION = '1.1.24';
 
 export const CURRENT_VERSION_HIGHLIGHTS: string[] = [
   'Hiển thị bảng tóm tắt các tính năng mới ngay bên dưới thông báo cập nhật thành công.',

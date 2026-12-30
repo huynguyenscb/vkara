@@ -11,6 +11,7 @@ import {
   tokenizeNormalized,
 } from '../utils/vietnameseSearch';
 
+const GOOGLE_LYRIC_LOOKUP_ENDPOINT = 'https://vkara.pages.dev/api/lyric-lookup';
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 80;
 const REQUEST_TIMEOUT_MS = 4500;
@@ -1890,6 +1891,58 @@ async function searchDeezerSecondary(
   }
 }
 
+/**
+ * Primary lyric-matching source: Google.com.vn search via our Cloudflare Pages Function.
+ * Only called for lyric-like queries (>= 4 words) to identify exact Vietnamese songs
+ * (e.g., Bolero verses like "Em quên câu yêu thương bao năm xa quê hương" -> "Gọi Đò").
+ * Fails silently when the server secret is not yet configured.
+ */
+async function searchGoogleLyricsViaEdge(
+  query: string,
+  category: FilterCategory,
+  limit: number,
+  signal?: AbortSignal
+): Promise<SongSearchResult[]> {
+  const wordCount = normalizeVietnamese(query).split(' ').filter(Boolean).length;
+  if (wordCount < 4) return [];
+
+  const { controller, cleanup } = createLinkedController(signal, 4200);
+  try {
+    const resp = await fetch(GOOGLE_LYRIC_LOOKUP_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-VKara-Client': 'vkara-mobile',
+      },
+      body: JSON.stringify({
+        q: query,
+        category,
+        limit: Math.max(1, Math.min(limit, 6)),
+      }),
+      signal: controller.signal,
+    });
+    if (!resp.ok) return [];
+
+    const data = (await resp.json()) as {
+      ok?: boolean;
+      results?: SongSearchResult[];
+    };
+    if (!data?.ok || !Array.isArray(data.results)) return [];
+
+    return data.results
+      .filter((item) => Boolean(item && item.title && item.title.trim()))
+      .map((item) => ({
+        ...item,
+        source: 'online' as const,
+      }));
+  } catch {
+    return [];
+  } finally {
+    cleanup();
+  }
+}
+
 function mergeYouTubeFirst(
   youtubeHits: SongSearchResult[],
   secondaryHits: SongSearchResult[],
@@ -1897,18 +1950,40 @@ function mergeYouTubeFirst(
 ): SongSearchResult[] {
   const byTitleKey = new Map<string, SongSearchResult>();
 
-  // 1. Place YouTube popularity-ranked hits first
-  for (const yt of youtubeHits) {
-    const key = normalizeVietnamese(yt.title);
+  // 1. Place Google-verified exact lyric hits FIRST (highest accuracy for mid-verse lyric searches)
+  const googleHits = secondaryHits.filter((s) => s.id.startsWith('gg-'));
+  for (const gg of googleHits) {
+    const key = normalizeVietnamese(gg.title);
     if (!key || key.length < 2) continue;
     if (!byTitleKey.has(key)) {
-      byTitleKey.set(key, yt);
+      byTitleKey.set(key, gg);
     }
   }
 
-  // 2. Use secondary official music catalogs to confirm & enrich YouTube singers,
-  //    promote verified exact full-lyric LRCLIB hits, or append when YouTube has sparse results.
+  // 2. Place YouTube popularity-ranked hits (or enrich Google hits if same title)
+  for (const yt of youtubeHits) {
+    const key = normalizeVietnamese(yt.title);
+    if (!key || key.length < 2) continue;
+    const existing = byTitleKey.get(key);
+    if (!existing) {
+      byTitleKey.set(key, yt);
+    } else if (
+      existing.artists[0] === 'Nhiều ca sĩ' &&
+      yt.artists[0] &&
+      yt.artists[0] !== 'Nhiều ca sĩ'
+    ) {
+      byTitleKey.set(key, {
+        ...existing,
+        artists: yt.artists,
+        matchedSnippet: existing.matchedSnippet || yt.matchedSnippet,
+      });
+    }
+  }
+
+  // 3. Use secondary official music catalogs to confirm & enrich singers,
+  //    promote verified exact full-lyric LRCLIB hits, or append when sparse.
   for (const sec of secondaryHits) {
+    if (sec.id.startsWith('gg-')) continue;
     const key = normalizeVietnamese(sec.title);
     if (!key || key.length < 2) continue;
 
@@ -1931,7 +2006,7 @@ function mergeYouTubeFirst(
         matchedSnippet: improvedSnippet,
         score: existing.score + boost,
       });
-    } else if (isVerifiedExactLyric || youtubeHits.length < 3) {
+    } else if (isVerifiedExactLyric || (googleHits.length === 0 && youtubeHits.length < 3)) {
       byTitleKey.set(key, sec);
     }
   }
@@ -1942,11 +2017,12 @@ function mergeYouTubeFirst(
 }
 
 /**
- * YouTube-first silent online search pipeline:
- * 1) Queries YouTube (`${query} karaoke`) + fetches real viewCount & duration
- *    to surface popular, genuine main songs first.
- * 2) Enriches missing official artist names (e.g., "Cô Hàng Xóm" -> "Quang Lê")
- *    and cross-verifies exact full lyrics via LRCLIB / iTunes Vietnam / Deezer.
+ * Precision online search pipeline:
+ * 1) For lyric phrases (>= 4 words), queries Google.com.vn via Cloudflare edge cache
+ *    to accurately identify songs from any verse (e.g. Bolero / V-Pop / translated hits).
+ * 2) Queries YouTube (`${query} karaoke`) + fetches real viewCount & duration
+ *    to surface popular, genuine main songs and enrich singers.
+ * 3) Cross-verifies via LRCLIB / iTunes Vietnam / Deezer.
  */
 export async function searchSongsSilentlyOnline(
   rawQuery: string,
@@ -1964,8 +2040,9 @@ export async function searchSongsSilentlyOnline(
   }
 
   try {
-    const [ytResults, lrcResults, itunesResults, deezerResults] =
+    const [googleResults, ytResults, lrcResults, itunesResults, deezerResults] =
       await Promise.all([
+        searchGoogleLyricsViaEdge(query, category, 5, signal),
         searchYouTubePrimary(query, category, limit, signal),
         searchLrcLibSecondary(query, category, 5, signal),
         searchITunesVietnamSecondary(query, category, 5, signal),
@@ -1987,7 +2064,7 @@ export async function searchSongsSilentlyOnline(
 
     const merged = mergeYouTubeFirst(
       enrichedYt,
-      [...lrcResults, ...itunesResults, ...deezerResults],
+      [...googleResults, ...lrcResults, ...itunesResults, ...deezerResults],
       limit
     );
 
