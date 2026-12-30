@@ -32,7 +32,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Read app version
         id: meta
@@ -42,7 +42,7 @@ jobs:
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -99,24 +99,23 @@ jobs:
           ls -lh *.ipa
 
       - name: Upload vKara-unsigned.ipa artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: vKara-unsigned-ipa
           path: mobile/build-ipa/vKara-v${{ steps.meta.outputs.version }}-ios-unsigned.ipa
           retention-days: 30
 
       - name: Publish iOS IPA to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: "vKara ${{ steps.meta.outputs.tag }}"
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Hiển thị bảng tóm tắt nhỏ gọn các tính năng mới ngay bên dưới thanh thông báo cập nhật thành công trong mục **Tác giả & Cập nhật**.
-            - Chọn **Tông 1 chạm** (`Chuẩn`, `Tone Nam`, `Tone Nữ`, `Song ca`, `Remix`) và tự nhớ tông riêng cho từng bài hát.
-            - Chuyển nhanh giao diện **Mặc định / Sáng (Pearl Studio) / Tối (Midnight Rose)** ngay trong ứng dụng.
-            - Thêm mục **Hôm nay hát gì? / Đổi gợi ý** từ toàn bộ kho bài hát và tự động làm giàu kho bài hát chung qua bộ lọc 4 lớp.
+            - Đóng gói sẵn toàn bộ **803 bài hát** (`716` Nhạc Việt & `87` Nhạc ngoại lời Việt, chỉ `~139 KB`) ngay trong ứng dụng để dùng offline tức thì.
+            - Tự động kiểm tra và cập nhật kho bài hát ngầm **mỗi 24 giờ** khi có Internet (chỉ tải khi có phiên bản kho mới).
+            - Nâng cấp toàn bộ GitHub Actions lên bản mới nhất (tương thích Node.js 24, hết cảnh báo deprecation).
           files: mobile/build-ipa/vKara-v${{ steps.meta.outputs.version }}-ios-unsigned.ipa
           draft: false
           prerelease: false

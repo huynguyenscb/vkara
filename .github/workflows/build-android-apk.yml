@@ -26,7 +26,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Read app version
         id: meta
@@ -36,14 +36,14 @@ jobs:
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: mobile/package-lock.json
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -66,12 +66,58 @@ jobs:
           EXPO_PUBLIC_YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: npx expo prebuild --platform android --clean --no-install
 
-      - name: Ensure release build is installable (debug-signed fallback)
+      - name: Configure fixed release signing keystore
         working-directory: mobile/android/app
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x ../gradlew
-          if [ -f build.gradle ]; then
-            sed -i 's/signingConfig signingConfigs.release/signingConfig signingConfigs.debug/g' build.gradle || true
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > vkara-release.p12
+
+            # Verify exact alias inside PKCS12 store (handles friendlyName differences)
+            RESOLVED_ALIAS="$ANDROID_KEY_ALIAS"
+            DETECTED_ALIAS=$(keytool -list -keystore vkara-release.p12 -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null | awk -F',' '/PrivateKeyEntry/{print $1; exit}' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+            if [ -n "$DETECTED_ALIAS" ]; then
+              RESOLVED_ALIAS="$DETECTED_ALIAS"
+            fi
+            echo "Using PKCS12 release keystore alias: $RESOLVED_ALIAS"
+
+            printf '\nVKARA_RELEASE_STORE_FILE=vkara-release.p12\nVKARA_RELEASE_STORE_PASSWORD=%s\nVKARA_RELEASE_KEY_ALIAS=%s\nVKARA_RELEASE_KEY_PASSWORD=%s\n' \
+              "$ANDROID_KEYSTORE_PASSWORD" \
+              "$RESOLVED_ALIAS" \
+              "${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}" >> ../gradle.properties
+
+            node -e '
+              const fs = require("fs");
+              let g = fs.readFileSync("build.gradle", "utf8");
+              const releaseBlock = [
+                "",
+                "        release {",
+                "            if (project.hasProperty(\"VKARA_RELEASE_STORE_FILE\")) {",
+                "                storeFile file(VKARA_RELEASE_STORE_FILE)",
+                "                storeType \"PKCS12\"",
+                "                storePassword VKARA_RELEASE_STORE_PASSWORD",
+                "                keyAlias VKARA_RELEASE_KEY_ALIAS",
+                "                keyPassword VKARA_RELEASE_KEY_PASSWORD",
+                "            }",
+                "        }"
+              ].join("\n");
+              if (g.includes("signingConfigs {") && !g.includes("VKARA_RELEASE_STORE_FILE")) {
+                g = g.replace(/signingConfigs\s*\{/, "signingConfigs {" + releaseBlock);
+              }
+              g = g.replace(/(buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.(?:debug|release)/, "$1signingConfig signingConfigs.release");
+              fs.writeFileSync("build.gradle", g);
+            '
+            echo "Configured fixed release keystore signing."
+          else
+            echo "::warning::Release keystore secrets missing; falling back to debug signing."
+            if [ -f build.gradle ]; then
+              sed -i 's/signingConfig signingConfigs.release/signingConfig signingConfigs.debug/g' build.gradle || true
+            fi
           fi
 
       - name: Build Android Release APK
@@ -97,24 +143,24 @@ jobs:
           ls -lh build-apk/
 
       - name: Upload Android APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: vKara-android-apk
           path: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk
           retention-days: 30
 
       - name: Publish Android APK to GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: "vKara ${{ steps.meta.outputs.tag }} — Android APK"
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Nâng cấp lớn tìm kiếm theo tên ca sĩ (ví dụ: *Quang Lê*, *Lệ Quyên*...): kết hợp đồng thời **YouTube + Apple iTunes Việt Nam + Deezer**, hiển thị tới **40 bài hát** chính xác, sạch trùng lặp và đầy đủ dấu tiếng Việt.
-            - Gỡ bỏ giới hạn 8 kết quả cũ; thêm dòng đếm số bài hát phù hợp và trạng thái **Đang mở rộng...** khi đang lấy thêm dữ liệu online.
-            - Tự động lọc sạch liên khúc/tuyển tập rác trong kết quả danh mục và chuẩn hóa tiêu đề khi tên ca sĩ dính vào tên bài.
-            - Giữ nguyên tìm kiếm lời bài hát chuẩn **Google.com.vn** ưu tiên **#1** cho các câu hát giữa bài (Bolero / Nhạc vàng / Nhạc trẻ).
+            - Đóng gói sẵn toàn bộ **803 bài hát** (`716` Nhạc Việt & `87` Nhạc ngoại lời Việt, chỉ `~139 KB`) ngay trong ứng dụng để dùng offline tức thì.
+            - Tự động kiểm tra và cập nhật kho bài hát ngầm **mỗi 24 giờ** khi có Internet (chỉ tải khi có phiên bản kho mới).
+            - Chuyển sang **chữ ký APK phát hành cố định** (PKCS12, hiệu lực 30 năm) — lưu ý: chỉ riêng lần lên `v1.1.26` từ bản cũ, bạn cần **gỡ bản cũ rồi cài mới 1 lần**; từ bản sau trở đi sẽ cài đè vĩnh viễn không lỗi chữ ký.
+            - Nâng cấp toàn bộ GitHub Actions lên bản mới nhất (tương thích Node.js 24, hết cảnh báo deprecation).
           files: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk
           draft: false
           prerelease: false

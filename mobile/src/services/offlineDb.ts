@@ -95,6 +95,22 @@ class OfflineSongDatabase {
         const stored = await AsyncStorage.getItem(WEB_CATALOG_STORAGE_KEY);
         if (stored) {
           this.webSongs = JSON.parse(stored) as SongSeedRecord[];
+          // Backfill any newly bundled seed songs missing from older installs without overwriting user data
+          if (this.webSongs.length < seedRecords.length) {
+            const existingKeys = new Set(
+              this.webSongs.map((s) => `${s.category}__${normalizeVietnamese(s.title)}`)
+            );
+            const missing = seedRecords.filter(
+              (s) => !existingKeys.has(`${s.category}__${normalizeVietnamese(s.title)}`)
+            );
+            if (missing.length > 0) {
+              this.webSongs = [...this.webSongs, ...missing];
+              await AsyncStorage.setItem(
+                WEB_CATALOG_STORAGE_KEY,
+                JSON.stringify(this.webSongs)
+              );
+            }
+          }
         } else {
           this.webSongs = [...seedRecords];
           await AsyncStorage.setItem(
@@ -143,6 +159,21 @@ class OfflineSongDatabase {
     );
     if (!countRow || countRow.total === 0) {
       await this.upsertSongs(seedRecords);
+    } else if (countRow.total < seedRecords.length) {
+      // Seamlessly backfill newly bundled seed songs for existing users upgrading from an older 42-song seed
+      const existingRows = await db.getAllAsync<{
+        title: string;
+        category: SongCategory;
+      }>('SELECT title, category FROM songs');
+      const existingKeys = new Set(
+        existingRows.map((r) => `${r.category}__${normalizeVietnamese(r.title)}`)
+      );
+      const missingSeeds = seedRecords.filter(
+        (s) => !existingKeys.has(`${s.category}__${normalizeVietnamese(s.title)}`)
+      );
+      if (missingSeeds.length > 0) {
+        await this.upsertSongs(missingSeeds);
+      }
     }
 
     this.initialized = true;

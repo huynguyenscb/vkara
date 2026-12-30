@@ -33,6 +33,7 @@ import {
   checkAppReleaseUpdate,
   type GitHubUpdateResult,
   syncSongCatalog,
+  syncSongCatalogIfNewer,
   updateAppAndCatalogFromGitHub,
 } from './src/services/githubUpdater';
 import { checkInternetConnectivity } from './src/services/networkStatus';
@@ -271,22 +272,51 @@ function KaraokeSearchScreen() {
       })();
     }, 620);
 
-    // 2. Check connectivity & app updates asynchronously in the background
+    // 2. Check connectivity, app updates & silent 24h catalog auto-sync in the background
     netTimer = setTimeout(() => {
       void (async () => {
         const connected = await checkInternetConnectivity();
         if (!mounted) return;
         setIsOnline(connected);
-        if (connected) {
-          try {
-            const release = await checkAppReleaseUpdate();
-            if (!mounted) return;
-            if (release.hasNewAppRelease && release.latestAppVersion) {
-              setAvailableAppUpdate(release);
-            }
-          } catch {
-            // Ignore silent startup check failures
+        if (!connected) return;
+
+        // Check app release update (non-blocking)
+        try {
+          const release = await checkAppReleaseUpdate();
+          if (!mounted) return;
+          if (release.hasNewAppRelease && release.latestAppVersion) {
+            setAvailableAppUpdate(release);
           }
+        } catch {
+          // Ignore silent startup check failures
+        }
+
+        // Silent background catalog auto-sync once every 24h (only downloads JSON when version.json changed)
+        try {
+          const [storedSyncedAt, storedCatVer] = await Promise.all([
+            loadLastSyncedAt(),
+            loadLastGithubCatalogVersion(),
+          ]);
+          if (!mounted) return;
+          const lastSyncMs = storedSyncedAt ? Date.parse(storedSyncedAt) : NaN;
+          const isStale =
+            !Number.isFinite(lastSyncMs) ||
+            Date.now() - lastSyncMs >= AUTO_CATALOG_SYNC_INTERVAL_MS;
+          if (!isStale) return;
+
+          const syncCheck = await syncSongCatalogIfNewer(storedCatVer);
+          if (!mounted) return;
+          setLastSyncedAt(syncCheck.checkedAt);
+          await saveLastSyncedAt(syncCheck.checkedAt);
+          if (syncCheck.catalogVersion) {
+            setLastCatalogVersion(syncCheck.catalogVersion);
+            await saveLastGithubCatalogVersion(syncCheck.catalogVersion);
+          }
+          if (syncCheck.updated) {
+            await refreshStatsAndSuggestions('all');
+          }
+        } catch {
+          // Ignore silent background catalog sync failures
         }
       })();
     }, 980);
@@ -1826,6 +1856,8 @@ function KaraokeSearchScreen() {
     </View>
   );
 }
+
+const AUTO_CATALOG_SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export default function App() {
   return (

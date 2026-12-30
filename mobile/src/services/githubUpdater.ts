@@ -4,13 +4,15 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.25';
+export const CURRENT_APP_VERSION = '1.1.26';
+
+export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
 export const CURRENT_VERSION_HIGHLIGHTS: string[] = [
-  'Tìm kiếm theo tên ca sĩ (ví dụ: Quang Lê, Lệ Quyên...) trả về tới 40 bài hát chuẩn xác, kết hợp YouTube + Apple iTunes VN + Deezer.',
-  'Gỡ bỏ giới hạn 8 kết quả cũ, thêm dòng đếm số bài hát phù hợp và trạng thái đang mở rộng online trực quan.',
-  'Tự làm sạch tên bài hát, chống trùng lặp và ưu tiên hiển thị tiếng Việt có dấu khi tìm theo ca sĩ.',
-  'Giữ nguyên tìm lời bài hát chuẩn Google.com.vn ưu tiên #1 cho câu hát dài (như Bolero / Nhạc vàng).',
+  'Đóng gói sẵn toàn bộ 803 bài hát (716 Nhạc Việt & 87 Nhạc ngoại lời Việt) ngay trong app để dùng offline tức thì.',
+  'Tự động kiểm tra và cập nhật kho bài hát ngầm mỗi 24 giờ khi có Internet (chỉ tải khi có phiên bản kho mới).',
+  'Chuyển sang chữ ký phát hành APK cố định (hiệu lực 30 năm) — cài đè các bản sau vĩnh viễn không lỗi chữ ký.',
+  'Nâng cấp toàn bộ hạ tầng build tự động lên Node.js 24 mới nhất, ổn định và bảo mật hơn.',
 ];
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';
@@ -370,6 +372,47 @@ export async function syncSongCatalog(): Promise<CatalogSyncResult> {
     syncedCount: toUpsert.length,
     addedCount,
     preservedCuesCount,
+  };
+}
+
+/**
+ * Lightweight background check: fetches only `version.json` first and skips
+ * downloading song JSON files when the local catalog is already up to date.
+ */
+export async function syncSongCatalogIfNewer(
+  currentCatalogVersion: string | null
+): Promise<{
+  checkedAt: string;
+  updated: boolean;
+  catalogVersion: string | null;
+  addedCount: number;
+  syncedCount: number;
+}> {
+  const checkedAt = new Date().toISOString();
+  const manifest = await fetchJsonWithTimeout<RemoteCatalogManifest>(
+    CATALOG_VERSION_URL,
+    9000
+  );
+  const remoteVersion = manifest.catalog_version ?? null;
+  const localRef = currentCatalogVersion || BUNDLED_CATALOG_VERSION;
+
+  if (remoteVersion && remoteVersion === localRef) {
+    return {
+      checkedAt,
+      updated: false,
+      catalogVersion: remoteVersion,
+      addedCount: 0,
+      syncedCount: 0,
+    };
+  }
+
+  const synced = await syncSongCatalog();
+  return {
+    checkedAt: synced.syncedAt,
+    updated: true,
+    catalogVersion: synced.catalogVersion,
+    addedCount: synced.addedCount,
+    syncedCount: synced.syncedCount,
   };
 }
 
