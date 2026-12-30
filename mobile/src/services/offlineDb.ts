@@ -63,6 +63,8 @@ class OfflineSongDatabase {
     }));
   }
 
+  private initialSeedCache: Partial<Record<FilterCategory, SongSearchResult[]>> = {};
+
   /**
    * Synchronous bundled seed preview so the home screen renders familiar songs
    * on the very first frame while SQLite finishes loading in the background.
@@ -71,12 +73,28 @@ class OfflineSongDatabase {
     category: FilterCategory = 'all',
     limit = 120
   ): SongSearchResult[] {
+    const cached = this.initialSeedCache[category];
+    if (cached) return cached.slice(0, limit);
     const seedRecords = offlineSeedData as SongSeedRecord[];
     const filtered =
       category === 'all'
         ? seedRecords
         : seedRecords.filter((s) => s.category === category);
-    return this.recordsToCatalogResults(filtered).slice(0, limit);
+    // Avoid sorting all 803 records synchronously during cold boot on lower-end Android CPUs
+    const quick = filtered.slice(0, limit).map((r) => ({
+      id: r.id,
+      title: r.title,
+      originalTitle: r.originalTitle,
+      artists: r.artists,
+      category: r.category,
+      matchedSnippet: formatSingleLineSnippet(r.lyricCues[0] ?? ''),
+      matchSource: 'lyrics' as const,
+      score: 1,
+      source: 'offline' as const,
+      updatedAt: r.updatedAt,
+    }));
+    this.initialSeedCache[category] = quick;
+    return quick;
   }
 
   async init(): Promise<void> {

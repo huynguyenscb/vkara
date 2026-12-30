@@ -157,9 +157,9 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Hoàn thiện dịch **tiếng Anh 100% toàn bộ giao diện** (`137/137` khóa VI ↔ EN): màn mở bài YouTube/Brave, chọn tông hát, cảnh báo cài Brave, thông báo & lỗi Micro, hộp đồng bộ kho, Lịch sử, Góp ý, và Tác giả & Cập nhật.
-            - Giữ nguyên tên bài hát, ca sĩ thật, lời gợi ý tiếng Việt và tên tác giả **Huy Nguyễn**; nhãn chung tự đổi sang *Various Artists* / *Unknown Artist*.
-            - Cài đè trực tiếp lên `v1.1.26–v1.1.28` nhờ chung chữ ký APK cố định.
+            - Tăng tốc khởi động & chuyển cảnh mượt trên Android: bỏ sắp xếp đồng bộ `803` bài hát ngay frame đầu tiên, rút gọn thời gian màn intro (`1.5s → 0.95s`, fade `280ms`).
+            - Chuyển lại chữ ký mở app **Phương án 1 (`Flagship System`: `SF Pro / Roboto`)** siêu nhẹ (*DEVELOPED BY / HUY NGUYỄN*).
+            - Giữ nguyên dịch tiếng Anh `100%` (`137/137` khóa VI ↔ EN), BXH Top 100 VN và kho **803 bài offline**.
           files: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk
           draft: false
           prerelease: false

@@ -4,15 +4,15 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.29';
+export const CURRENT_APP_VERSION = '1.1.30';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
 export const CURRENT_VERSION_HIGHLIGHTS: string[] = [
-  'Hoàn thiện dịch tiếng Anh 100% toàn bộ giao diện (137/137 khóa VI ↔ EN), bao gồm màn mở bài YouTube/Brave, chọn tông hát, thông báo Micro, hộp cập nhật, Lịch sử và Góp ý.',
-  'Khi bật chế độ EN, nhãn "Nhiều ca sĩ" / "Chưa rõ ca sĩ" tự đổi thành "Various Artists" / "Unknown Artist" trong khi giữ nguyên tên bài hát, ca sĩ thật và lời tiếng Việt.',
-  'Giữ nguyên màn intro tự đổi màu Midnight Rose / Pearl Studio, chữ ký Signature Editorial "Developed by / Huy Nguyễn" và tab BXH Top 100 VN.',
-  'Cập nhật đè trực tiếp lên v1.1.26–v1.1.28 nhờ chung chữ ký APK cố định.',
+  'Chuyển lại chữ ký mở app Phương án 1 (Flagship System: SF Pro / Roboto) siêu nhẹ, nét dấu tiếng Việt.',
+  'Tăng tốc khởi động Android đáng kể: bỏ sort đồng bộ 803 bài trên frame đầu tiên (nạp mượt trong nền).',
+  'Rút gọn thời gian chuyển cảnh mở app từ 1.5s xuống 0.95s, thoát fade mượt hơn (280ms).',
+  'Giữ nguyên dịch tiếng Anh 100% (137/137 khóa), BXH Top 100 VN và kho 803 bài hát offline.',
 ];
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';

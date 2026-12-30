@@ -40,7 +40,7 @@ interface SplashIntroOverlayProps {
 export function SplashIntroOverlay({
   visible,
   onFinish,
-  durationMs = 1500,
+  durationMs = 950,
   isDark = true,
   language = 'vi',
 }: SplashIntroOverlayProps) {
@@ -256,19 +256,19 @@ export function SplashIntroOverlay({
       exitAnim = Animated.parallel([
         Animated.timing(overlayOpacity, {
           toValue: 0,
-          duration: 420,
+          duration: 280,
           easing: Easing.inOut(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(logoScale, {
-          toValue: 1.09,
-          duration: 420,
+          toValue: 1.07,
+          duration: 280,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(orbScale, {
-          toValue: 1.32,
-          duration: 420,
+          toValue: 1.26,
+          duration: 280,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
@@ -475,10 +475,10 @@ export function SplashIntroOverlay({
           </View>
           <View style={styles.creditWrap}>
             <Text style={[styles.creditLabel, { color: palette.creditLabel }]}>
-              Developed by
+              DEVELOPED BY
             </Text>
             <Text style={[styles.creditName, { color: palette.creditName }]}>
-              Huy Nguyễn
+              HUY NGUYỄN
             </Text>
           </View>
         </Animated.View>
@@ -580,15 +580,14 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   creditLabel: {
-    fontSize: 9,
-    fontWeight: '400',
-    letterSpacing: 1.4,
-    opacity: 0.62,
+    fontSize: 9.5,
+    fontWeight: '500',
+    letterSpacing: 1.8,
+    opacity: 0.55,
   },
   creditName: {
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
-    fontSize: 16,
+    fontSize: 13.5,
     fontWeight: '700',
-    letterSpacing: 1.1,
+    letterSpacing: 2.2,
   },
 });
