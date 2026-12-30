@@ -1409,6 +1409,9 @@ function KaraokeSearchScreen() {
             theme={theme}
             t={t}
             onSelectSong={handleSelectSong}
+            onChangePage={() =>
+              mainScrollRef.current?.scrollTo({ y: 0, animated: true })
+            }
           />
         ) : (
           <>
