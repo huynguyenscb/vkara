@@ -1,7 +1,7 @@
 # vKara — Ứng dụng tra cứu bài hát Karaoke theo lời & giọng nói
 
 > **Trang tải ứng dụng chính thức:** [https://vkara.pages.dev](https://vkara.pages.dev)  
-> **Phiên bản mới nhất:** `v1.1.27` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
+> **Phiên bản mới nhất:** `v1.1.28` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
 
 ---
 
@@ -9,6 +9,7 @@
 
 | Phiên bản | Ngày | Cập nhật nổi bật |
 | :--- | :--- | :--- |
+| **`v1.1.28`** | 30/12/2026 | Màn hình chuyển cảnh mở app (`SplashIntroOverlay`) **tự đổi màu đồng bộ theo `Midnight Rose` (Tối) / `Pearl Studio` (Sáng)** và đổi tagline theo nút cờ **VN / EN**; mặc định lần đầu cài app là **Midnight Rose**; nâng cấp dòng chữ ký dưới cùng kiểu **Signature Editorial (`Developed by / Huy Nguyễn`)** thanh lịch (font `Georgia / serif`, 0ms trễ). |
 | **`v1.1.27`** | 30/12/2026 | Thêm tab **BXH top 100 bài hát VN hay nhất** kế bên *Nhạc ngoại lời Việt*, chia **2 cột song song** (`Nhạc trẻ` 100 bài & `Nhạc trữ tình` 100 bài, hiển thị *Tên bài hát — Ca sĩ*, có bộ lọc nhanh và nút chuyển xem 1 cột); bỏ icon **Tủ bài** trùng lặp với *Hay hát*, thay bằng **nút lá cờ chuyển đổi ngôn ngữ `VN` ↔ `ENG`** 1 chạm (tự lưu lựa chọn). |
 | **`v1.1.26`** | 30/12/2026 | Đóng gói sẵn toàn bộ **803 bài hát** (`716` Nhạc Việt & `87` Nhạc ngoại lời Việt, chỉ `~139 KB`) ngay trong ứng dụng; thêm **tự cập nhật kho bài hát ngầm mỗi 24 giờ** (chỉ tải khi có phiên bản mới); chuyển sang **keystore ký APK phát hành cố định** (PKCS12, hiệu lực 30 năm); nâng cấp toàn bộ GitHub Actions lên bản Node.js 24 mới nhất. |
 | **`v1.1.25`** | 30/12/2026 | Nâng cấp lớn **tìm kiếm theo tên ca sĩ & nguồn mở online**: gỡ bỏ giới hạn 8 kết quả cũ, kết hợp đồng thời **YouTube + Apple iTunes Việt Nam + Deezer** (tối đa **40 bài hát** chuẩn xác, hết trùng lặp, đủ tiếng Việt có dấu) — gõ **"Quang Lê"** hiện đầy đủ loạt bài nổi tiếng (*Về Đâu Mái Tóc Người Thương, Đêm Tâm Sự, Xin Gọi Nhau Là Cố Nhân, Xuân Này Con Không Về, Hai Chuyến Tàu Đêm, Đập Vỡ Cây Đàn...*). Thêm dòng đếm số kết quả & trạng thái *"Đang mở rộng..."*; vẫn giữ nguyên tìm lời chuẩn **Google.com.vn** ưu tiên **#1**. |

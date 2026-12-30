@@ -23,20 +23,26 @@ interface SplashIntroOverlayProps {
   onFinish: () => void;
   /** Hold time before exiting into the home screen (ms) */
   durationMs?: number;
+  /** true = Midnight Rose (dark, default on first install), false = Pearl Studio (light) */
+  isDark?: boolean;
+  /** Matches selected app language for the splash tagline */
+  language?: 'vi' | 'en';
 }
 
 /**
- * Full-screen Midnight Rose intro overlay matching the preview demo:
- * - Soft radial rose bloom expanding outward from center
- * - Two staggered glowing rose/magenta ripple rings expanding outward
+ * Full-screen adaptive intro overlay (Midnight Rose / Pearl Studio):
+ * - Soft radial rose bloom expanding outward from icon center
+ * - Two staggered glowing ripple rings anchored dead-center to the logo
  * - Rounded vKara logo blooming from inside out (0.78 -> 1.0 -> 1.09)
- * - Smooth slide-up title & tagline + 3 bouncing rose loading dots + author credit
+ * - Smooth slide-up title & tagline + 3 bouncing dots + Signature Editorial credit
  * - Rendered inside a native fullscreen Modal with 100% native-driver animations
  */
 export function SplashIntroOverlay({
   visible,
   onFinish,
   durationMs = 1500,
+  isDark = true,
+  language = 'vi',
 }: SplashIntroOverlayProps) {
   const overlayOpacity = useRef(new Animated.Value(1)).current;
 
@@ -323,6 +329,36 @@ export function SplashIntroOverlay({
     ],
   });
 
+  const palette = isDark
+    ? {
+        bg: '#0B0712',
+        orb: 'rgba(236, 72, 153, 0.16)',
+        ring1: 'rgba(244, 114, 182, 0.62)',
+        ring2: 'rgba(217, 70, 239, 0.44)',
+        logoBorder: 'rgba(244, 114, 182, 0.46)',
+        title: '#FDF2F8',
+        tagline: '#C4B2CB',
+        dot1: '#F472B6',
+        dot2: '#EC4899',
+        dot3: '#D946EF',
+        creditLabel: '#B8A6C4',
+        creditName: '#F9A8D4',
+      }
+    : {
+        bg: '#F8F6FB',
+        orb: 'rgba(219, 39, 119, 0.12)',
+        ring1: 'rgba(219, 39, 119, 0.42)',
+        ring2: 'rgba(236, 72, 153, 0.28)',
+        logoBorder: 'rgba(219, 39, 119, 0.24)',
+        title: '#181024',
+        tagline: '#645A72',
+        dot1: '#EC4899',
+        dot2: '#DB2777',
+        dot3: '#BE185D',
+        creditLabel: '#645A72',
+        creditName: '#BE185D',
+      };
+
   return (
     <Modal
       visible={visible}
@@ -338,6 +374,7 @@ export function SplashIntroOverlay({
         style={[
           styles.overlay,
           {
+            backgroundColor: palette.bg,
             opacity: overlayOpacity,
           },
         ]}
@@ -349,6 +386,7 @@ export function SplashIntroOverlay({
               style={[
                 styles.orb,
                 {
+                  backgroundColor: palette.orb,
                   opacity: orbOpacity,
                   transform: [{ scale: orbScale }],
                 },
@@ -359,8 +397,8 @@ export function SplashIntroOverlay({
             <Animated.View
               style={[
                 styles.ring,
-                styles.ring1,
                 {
+                  borderColor: palette.ring1,
                   opacity: ring1Opacity,
                   transform: [{ scale: ring1Scale }],
                 },
@@ -369,8 +407,8 @@ export function SplashIntroOverlay({
             <Animated.View
               style={[
                 styles.ring,
-                styles.ring2,
                 {
+                  borderColor: palette.ring2,
                   opacity: ring2Opacity,
                   transform: [{ scale: ring2Scale }],
                 },
@@ -382,6 +420,7 @@ export function SplashIntroOverlay({
               style={[
                 styles.logoClip,
                 {
+                  borderColor: palette.logoBorder,
                   opacity: logoOpacity,
                   transform: [
                     { scale: logoScale },
@@ -402,6 +441,7 @@ export function SplashIntroOverlay({
             style={[
               styles.title,
               {
+                color: palette.title,
                 opacity: titleOpacity,
                 transform: [{ translateY: titleTranslateY }],
               },
@@ -414,23 +454,33 @@ export function SplashIntroOverlay({
             style={[
               styles.tagline,
               {
+                color: palette.tagline,
                 opacity: tagOpacity,
                 transform: [{ translateY: tagTranslateY }],
               },
             ]}
           >
-            Tìm bài karaoke nhanh theo lời &amp; giọng nói
+            {language === 'en'
+              ? 'Find karaoke songs fast by lyrics & voice'
+              : 'Tìm bài karaoke nhanh theo lời & giọng nói'}
           </Animated.Text>
         </View>
 
-        {/* Bottom bouncing loading dots + author */}
+        {/* Bottom bouncing loading dots + Signature Editorial author credit */}
         <Animated.View style={[styles.footer, { opacity: footerOpacity }]}>
           <View style={styles.dotsRow}>
-            <Animated.View style={[styles.dot, dotStyle(dot1, '#F472B6')]} />
-            <Animated.View style={[styles.dot, dotStyle(dot2, '#EC4899')]} />
-            <Animated.View style={[styles.dot, dotStyle(dot3, '#D946EF')]} />
+            <Animated.View style={[styles.dot, dotStyle(dot1, palette.dot1)]} />
+            <Animated.View style={[styles.dot, dotStyle(dot2, palette.dot2)]} />
+            <Animated.View style={[styles.dot, dotStyle(dot3, palette.dot3)]} />
           </View>
-          <Text style={styles.author}>HUY NGUYỄN</Text>
+          <View style={styles.creditWrap}>
+            <Text style={[styles.creditLabel, { color: palette.creditLabel }]}>
+              Developed by
+            </Text>
+            <Text style={[styles.creditName, { color: palette.creditName }]}>
+              Huy Nguyễn
+            </Text>
+          </View>
         </Animated.View>
       </Animated.View>
     </Modal>
@@ -525,10 +575,20 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
   },
-  author: {
-    fontSize: 11.5,
-    fontWeight: '700',
+  creditWrap: {
+    alignItems: 'center',
+    gap: 2,
+  },
+  creditLabel: {
+    fontSize: 9,
+    fontWeight: '400',
     letterSpacing: 1.4,
-    color: '#8D7A99',
+    opacity: 0.62,
+  },
+  creditName: {
+    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontSize: 16,
+    fontWeight: '700',
+    letterSpacing: 1.1,
   },
 });

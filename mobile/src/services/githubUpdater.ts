@@ -4,15 +4,15 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.27';
+export const CURRENT_APP_VERSION = '1.1.28';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
 export const CURRENT_VERSION_HIGHLIGHTS: string[] = [
-  'Thêm tab BXH top 100 bài hát VN hay nhất chia 2 cột: Nhạc trẻ (100 bài) & Nhạc trữ tình (100 bài) — bấm là hát ngay.',
-  'Bỏ nút Tủ bài trùng lặp, thay bằng nút cờ chuyển nhanh ngôn ngữ ứng dụng VN / ENG ở góc trên bên phải.',
-  'Tự nhớ ngôn ngữ đã chọn và thêm thanh lọc nhanh tên bài / ca sĩ ngay trong BXH Top 100.',
-  'Giữ nguyên toàn bộ kho 803 bài hát offline, tự cập nhật kho 24h và tìm lời chuẩn Google.com.vn.',
+  'Màn hình chuyển cảnh mở app tự đổi màu đồng bộ theo giao diện Midnight Rose (Tối) hoặc Pearl Studio (Sáng).',
+  'Đặt mặc định lần đầu cài ứng dụng là giao diện Midnight Rose.',
+  'Cập nhật chữ ký tác giả Signature Editorial: "Developed by / Huy Nguyễn" sang trọng, rõ nét trên mọi màn hình.',
+  'Giữ nguyên tab BXH Top 100 VN (2 cột, tự cập nhật 14 ngày), nút cờ VN/EN và kho 803 bài offline.',
 ];
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';

@@ -133,7 +133,7 @@ function compareVietnameseTitles(a: string, b: string): number {
 function KaraokeSearchScreen() {
   const colorScheme = useColorScheme();
   const [themePreference, setThemePreference] =
-    useState<ThemePreference>('system');
+    useState<ThemePreference>('dark');
   const isDarkTheme =
     themePreference === 'dark' ||
     (themePreference === 'system' && colorScheme === 'dark');
@@ -1954,6 +1954,8 @@ function KaraokeSearchScreen() {
       <SplashIntroOverlay
         visible={showSplashIntro}
         durationMs={1500}
+        isDark={isDarkTheme}
+        language={language}
         onFinish={handleSplashFinish}
       />
     </View>

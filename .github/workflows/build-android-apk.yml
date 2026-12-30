@@ -157,9 +157,10 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Thêm tab **BXH top 100 bài hát VN hay nhất** kế bên *Nhạc ngoại lời Việt*, chia **2 cột song song** (**Nhạc trẻ** 100 bài & **Nhạc trữ tình** 100 bài), hiển thị **Tên bài hát — Ca sĩ**, bấm là hát ngay.
-            - Bỏ icon **Tủ bài** (trùng với mục *Hay hát*), thay bằng **nút lá cờ chuyển nhanh ngôn ngữ `VN` ↔ `ENG`** ngay góc trên bên phải.
-            - Giữ nguyên kho **803 bài hát** đóng gói sẵn offline, tự cập nhật kho ngầm mỗi **24 giờ**, và ký APK bằng **keystore phát hành cố định**.
+            - Màn hình chuyển cảnh mở app **tự đổi màu đồng bộ** theo giao diện **Midnight Rose** (Tối) hoặc **Pearl Studio** (Sáng), tự đổi tagline theo ngôn ngữ **VN / EN**.
+            - Mặc định lần đầu cài đặt ứng dụng là **Midnight Rose**.
+            - Nâng cấp dòng chữ ký tác giả kiểu **Signature Editorial**: *Developed by* nhỏ mảnh + **Huy Nguyễn** (`Georgia / serif` thanh lịch, 0ms trễ).
+            - Giữ nguyên tab **BXH Top 100 VN** (2 cột tối giản, 20 bài/trang, tự cập nhật 14 ngày), nút cờ đồ họa **VN / Anh** và kho **803 bài offline**.
           files: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk
           draft: false
           prerelease: false
