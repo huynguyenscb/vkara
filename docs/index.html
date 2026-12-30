@@ -967,17 +967,19 @@
     }
 
     .dl-meta {
+      margin-top: auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
+      min-height: 36px;
       padding: 7px 10px;
       border-radius: 10px;
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
       font-size: 0.74rem;
       color: var(--text-secondary);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       font-variant-numeric: tabular-nums;
     }
 
@@ -987,14 +989,13 @@
     }
 
     .status-waiting {
-      margin-top: auto;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
+      gap: 6px;
       width: 100%;
-      min-height: 44px;
-      padding: 9px 12px;
+      height: 44px;
+      padding: 0 12px;
       border-radius: 12px;
       background: var(--warn-bg);
       border: 1px solid var(--warn-border);
@@ -1002,24 +1003,33 @@
       font-size: 0.78rem;
       font-weight: 600;
       text-align: center;
-      line-height: 1.35;
+      line-height: 1;
+      white-space: nowrap;
     }
 
+    .status-waiting svg {
+      flex-shrink: 0;
+    }
+
+    .label-mobile { display: none; }
+    .label-desktop { display: inline; }
+
     .apk-download-btn {
-      margin-top: auto;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 7px;
       width: 100%;
-      min-height: 44px;
-      padding: 10px 14px;
+      height: 44px;
+      padding: 0 14px;
       border-radius: 12px;
       border: none;
       background: linear-gradient(135deg, #EC4899 0%, #DB2777 100%);
       color: #FFFFFF;
       font-size: 0.85rem;
       font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
       box-shadow: 0 8px 22px var(--accent-glow);
       transition: filter 0.16s ease, transform 0.16s ease;
     }
@@ -1243,37 +1253,45 @@
       .dl-meta {
         flex-direction: column;
         align-items: center;
+        justify-content: center;
         text-align: center;
-        gap: 1px;
-        padding: 4px 5px;
+        gap: 2px;
+        min-height: 38px;
+        padding: 5px 4px;
         font-size: 0.6rem;
+        line-height: 1.2;
         margin-bottom: 7px;
       }
 
+      .label-desktop { display: none; }
+      .label-mobile { display: inline; }
+
       .status-waiting {
-        flex-direction: column;
-        gap: 3px;
-        min-height: 44px;
-        padding: 6px 4px;
-        font-size: 0.6rem;
+        flex-direction: row;
+        gap: 4px;
+        height: 38px;
+        min-height: 38px;
+        padding: 0 5px;
+        font-size: 0.64rem;
         border-radius: 9px;
-        word-break: break-word;
+        white-space: nowrap;
       }
 
-      .status-waiting svg { width: 13px; height: 13px; }
+      .status-waiting svg { width: 12px; height: 12px; }
 
       .apk-download-btn {
         gap: 4px;
+        height: 38px;
         min-height: 38px;
-        padding: 7px 4px;
-        font-size: 0.67rem;
+        padding: 0 5px;
+        font-size: 0.64rem;
         border-radius: 9px;
-        white-space: normal;
+        white-space: nowrap;
         text-align: center;
-        line-height: 1.2;
+        line-height: 1;
       }
 
-      .apk-download-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+      .apk-download-btn svg { width: 12px; height: 12px; flex-shrink: 0; }
       .apk-toast { font-size: 0.62rem; padding: 5px 6px; }
     }
   </style>
@@ -1590,12 +1608,18 @@
               Phiên bản phát hành chính thức trên cửa hàng Google Play dành cho điện thoại Android.
             </p>
 
+            <div class="dl-meta">
+              <span>Kho <strong>Google Play</strong></span>
+              <span>Chờ phát hành</span>
+            </div>
+
             <div class="status-waiting" role="status">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" />
                 <polyline points="12 6 12 12 16 14" />
               </svg>
-              <span>Đang chờ cập nhật lên kho ứng dụng</span>
+              <span class="label-desktop">Đang chờ cập nhật</span>
+              <span class="label-mobile">Chờ cập nhật</span>
             </div>
           </article>
 
@@ -1617,12 +1641,18 @@
               Phiên bản dành riêng cho iPhone và iPad đang được hoàn thiện cho cửa hàng App Store.
             </p>
 
+            <div class="dl-meta">
+              <span>Kho <strong>App Store</strong></span>
+              <span>Chờ phát hành</span>
+            </div>
+
             <div class="status-waiting" role="status">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" />
                 <polyline points="12 6 12 12 16 14" />
               </svg>
-              <span>Đang chờ cập nhật lên kho ứng dụng</span>
+              <span class="label-desktop">Đang chờ cập nhật</span>
+              <span class="label-mobile">Chờ cập nhật</span>
             </div>
           </article>
 
