@@ -9,6 +9,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -19,20 +20,45 @@ import {
   openBraveStorePage,
   openUrlInBrave,
 } from '../services/braveBrowser';
+import {
+  KARAOKE_TONE_OPTIONS,
+  loadSongTone,
+  saveSongTone,
+  type KaraokeToneId,
+} from '../services/preferences';
 import type { AppTheme } from '../theme/colors';
 import type { SongSearchResult } from '../types/song';
 import { HighlightedSnippet } from './HighlightedSnippet';
 
 const BRAVE_INSTALL_AUTO_OPEN_WINDOW_MS = 10 * 60 * 1000;
 
-function buildMobileYouTubeKaraokeUrl(targetSong: SongSearchResult): string {
+function getToneQuerySuffix(tone: KaraokeToneId): string {
+  return (
+    KARAOKE_TONE_OPTIONS.find((opt) => opt.id === tone)?.querySuffix ?? ''
+  );
+}
+
+function buildKaraokeQueryString(
+  targetSong: SongSearchResult,
+  tone: KaraokeToneId
+): string {
   const primaryArtist =
     targetSong.artists[0] && targetSong.artists[0] !== 'Nhiều ca sĩ'
       ? targetSong.artists[0]
       : '';
-  const searchQuery = encodeURIComponent(
-    `${targetSong.title} ${primaryArtist} karaoke`.trim(),
+  const toneSuffix = getToneQuerySuffix(tone);
+  return encodeURIComponent(
+    `${targetSong.title} ${primaryArtist} karaoke ${toneSuffix}`
+      .replace(/\s+/g, ' ')
+      .trim()
   );
+}
+
+function buildMobileYouTubeKaraokeUrl(
+  targetSong: SongSearchResult,
+  tone: KaraokeToneId
+): string {
+  const searchQuery = buildKaraokeQueryString(targetSong, tone);
   return `https://m.youtube.com/results?search_query=${searchQuery}`;
 }
 
@@ -57,6 +83,8 @@ export function KaraokeDetailSheet({
 }: KaraokeDetailSheetProps) {
   const [copied, setCopied] = useState(false);
   const [braveInstalled, setBraveInstalled] = useState(false);
+  const [selectedTone, setSelectedTone] = useState<KaraokeToneId>('standard');
+  const selectedToneRef = useRef<KaraokeToneId>('standard');
   const pendingBraveInstallAtRef = useRef<number | null>(null);
   const autoOpenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isLaunchingBraveRef = useRef(false);
@@ -75,14 +103,23 @@ export function KaraokeDetailSheet({
   }, []);
 
   useEffect(() => {
+    let active = true;
     setCopied(false);
+    setSelectedTone('standard');
+    selectedToneRef.current = 'standard';
     pendingBraveInstallAtRef.current = null;
     isLaunchingBraveRef.current = false;
     clearAutoOpenTimer();
     if (song) {
       void refreshBraveStatus();
+      void loadSongTone(song.title).then((savedTone) => {
+        if (!active) return;
+        setSelectedTone(savedTone);
+        selectedToneRef.current = savedTone;
+      });
     }
     return () => {
+      active = false;
       clearAutoOpenTimer();
     };
   }, [song?.id, song, refreshBraveStatus, clearAutoOpenTimer]);
@@ -105,7 +142,10 @@ export function KaraokeDetailSheet({
 
         clearAutoOpenTimer();
         autoOpenTimerRef.current = setTimeout(() => {
-          const mobileYouTubeUrl = buildMobileYouTubeKaraokeUrl(song);
+          const mobileYouTubeUrl = buildMobileYouTubeKaraokeUrl(
+            song,
+            selectedToneRef.current
+          );
           void openUrlInBrave(mobileYouTubeUrl).then((opened) => {
             if (opened) {
               onSingSong?.(song);
@@ -128,12 +168,11 @@ export function KaraokeDetailSheet({
     }
   };
 
-  const buildKaraokeSearchQuery = () => {
-    const primaryArtist =
-      song.artists[0] && song.artists[0] !== 'Nhiều ca sĩ'
-        ? song.artists[0]
-        : '';
-    return encodeURIComponent(`${song.title} ${primaryArtist} karaoke`.trim());
+  const handleSelectTone = (tone: KaraokeToneId) => {
+    triggerHaptic();
+    setSelectedTone(tone);
+    selectedToneRef.current = tone;
+    void saveSongTone(song.title, tone);
   };
 
   const handleCopyTitle = async () => {
@@ -147,7 +186,7 @@ export function KaraokeDetailSheet({
   const handleOpenYouTubeKaraoke = async () => {
     triggerHaptic();
     onSingSong?.(song);
-    const searchQuery = buildKaraokeSearchQuery();
+    const searchQuery = buildKaraokeQueryString(song, selectedTone);
     const url = `https://www.youtube.com/results?search_query=${searchQuery}`;
     await Linking.openURL(url);
   };
@@ -159,7 +198,7 @@ export function KaraokeDetailSheet({
     isLaunchingBraveRef.current = true;
     try {
       triggerHaptic();
-      const mobileYouTubeUrl = buildMobileYouTubeKaraokeUrl(song);
+      const mobileYouTubeUrl = buildMobileYouTubeKaraokeUrl(song, selectedTone);
       const installed = await checkBraveInstalled();
 
       if (installed) {
@@ -308,6 +347,77 @@ export function KaraokeDetailSheet({
               />
             </View>
           )}
+
+          {/* 1-Tap Karaoke Tone Selector with per-song memory */}
+          <View style={styles.toneSection}>
+            <View style={styles.toneHeaderRow}>
+              <View style={styles.toneLabelRow}>
+                <Ionicons
+                  name="options-outline"
+                  size={14}
+                  color={theme.textSecondary}
+                />
+                <Text
+                  style={[styles.toneLabel, { color: theme.textSecondary }]}
+                >
+                  Chọn tông hát
+                </Text>
+              </View>
+              {selectedTone !== 'standard' && (
+                <View
+                  style={[
+                    styles.toneSavedBadge,
+                    { backgroundColor: theme.accentSoft },
+                  ]}
+                >
+                  <Ionicons name="checkmark" size={12} color={theme.accent} />
+                  <Text
+                    style={[styles.toneSavedText, { color: theme.accent }]}
+                  >
+                    Đã nhớ tông
+                  </Text>
+                </View>
+              )}
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.toneChipsRow}
+            >
+              {KARAOKE_TONE_OPTIONS.map((option) => {
+                const active = selectedTone === option.id;
+                return (
+                  <Pressable
+                    key={option.id}
+                    onPress={() => handleSelectTone(option.id)}
+                    style={({ pressed }) => [
+                      styles.toneChip,
+                      {
+                        backgroundColor: active
+                          ? theme.accent
+                          : theme.surfaceSecondary,
+                        borderColor: active ? theme.accent : theme.cardBorder,
+                        opacity: pressed ? 0.78 : 1,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.toneChipText,
+                        {
+                          color: active
+                            ? theme.accentTextOnFill
+                            : theme.textPrimary,
+                        },
+                      ]}
+                    >
+                      {option.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
 
           {/* Primary Action 1: Open YouTube Karaoke (with ads) */}
           <Pressable
@@ -550,8 +660,52 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.3,
   },
+  toneSection: {
+    marginTop: 16,
+  },
+  toneHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  toneLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  toneLabel: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  toneSavedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  toneSavedText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  toneChipsRow: {
+    gap: 8,
+    paddingRight: 4,
+  },
+  toneChip: {
+    paddingHorizontal: 13,
+    paddingVertical: 7.5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  toneChipText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
   primaryButton: {
-    marginTop: 18,
+    marginTop: 16,
     height: 52,
     borderRadius: 16,
     flexDirection: 'row',

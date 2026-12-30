@@ -1,7 +1,7 @@
 # vKara — Ứng dụng tra cứu bài hát Karaoke theo lời & giọng nói
 
 > **Trang tải ứng dụng chính thức:** [https://vkara.pages.dev](https://vkara.pages.dev)  
-> **Phiên bản mới nhất:** `v1.1.21` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
+> **Phiên bản mới nhất:** `v1.1.22` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
 
 ---
 
@@ -9,6 +9,7 @@
 
 | Phiên bản | Ngày | Cập nhật nổi bật |
 | :--- | :--- | :--- |
+| **`v1.1.22`** | 30/12/2026 | Tự động đồng bộ bài hát mới người dùng tìm thấy lên kho bài hát chung (qua Cloudflare Pages Function `/api/contribute-song` kèm bộ lọc chống rác & chống trùng lặp 4 lớp); thêm **chọn Tông 1 chạm** (`Chuẩn / Tone Nam / Tone Nữ / Song ca / Remix`) có **nhớ tông theo từng bài**; thêm công tắc chuyển giao diện **Mặc định / Sáng / Tối** ngay trong app; thêm mục **Hôm nay hát gì? / Đổi gợi ý** từ toàn kho và đồng bộ giao diện **Midnight Rose** lên `vkara.pages.dev`. |
 | **`v1.1.21`** | 29/12/2026 | Đồng bộ **100% đúng demo chuyển cảnh mở app**: thu chuẩn kích thước `splash-icon.png` (296/1024px) khớp đúng `112dp` trên màn intro để hết chớp thu nhỏ từ ngoài vào trong; hiệu ứng **banh mượt từ trong ra ngoài** (`0.78 → 1.0 → 1.09`), **2 vòng sóng âm hồng**, **3 chấm `...` nhấp nháy bên dưới** trên `HUY NGUYỄN`, giữ 60fps bằng `useNativeDriver: true` và dời nạp SQLite/mạng (`620–980ms`). |
 | **`v1.1.20`** | 29/12/2026 | Chuyển **màn hình giới thiệu (`SplashIntroOverlay`)** sang **`Modal` toàn màn hình native** (`statusBarTranslucent`, `overFullScreen`, `hardwareAccelerated`) — khắc phục triệt để lỗi bị đẩy xuống nửa dưới màn hình trên Android, tăng khoảng trống né thanh điều hướng 3 nút và giữ chuyển cảnh mượt 60fps. |
 | **`v1.1.19`** | 29/12/2026 | Tối ưu chuyển cảnh mở app **`SplashIntroOverlay` mượt 60fps** (bỏ phóng to toàn bộ danh sách Home gây khựng GPU, giảm lớp animation/bóng đổ nặng và dời nạp SQLite/mạng về sau `450–650ms` trong lúc màn giới thiệu đang hiện). |

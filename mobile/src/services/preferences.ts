@@ -11,6 +11,8 @@ const KEYS = {
   LAST_SYNCED_AT: 'tim_karaoke_last_synced_at_v1',
   LAST_GITHUB_CATALOG_VERSION: 'tim_karaoke_github_catalog_version_v1',
   DISMISSED_APP_UPDATE_VERSION: 'tim_karaoke_dismissed_app_update_version_v1',
+  THEME_PREFERENCE: 'vkara_theme_preference_v1',
+  SONG_TONE_MAP: 'vkara_song_tone_map_v1',
 };
 
 const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL || '';
@@ -302,3 +304,107 @@ export function clearHistoryByMode(
   });
   return pruneSongHistory(next);
 }
+
+export type ThemePreference = 'system' | 'light' | 'dark';
+
+export async function loadThemePreference(): Promise<ThemePreference> {
+  try {
+    const raw = await AsyncStorage.getItem(KEYS.THEME_PREFERENCE);
+    if (raw === 'light' || raw === 'dark' || raw === 'system') {
+      return raw;
+    }
+    return 'system';
+  } catch {
+    return 'system';
+  }
+}
+
+export async function saveThemePreference(
+  mode: ThemePreference
+): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.THEME_PREFERENCE, mode);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export type KaraokeToneId = 'standard' | 'male' | 'female' | 'duet' | 'remix';
+
+export interface KaraokeToneOption {
+  id: KaraokeToneId;
+  label: string;
+  querySuffix: string;
+}
+
+export const KARAOKE_TONE_OPTIONS: KaraokeToneOption[] = [
+  { id: 'standard', label: 'Chuẩn', querySuffix: '' },
+  { id: 'male', label: 'Tone Nam', querySuffix: 'tone nam' },
+  { id: 'female', label: 'Tone Nữ', querySuffix: 'tone nữ' },
+  { id: 'duet', label: 'Song ca', querySuffix: 'song ca' },
+  { id: 'remix', label: 'Remix', querySuffix: 'remix' },
+];
+
+const MAX_STORED_TONES = 250;
+let cachedToneMap: Record<string, KaraokeToneId> | null = null;
+
+async function getSongToneMap(): Promise<Record<string, KaraokeToneId>> {
+  if (cachedToneMap) return cachedToneMap;
+  try {
+    const raw = await AsyncStorage.getItem(KEYS.SONG_TONE_MAP);
+    if (!raw) {
+      cachedToneMap = {};
+      return cachedToneMap;
+    }
+    const parsed = JSON.parse(raw) as Record<string, KaraokeToneId>;
+    cachedToneMap = parsed && typeof parsed === 'object' ? parsed : {};
+    return cachedToneMap;
+  } catch {
+    cachedToneMap = {};
+    return cachedToneMap;
+  }
+}
+
+export async function loadSongTone(songTitle: string): Promise<KaraokeToneId> {
+  const key = normalizeVietnamese(songTitle);
+  if (!key) return 'standard';
+  const map = await getSongToneMap();
+  const saved = map[key];
+  if (
+    saved === 'standard' ||
+    saved === 'male' ||
+    saved === 'female' ||
+    saved === 'duet' ||
+    saved === 'remix'
+  ) {
+    return saved;
+  }
+  return 'standard';
+}
+
+export async function saveSongTone(
+  songTitle: string,
+  tone: KaraokeToneId
+): Promise<void> {
+  const key = normalizeVietnamese(songTitle);
+  if (!key) return;
+  const map = { ...(await getSongToneMap()) };
+  if (tone === 'standard') {
+    delete map[key];
+  } else {
+    map[key] = tone;
+  }
+
+  const entries = Object.entries(map);
+  const trimmed =
+    entries.length > MAX_STORED_TONES
+      ? Object.fromEntries(entries.slice(entries.length - MAX_STORED_TONES))
+      : map;
+  cachedToneMap = trimmed;
+  try {
+    await AsyncStorage.setItem(KEYS.SONG_TONE_MAP, JSON.stringify(trimmed));
+  } catch {
+    // ignore storage errors
+  }
+}
+

@@ -111,10 +111,10 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Khắc phục triệt để lỗi bấm nút **Mở Karaoke trên Brave (Không quảng cáo)** trên Android 13/14/15+ bị quay lại CH Play dù máy đã cài sẵn Brave (dùng đúng chuẩn `IntentDispatcher` + `CATEGORY_BROWSABLE` + `FLAG_ACTIVITY_NEW_TASK`).
-            - Nâng cấp mục **Bài hát quen thuộc**: hiển thị đầy đủ toàn bộ bài hát theo từng mục (`Tất cả`, `Nhạc Việt`, `Nhạc ngoại lời Việt`), sắp xếp theo thứ tự bảng chữ cái **A–Z** và phân trang gọn gàng 20 bài/trang (`1`, `2`, `3`...).
-            - Siết chặt độ chính xác tìm kiếm theo lời: loại bỏ bài gợi ý lạc đề không chứa lời hát, bỏ lỗi ghép sai câu hát tìm kiếm lên bài khác, và sửa lỗi tách tên bài dạng `Ca sĩ | Tên bài` hoặc `Full Tone Nữ`.
-            - Ẩn số lượng bài hát ở thanh trạng thái **Online/Offline** và gọn lại thông báo cập nhật kho bài hát thành *"Kho bài hát là mới nhất"*.
+            - Thêm chọn **Tông 1 chạm** (`Chuẩn`, `Tone Nam`, `Tone Nữ`, `Song ca`, `Remix`) ngay trong bảng chi tiết bài hát và **tự động ghi nhớ tông riêng cho từng bài** ở lần hát sau.
+            - Thêm tùy chọn chuyển giao diện **Mặc định / Sáng (Pearl Studio) / Tối (Midnight Rose)** trực tiếp ngay trong tab **Tác giả & Cập nhật**.
+            - Thêm mục **Hôm nay hát gì? / Đổi gợi ý** chọn ngẫu nhiên 5 bài hay từ toàn bộ kho bài hát theo từng thể loại, đồng thời tự động đóng góp bài hát mới người dùng tìm thấy vào kho dữ liệu chung qua bộ lọc chống trùng 4 lớp.
+            - Đồng bộ trọn bộ giao diện **Midnight Rose** (kèm công tắc Sáng/Tối) lên trang giới thiệu `vkara.pages.dev`.
           files: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk
           draft: false
           prerelease: false

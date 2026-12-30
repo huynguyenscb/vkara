@@ -409,6 +409,34 @@ class OfflineSongDatabase {
     return typeof limit === 'number' ? mapped.slice(0, limit) : mapped;
   }
 
+  async getRandomCatalogSongs(
+    category: FilterCategory = 'all',
+    count = 5,
+    excludeIds?: Set<string>
+  ): Promise<SongSearchResult[]> {
+    const fullCatalog = await this.getCatalogSongs(category);
+    if (fullCatalog.length === 0) return [];
+
+    const freshPool =
+      excludeIds && excludeIds.size > 0
+        ? fullCatalog.filter((song) => !excludeIds.has(song.id))
+        : fullCatalog;
+
+    const sourcePool =
+      freshPool.length >= count ? [...freshPool] : [...fullCatalog];
+
+    // Fisher-Yates partial shuffle for unbiased random picks across the entire catalog
+    const targetCount = Math.min(count, sourcePool.length);
+    for (let i = 0; i < targetCount; i += 1) {
+      const randIdx = i + Math.floor(Math.random() * (sourcePool.length - i));
+      const tmp = sourcePool[i];
+      sourcePool[i] = sourcePool[randIdx];
+      sourcePool[randIdx] = tmp;
+    }
+
+    return sourcePool.slice(0, targetCount);
+  }
+
   async getStats(): Promise<OfflineCatalogStats> {
     await this.init();
 

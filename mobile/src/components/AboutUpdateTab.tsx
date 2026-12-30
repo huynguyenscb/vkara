@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -22,6 +23,7 @@ import {
   CURRENT_APP_VERSION,
   type GitHubUpdateResult,
 } from '../services/githubUpdater';
+import type { ThemePreference } from '../services/preferences';
 import type { AppTheme } from '../theme/colors';
 import type { OfflineCatalogStats } from '../types/song';
 
@@ -30,8 +32,20 @@ const IS_PLAY_STORE_BUILD = process.env.EXPO_PUBLIC_DISTRIBUTION === 'play';
 const PLAY_STORE_URL =
   'https://play.google.com/store/apps/details?id=com.vkara.app';
 
+const THEME_OPTIONS: {
+  key: ThemePreference;
+  label: string;
+  icon: 'phone-portrait-outline' | 'sunny-outline' | 'moon-outline';
+}[] = [
+  { key: 'system', label: 'Mặc định', icon: 'phone-portrait-outline' },
+  { key: 'light', label: 'Sáng', icon: 'sunny-outline' },
+  { key: 'dark', label: 'Tối', icon: 'moon-outline' },
+];
+
 interface AboutUpdateTabProps {
   theme: AppTheme;
+  themePreference: ThemePreference;
+  onChangeThemePreference: (mode: ThemePreference) => void;
   stats: OfflineCatalogStats;
   updating: boolean;
   lastResult: GitHubUpdateResult | null;
@@ -53,6 +67,8 @@ function formatBytes(bytes: number): string {
 
 export function AboutUpdateTab({
   theme,
+  themePreference,
+  onChangeThemePreference,
   stats,
   updating,
   lastResult,
@@ -239,6 +255,95 @@ export function AboutUpdateTab({
           Ứng dụng tìm tên bài hát karaoke nhanh theo lời bài hát, hỗ trợ tra
           cứu thông minh và đồng bộ trực tiếp trên ứng dụng.
         </Text>
+      </View>
+
+      {/* Appearance / Theme Switcher Card */}
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: theme.surface,
+            borderColor: theme.cardBorder,
+            shadowColor: theme.shadowColor,
+            shadowOpacity: theme.isDark ? 0.3 : 0.07,
+          },
+        ]}
+      >
+        <View style={styles.themeHeaderRow}>
+          <View style={styles.updateTitleRowNoMargin}>
+            <View
+              style={[
+                styles.updateIconBubble,
+                { backgroundColor: theme.iconBubbleBg },
+              ]}
+            >
+              <Ionicons
+                name={theme.isDark ? 'moon-outline' : 'sunny-outline'}
+                size={18}
+                color={theme.iconBubbleIcon}
+              />
+            </View>
+            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
+              Giao diện
+            </Text>
+          </View>
+          <Text style={[styles.themeModeTag, { color: theme.textTertiary }]}>
+            {theme.isDark ? 'Midnight Rose' : 'Pearl Studio'}
+          </Text>
+        </View>
+
+        <View
+          style={[
+            styles.themeSegmentTrack,
+            {
+              backgroundColor: theme.surfaceSecondary,
+              borderColor: theme.cardBorder,
+            },
+          ]}
+        >
+          {THEME_OPTIONS.map((opt) => {
+            const active = themePreference === opt.key;
+            return (
+              <Pressable
+                key={opt.key}
+                onPress={() => {
+                  if (Platform.OS !== 'web') {
+                    void Haptics.selectionAsync();
+                  }
+                  onChangeThemePreference(opt.key);
+                }}
+                style={({ pressed }) => [
+                  styles.themeSegmentBtn,
+                  active && {
+                    backgroundColor: theme.accent,
+                  },
+                  pressed && !active && { opacity: 0.72 },
+                ]}
+              >
+                <Ionicons
+                  name={opt.icon}
+                  size={15}
+                  color={
+                    active ? theme.accentTextOnFill : theme.textSecondary
+                  }
+                />
+                <Text
+                  style={[
+                    styles.themeSegmentText,
+                    {
+                      color: active
+                        ? theme.accentTextOnFill
+                        : theme.textPrimary,
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {opt.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       {/* Update Card */}
@@ -810,6 +915,42 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     marginBottom: 8,
+  },
+  updateTitleRowNoMargin: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  themeHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  themeModeTag: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  themeSegmentTrack: {
+    flexDirection: 'row',
+    borderRadius: 15,
+    borderWidth: 1,
+    padding: 4,
+    gap: 4,
+  },
+  themeSegmentBtn: {
+    flex: 1,
+    height: 40,
+    borderRadius: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 6,
+  },
+  themeSegmentText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   sectionTitle: {
     fontSize: 18,

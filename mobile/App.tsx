@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -25,6 +26,7 @@ import { SongResultRow } from './src/components/SongResultRow';
 import { SplashIntroOverlay } from './src/components/SplashIntroOverlay';
 import { SyncSheetModal } from './src/components/SyncSheetModal';
 import { searchOnlineSongs } from './src/services/apiClient';
+import { contributeSongToSharedCatalog } from './src/services/catalogContributor';
 import { flushPendingFeedback } from './src/services/feedbackService';
 import {
   type AppReleaseCheckResult,
@@ -44,6 +46,7 @@ import {
   loadRecentSearches,
   loadSavedSongs,
   loadSongHistory,
+  loadThemePreference,
   mergeSongHistoryEntry,
   persistSavedSongs,
   persistSongHistory,
@@ -52,6 +55,8 @@ import {
   saveLastGithubCatalogVersion,
   saveLastSyncedAt,
   saveRecentSearches,
+  saveThemePreference,
+  type ThemePreference,
   toggleFavoriteHistoryItem,
 } from './src/services/preferences';
 import { useVoiceSearch } from './src/hooks/useVoiceSearch';
@@ -121,7 +126,12 @@ function compareVietnameseTitles(a: string, b: string): number {
 
 function KaraokeSearchScreen() {
   const colorScheme = useColorScheme();
-  const theme = colorScheme === 'dark' ? DARK_THEME : LIGHT_THEME;
+  const [themePreference, setThemePreference] =
+    useState<ThemePreference>('system');
+  const isDarkTheme =
+    themePreference === 'dark' ||
+    (themePreference === 'system' && colorScheme === 'dark');
+  const theme = isDarkTheme ? DARK_THEME : LIGHT_THEME;
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<FilterCategory>('all');
@@ -130,6 +140,8 @@ function KaraokeSearchScreen() {
   const [suggestions, setSuggestions] = useState<SongSearchResult[]>(() =>
     offlineDb.getInitialSeedSuggestions('all', FAMILIAR_MAX_ITEMS)
   );
+  const [todayPicks, setTodayPicks] = useState<SongSearchResult[]>([]);
+  const [showTodayPicks, setShowTodayPicks] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [savedSongs, setSavedSongs] = useState<SongSearchResult[]>([]);
   const [stats, setStats] = useState<OfflineCatalogStats>({
@@ -176,6 +188,11 @@ function KaraokeSearchScreen() {
     setShowSplashIntro(false);
   }, []);
 
+  const handleChangeThemePreference = useCallback((mode: ThemePreference) => {
+    setThemePreference(mode);
+    void saveThemePreference(mode);
+  }, []);
+
   const searchRequestId = useRef(0);
   const lastNetworkProbeRef = useRef(0);
   const didMountCategoryRef = useRef(false);
@@ -205,6 +222,17 @@ function KaraokeSearchScreen() {
     },
     []
   );
+
+  // Load saved light/dark/system preference immediately while splash plays so there is zero flash
+  useEffect(() => {
+    let active = true;
+    void loadThemePreference().then((savedMode) => {
+      if (active) setThemePreference(savedMode);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -305,7 +333,23 @@ function KaraokeSearchScreen() {
     void offlineDb
       .getCatalogSongs(category, FAMILIAR_MAX_ITEMS)
       .then((catalogSongs) => setSuggestions(catalogSongs));
-  }, [category]);
+    if (showTodayPicks) {
+      void offlineDb
+        .getRandomCatalogSongs(category, 5)
+        .then((picks) => setTodayPicks(picks));
+    }
+  }, [category, showTodayPicks]);
+
+  const handleShuffleTodayPicks = useCallback(() => {
+    if (Platform.OS !== 'web') {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    const prevIds = new Set(todayPicks.map((s) => s.id));
+    setShowTodayPicks(true);
+    void offlineDb
+      .getRandomCatalogSongs(category, 5, prevIds)
+      .then((picks) => setTodayPicks(picks));
+  }, [category, todayPicks]);
 
   const handleVoiceTranscript = useCallback((text: string, isFinal: boolean) => {
     setQuery(text);
@@ -551,6 +595,7 @@ function KaraokeSearchScreen() {
       recordRecentQuery(cleanQuery);
     }
     recordSongHabit(song, 'view', cleanQuery);
+    void contributeSongToSharedCatalog(song, isOnline);
     setSelectedSong(song);
   };
 
@@ -861,6 +906,8 @@ function KaraokeSearchScreen() {
       {activeTab === 'about' ? (
         <AboutUpdateTab
           theme={theme}
+          themePreference={themePreference}
+          onChangeThemePreference={handleChangeThemePreference}
           stats={stats}
           updating={githubUpdating}
           lastResult={githubUpdateResult}
@@ -1289,6 +1336,157 @@ function KaraokeSearchScreen() {
                 </View>
               </View>
             )}
+
+            {/* Today's Random Karaoke Discovery ("Hôm nay hát gì?" / "Đổi gợi ý") */}
+            <View style={styles.sectionBlock}>
+              {showTodayPicks && todayPicks.length > 0 ? (
+                <>
+                  <View style={styles.sectionHeaderRow}>
+                    <View style={styles.todayTitleRow}>
+                      <Ionicons
+                        name="sparkles"
+                        size={17}
+                        color={theme.accent}
+                      />
+                      <Text
+                        style={[
+                          styles.sectionTitle,
+                          { color: theme.textPrimary },
+                        ]}
+                      >
+                        Hôm nay hát gì?
+                      </Text>
+                    </View>
+                    <View style={styles.todayHeaderActions}>
+                      <Pressable
+                        onPress={handleShuffleTodayPicks}
+                        hitSlop={6}
+                        style={({ pressed }) => [
+                          styles.shufflePillBtn,
+                          {
+                            backgroundColor: theme.accentSoft,
+                            borderColor: theme.glassBorder,
+                            opacity: pressed ? 0.72 : 1,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name="shuffle"
+                          size={14}
+                          color={theme.accent}
+                        />
+                        <Text
+                          style={[
+                            styles.shufflePillText,
+                            { color: theme.accent },
+                          ]}
+                        >
+                          Đổi gợi ý
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => setShowTodayPicks(false)}
+                        hitSlop={8}
+                        accessibilityLabel="Ẩn gợi ý hôm nay"
+                        style={({ pressed }) => [
+                          styles.todayCloseBtn,
+                          {
+                            backgroundColor: theme.surfaceSecondary,
+                            opacity: pressed ? 0.7 : 1,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name="close"
+                          size={14}
+                          color={theme.textSecondary}
+                        />
+                      </Pressable>
+                    </View>
+                  </View>
+
+                  <View style={styles.songCardsStack}>
+                    {todayPicks.map((song, idx) => (
+                      <SongResultRow
+                        key={`today-${song.id}`}
+                        song={song}
+                        query=""
+                        theme={theme}
+                        isLast={idx === todayPicks.length - 1}
+                        isSaved={savedIds.has(song.id)}
+                        onPress={handleSelectSong}
+                      />
+                    ))}
+                  </View>
+                </>
+              ) : (
+                <Pressable
+                  onPress={handleShuffleTodayPicks}
+                  style={({ pressed }) => [
+                    styles.todayPromptCard,
+                    {
+                      backgroundColor: theme.surface,
+                      borderColor: theme.glassBorder,
+                      shadowColor: theme.shadowColor,
+                      shadowOpacity: theme.isDark ? 0.28 : 0.06,
+                      opacity: pressed ? 0.84 : 1,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.todayIconBubble,
+                      { backgroundColor: theme.iconBubbleBg },
+                    ]}
+                  >
+                    <Ionicons
+                      name="sparkles"
+                      size={18}
+                      color={theme.iconBubbleIcon}
+                    />
+                  </View>
+                  <View style={styles.todayPromptTextWrap}>
+                    <Text
+                      style={[
+                        styles.todayPromptTitle,
+                        { color: theme.textPrimary },
+                      ]}
+                    >
+                      Hôm nay hát gì?
+                    </Text>
+                    <Text
+                      style={[
+                        styles.todayPromptSub,
+                        { color: theme.textSecondary },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      Gợi ý ngẫu nhiên 5 bài hay từ toàn kho
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.todayActionPill,
+                      { backgroundColor: theme.accent },
+                    ]}
+                  >
+                    <Ionicons
+                      name="shuffle"
+                      size={14}
+                      color={theme.accentTextOnFill}
+                    />
+                    <Text
+                      style={[
+                        styles.todayActionPillText,
+                        { color: theme.accentTextOnFill },
+                      ]}
+                    >
+                      Đổi gợi ý
+                    </Text>
+                  </View>
+                </Pressable>
+              )}
+            </View>
 
             {/* Fast A-Z Paginated Song Directory (up to 6 pages, 20 songs per page) */}
             {pagedFamiliarSongs.length > 0 && (
@@ -1964,5 +2162,79 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     paddingHorizontal: 2,
+  },
+  todayTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  todayHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  shufflePillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  shufflePillText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  todayCloseBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  todayPromptCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 11,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  todayIconBubble: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  todayPromptTextWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  todayPromptTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+  },
+  todayPromptSub: {
+    fontSize: 12.5,
+    marginTop: 2,
+  },
+  todayActionPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  todayActionPillText: {
+    fontSize: 12.5,
+    fontWeight: '700',
   },
 });
