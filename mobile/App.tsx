@@ -25,6 +25,8 @@ import { SavedSongsModal } from './src/components/SavedSongsModal';
 import { SongResultRow } from './src/components/SongResultRow';
 import { SplashIntroOverlay } from './src/components/SplashIntroOverlay';
 import { SyncSheetModal } from './src/components/SyncSheetModal';
+import { Top100ChartView } from './src/components/Top100ChartView';
+import { type AppLanguage, getTranslations } from './src/i18n/translations';
 import { searchOnlineSongs } from './src/services/apiClient';
 import { contributeSongToSharedCatalog } from './src/services/catalogContributor';
 import { flushPendingFeedback } from './src/services/feedbackService';
@@ -41,6 +43,7 @@ import { offlineDb } from './src/services/offlineDb';
 import {
   clearHistoryByMode,
   loadApiBaseUrl,
+  loadAppLanguage,
   loadDismissedUpdateVersion,
   loadLastGithubCatalogVersion,
   loadLastSyncedAt,
@@ -52,6 +55,7 @@ import {
   persistSavedSongs,
   persistSongHistory,
   removeHistoryItemFromMode,
+  saveAppLanguage,
   saveDismissedUpdateVersion,
   saveLastGithubCatalogVersion,
   saveLastSyncedAt,
@@ -136,6 +140,9 @@ function KaraokeSearchScreen() {
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<FilterCategory>('all');
+  const [showTop100, setShowTop100] = useState(false);
+  const [language, setLanguage] = useState<AppLanguage>('vi');
+  const t = useMemo(() => getTranslations(language), [language]);
   const [familiarPage, setFamiliarPage] = useState(1);
   const [results, setResults] = useState<SongSearchResult[]>([]);
   const [suggestions, setSuggestions] = useState<SongSearchResult[]>(() =>
@@ -194,6 +201,17 @@ function KaraokeSearchScreen() {
     void saveThemePreference(mode);
   }, []);
 
+  const handleToggleLanguage = useCallback(() => {
+    if (Platform.OS !== 'web') {
+      void Haptics.selectionAsync().catch(() => {});
+    }
+    setLanguage((prev) => {
+      const next: AppLanguage = prev === 'vi' ? 'en' : 'vi';
+      void saveAppLanguage(next);
+      return next;
+    });
+  }, []);
+
   const searchRequestId = useRef(0);
   const lastNetworkProbeRef = useRef(0);
   const didMountCategoryRef = useRef(false);
@@ -224,10 +242,15 @@ function KaraokeSearchScreen() {
     []
   );
 
-  // Load saved light/dark/system preference immediately while splash plays so there is zero flash
+  // Load saved light/dark/system preference & language immediately while splash plays
   useEffect(() => {
     let active = true;
     void loadThemePreference().then((savedMode) => {
+      if (active) setThemePreference(savedMode);
+    });
+    void loadAppLanguage().then((savedLang) => {
+      if (active) setLanguage(savedLang);
+    });
       if (active) setThemePreference(savedMode);
     });
     return () => {
@@ -877,9 +900,9 @@ function KaraokeSearchScreen() {
           )}
           <Text style={[styles.appTitle, { color: theme.textPrimary }]}>
             {activeTab === 'about'
-              ? 'Tác giả'
+              ? t.headerAbout
               : activeTab === 'history'
-              ? 'Lịch sử'
+              ? t.headerHistory
               : 'vKara'}
           </Text>
         </View>
@@ -910,28 +933,27 @@ function KaraokeSearchScreen() {
               ]}
             />
             <Text style={[styles.offlineText, { color: theme.textPrimary }]}>
-              {isOnline ? 'Online' : 'Offline'}
+              {isOnline ? t.statusOnline : t.statusOffline}
             </Text>
           </Pressable>
 
           <Pressable
-            onPress={() => setSavedModalOpen(true)}
+            onPress={handleToggleLanguage}
+            accessibilityLabel={t.langSwitchLabel}
+            hitSlop={6}
             style={({ pressed }) => [
-              styles.bookmarkBtn,
+              styles.langFlagBtn,
               {
                 backgroundColor: theme.surface,
                 borderColor: theme.cardBorder,
-                opacity: pressed ? 0.75 : 1,
+                opacity: pressed ? 0.72 : 1,
               },
             ]}
           >
-            <Ionicons
-              name={savedSongs.length > 0 ? 'bookmark' : 'bookmark-outline'}
-              size={18}
-              color={
-                savedSongs.length > 0 ? theme.accent : theme.textPrimary
-              }
-            />
+            <Text style={styles.langFlagEmoji}>{t.langFlag}</Text>
+            <Text style={[styles.langCodeText, { color: theme.textPrimary }]}>
+              {t.langBadge}
+            </Text>
           </Pressable>
         </View>
       </View>
@@ -954,6 +976,7 @@ function KaraokeSearchScreen() {
       ) : activeTab === 'history' ? (
         <HistoryTab
           theme={theme}
+          t={t}
           history={songHistory}
           savedIds={savedIds}
           onSelectSong={handleSelectSong}
@@ -1080,8 +1103,8 @@ function KaraokeSearchScreen() {
             }}
             placeholder={
               voiceSearch.isListening
-                ? 'Đang nghe... Hãy đọc tên bài hoặc lời hát'
-                : 'Nhập vài chữ hoặc bấm mic để đọc...'
+                ? t.searchListeningPlaceholder
+                : t.searchPlaceholder
             }
             placeholderTextColor={
               voiceSearch.isListening ? theme.youtubeRed : theme.textTertiary
@@ -1217,18 +1240,27 @@ function KaraokeSearchScreen() {
           </View>
         )}
 
-        {/* Minimal Horizontal Filter Pills */}
+        {/* Minimal Horizontal Filter Pills + Top 100 VN Chart Tab */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterRow}
         >
           {FILTER_OPTIONS.map((opt) => {
-            const active = category === opt.key;
+            const active = !showTop100 && category === opt.key;
+            const pillLabel =
+              opt.key === 'all'
+                ? t.filterAll
+                : opt.key === 'vn'
+                ? t.filterVn
+                : t.filterForeignVn;
             return (
               <Pressable
                 key={opt.key}
-                onPress={() => setCategory(opt.key)}
+                onPress={() => {
+                  setShowTop100(false);
+                  setCategory(opt.key);
+                }}
                 style={[
                   styles.filterPill,
                   {
@@ -1247,11 +1279,44 @@ function KaraokeSearchScreen() {
                     },
                   ]}
                 >
-                  {opt.label}
+                  {pillLabel}
                 </Text>
               </Pressable>
             );
           })}
+
+          <Pressable
+            onPress={() => {
+              setQuery('');
+              setShowTop100(true);
+            }}
+            style={[
+              styles.filterPill,
+              styles.top100Pill,
+              {
+                backgroundColor: showTop100
+                  ? theme.accent
+                  : theme.pillBackground,
+                borderColor: showTop100 ? theme.accent : theme.cardBorder,
+              },
+            ]}
+          >
+            <Ionicons
+              name="trophy-outline"
+              size={13}
+              color={showTop100 ? theme.accentTextOnFill : '#F59E0B'}
+            />
+            <Text
+              style={[
+                styles.filterText,
+                {
+                  color: showTop100 ? theme.accentTextOnFill : theme.pillText,
+                },
+              ]}
+            >
+              {t.filterTop100}
+            </Text>
+          </Pressable>
         </ScrollView>
       </View>
 
@@ -1275,7 +1340,7 @@ function KaraokeSearchScreen() {
                       { color: theme.textTertiary },
                     ]}
                   >
-                    {results.length} bài hát phù hợp
+                    {t.resultsCount(results.length)}
                   </Text>
                   {searchingMore && (
                     <View style={styles.resultsExpandingWrap}>
@@ -1286,7 +1351,7 @@ function KaraokeSearchScreen() {
                           { color: theme.textTertiary },
                         ]}
                       >
-                        Đang mở rộng...
+                        {t.resultsExpanding}
                       </Text>
                     </View>
                   )}
@@ -1321,13 +1386,12 @@ function KaraokeSearchScreen() {
                   color={theme.textTertiary}
                 />
                 <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
-                  Chưa tìm thấy bài phù hợp
+                  {t.emptySearchTitle}
                 </Text>
                 <Text
                   style={[styles.emptyHint, { color: theme.textSecondary }]}
                 >
-                  Thử nhập ngắn hơn 3–5 chữ rõ nhất trong điệp khúc, hoặc bấm
-                  mục Offline phía trên để cập nhật thêm bài mới.
+                  {t.emptySearchHint}
                 </Text>
               </View>
             ) : (
@@ -1339,11 +1403,17 @@ function KaraokeSearchScreen() {
                     { color: theme.textSecondary },
                   ]}
                 >
-                  Đang tìm bài hát phù hợp...
+                  {t.searchingMore}
                 </Text>
               </View>
             )}
           </>
+        ) : showTop100 ? (
+          <Top100ChartView
+            theme={theme}
+            t={t}
+            onSelectSong={handleSelectSong}
+          />
         ) : (
           <>
             {/* Recent Searches */}
@@ -1353,7 +1423,7 @@ function KaraokeSearchScreen() {
                   <Text
                     style={[styles.sectionTitle, { color: theme.textPrimary }]}
                   >
-                    Tìm gần đây
+                    {t.recentSearches}
                   </Text>
                   <Pressable
                     onPress={() => {
@@ -1362,7 +1432,7 @@ function KaraokeSearchScreen() {
                     }}
                   >
                     <Text style={[styles.clearLink, { color: theme.accent }]}>
-                      Xóa
+                      {t.clear}
                     </Text>
                   </Pressable>
                 </View>
@@ -1412,7 +1482,7 @@ function KaraokeSearchScreen() {
                           { color: theme.textPrimary },
                         ]}
                       >
-                        Hôm nay hát gì?
+                        {t.todayTitle}
                       </Text>
                     </View>
                     <View style={styles.todayHeaderActions}>
@@ -1439,7 +1509,7 @@ function KaraokeSearchScreen() {
                             { color: theme.accent },
                           ]}
                         >
-                          Đổi gợi ý
+                          {t.todayShuffle}
                         </Text>
                       </Pressable>
                       <Pressable
@@ -1731,7 +1801,7 @@ function KaraokeSearchScreen() {
               },
             ]}
           >
-            Tìm kiếm
+            {t.tabSearch}
           </Text>
         </Pressable>
 
@@ -1760,7 +1830,7 @@ function KaraokeSearchScreen() {
               },
             ]}
           >
-            Lịch sử
+            {t.tabHistory}
           </Text>
         </Pressable>
 
@@ -1802,7 +1872,7 @@ function KaraokeSearchScreen() {
             ]}
             numberOfLines={1}
           >
-            Tác giả &amp; Cập nhật
+            {language === 'en' ? t.tabAbout : 'Tác giả & Cập nhật'}
           </Text>
         </Pressable>
       </View>
@@ -1945,6 +2015,28 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  langFlagBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 36,
+    paddingHorizontal: 10,
+    borderRadius: 18,
+    borderWidth: 1,
+  },
+  langFlagEmoji: {
+    fontSize: 15,
+  },
+  langCodeText: {
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+  },
+  top100Pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   searchSection: {
     paddingHorizontal: 16,

@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import type { Translations } from '../i18n/translations';
 import { MAX_RECENT_HISTORY_ITEMS } from '../services/preferences';
 import type { AppTheme } from '../theme/colors';
 import type { SongHistoryItem, SongSearchResult } from '../types/song';
@@ -17,6 +18,7 @@ export type HistoryMode = 'recent' | 'frequent';
 
 interface HistoryTabProps {
   theme: AppTheme;
+  t?: Translations;
   history: SongHistoryItem[];
   savedIds: Set<string>;
   onSelectSong: (song: SongSearchResult) => void;
@@ -49,6 +51,7 @@ function formatRelativeTime(iso: string): string {
 
 export function HistoryTab({
   theme,
+  t,
   history,
   savedIds,
   onSelectSong,
@@ -131,7 +134,7 @@ export function HistoryTab({
                 },
               ]}
             >
-              Gần đây
+              {t?.historyRecent ?? 'Gần đây'}
             </Text>
           </Pressable>
           <Pressable
@@ -162,8 +165,8 @@ export function HistoryTab({
               ]}
             >
               {favoriteItems.length > 0
-                ? `Hay hát (${favoriteItems.length})`
-                : 'Hay hát'}
+                ? `${t?.historyFavorites ?? 'Hay hát'} (${favoriteItems.length})`
+                : t?.historyFavorites ?? 'Hay hát'}
             </Text>
           </Pressable>
         </View>
@@ -175,7 +178,7 @@ export function HistoryTab({
             style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1 })}
           >
             <Text style={[styles.clearText, { color: theme.accent }]}>
-              Xóa tất cả
+              {t?.historyClear ?? 'Xóa tất cả'}
             </Text>
           </Pressable>
         )}
@@ -183,7 +186,11 @@ export function HistoryTab({
 
       <Text style={[styles.helperText, { color: theme.textSecondary }]}>
         {mode === 'recent'
-          ? `Bấm biểu tượng trái tim để lưu bài vào mục Hay hát. Danh sách gần đây tự động giữ tối đa ${MAX_RECENT_HISTORY_ITEMS} bài mới nhất để tiết kiệm bộ nhớ.`
+          ? t
+            ? t.historyRecentHint(MAX_RECENT_HISTORY_ITEMS)
+            : `Bấm biểu tượng trái tim để lưu bài vào mục Hay hát. Danh sách gần đây tự động giữ tối đa ${MAX_RECENT_HISTORY_ITEMS} bài mới nhất để tiết kiệm bộ nhớ.`
+          : t
+          ? t.historyFavHint
           : 'Các bài hát bạn đã thả tim hay hát sẽ luôn được lưu sẵn trên máy để mở nhanh kể cả khi mất mạng.'}
       </Text>
 
@@ -211,13 +218,15 @@ export function HistoryTab({
           </View>
           <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
             {mode === 'recent'
-              ? 'Chưa có lịch sử gần đây'
-              : 'Chưa có bài hát hay hát'}
+              ? t?.historyEmptyRecentTitle ?? 'Chưa có lịch sử gần đây'
+              : t?.historyEmptyFavTitle ?? 'Chưa có bài hát hay hát'}
           </Text>
           <Text style={[styles.emptyDesc, { color: theme.textSecondary }]}>
             {mode === 'recent'
-              ? 'Khi bạn chọn xem hoặc mở hát bất kỳ bài nào ở mục Tìm kiếm, bài hát sẽ xuất hiện tại đây để mở lại nhanh.'
-              : 'Bấm biểu tượng trái tim bên cạnh bài hát ở mục Gần đây để thêm những bài tủ của bạn vào danh sách này.'}
+              ? t?.historyEmptyRecentSub ??
+                'Khi bạn chọn xem hoặc mở hát bất kỳ bài nào ở mục Tìm kiếm, bài hát sẽ xuất hiện tại đây để mở lại nhanh.'
+              : t?.historyEmptyFavSub ??
+                'Bấm biểu tượng trái tim bên cạnh bài hát ở mục Gần đây để thêm những bài tủ của bạn vào danh sách này.'}
           </Text>
         </View>
       ) : (

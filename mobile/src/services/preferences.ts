@@ -12,6 +12,7 @@ const KEYS = {
   LAST_GITHUB_CATALOG_VERSION: 'tim_karaoke_github_catalog_version_v1',
   DISMISSED_APP_UPDATE_VERSION: 'tim_karaoke_dismissed_app_update_version_v1',
   THEME_PREFERENCE: 'vkara_theme_preference_v1',
+  APP_LANGUAGE: 'vkara_app_language_v1',
   SONG_TONE_MAP: 'vkara_song_tone_map_v1',
 };
 
@@ -380,6 +381,25 @@ export async function loadSongTone(songTitle: string): Promise<KaraokeToneId> {
     return saved;
   }
   return 'standard';
+}
+
+export type AppLanguagePref = 'vi' | 'en';
+
+export async function loadAppLanguage(): Promise<AppLanguagePref> {
+  try {
+    const raw = await AsyncStorage.getItem(KEYS.APP_LANGUAGE);
+    return raw === 'en' ? 'en' : 'vi';
+  } catch {
+    return 'vi';
+  }
+}
+
+export async function saveAppLanguage(lang: AppLanguagePref): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.APP_LANGUAGE, lang);
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export async function saveSongTone(

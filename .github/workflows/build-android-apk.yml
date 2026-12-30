@@ -157,10 +157,9 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Đóng gói sẵn toàn bộ **803 bài hát** (`716` Nhạc Việt & `87` Nhạc ngoại lời Việt, chỉ `~139 KB`) ngay trong ứng dụng để dùng offline tức thì.
-            - Tự động kiểm tra và cập nhật kho bài hát ngầm **mỗi 24 giờ** khi có Internet (chỉ tải khi có phiên bản kho mới).
-            - Chuyển sang **chữ ký APK phát hành cố định** (PKCS12, hiệu lực 30 năm) — lưu ý: chỉ riêng lần lên `v1.1.26` từ bản cũ, bạn cần **gỡ bản cũ rồi cài mới 1 lần**; từ bản sau trở đi sẽ cài đè vĩnh viễn không lỗi chữ ký.
-            - Nâng cấp toàn bộ GitHub Actions lên bản mới nhất (tương thích Node.js 24, hết cảnh báo deprecation).
+            - Thêm tab **BXH top 100 bài hát VN hay nhất** kế bên *Nhạc ngoại lời Việt*, chia **2 cột song song** (**Nhạc trẻ** 100 bài & **Nhạc trữ tình** 100 bài), hiển thị **Tên bài hát — Ca sĩ**, bấm là hát ngay.
+            - Bỏ icon **Tủ bài** (trùng với mục *Hay hát*), thay bằng **nút lá cờ chuyển nhanh ngôn ngữ `VN` ↔ `ENG`** ngay góc trên bên phải.
+            - Giữ nguyên kho **803 bài hát** đóng gói sẵn offline, tự cập nhật kho ngầm mỗi **24 giờ**, và ký APK bằng **keystore phát hành cố định**.
           files: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk
           draft: false
           prerelease: false

@@ -4,15 +4,15 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.26';
+export const CURRENT_APP_VERSION = '1.1.27';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
 export const CURRENT_VERSION_HIGHLIGHTS: string[] = [
-  'Đóng gói sẵn toàn bộ 803 bài hát (716 Nhạc Việt & 87 Nhạc ngoại lời Việt) ngay trong app để dùng offline tức thì.',
-  'Tự động kiểm tra và cập nhật kho bài hát ngầm mỗi 24 giờ khi có Internet (chỉ tải khi có phiên bản kho mới).',
-  'Chuyển sang chữ ký phát hành APK cố định (hiệu lực 30 năm) — cài đè các bản sau vĩnh viễn không lỗi chữ ký.',
-  'Nâng cấp toàn bộ hạ tầng build tự động lên Node.js 24 mới nhất, ổn định và bảo mật hơn.',
+  'Thêm tab BXH top 100 bài hát VN hay nhất chia 2 cột: Nhạc trẻ (100 bài) & Nhạc trữ tình (100 bài) — bấm là hát ngay.',
+  'Bỏ nút Tủ bài trùng lặp, thay bằng nút cờ chuyển nhanh ngôn ngữ ứng dụng VN / ENG ở góc trên bên phải.',
+  'Tự nhớ ngôn ngữ đã chọn và thêm thanh lọc nhanh tên bài / ca sĩ ngay trong BXH Top 100.',
+  'Giữ nguyên toàn bộ kho 803 bài hát offline, tự cập nhật kho 24h và tìm lời chuẩn Google.com.vn.',
 ];
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';
