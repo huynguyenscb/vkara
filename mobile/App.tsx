@@ -1236,7 +1236,7 @@ function KaraokeSearchScreen() {
           </View>
         )}
 
-        {/* Minimal Horizontal Filter Pills + Top 100 VN Chart Tab */}
+        {/* Minimal Horizontal Filter Pills */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -1280,40 +1280,74 @@ function KaraokeSearchScreen() {
               </Pressable>
             );
           })}
+        </ScrollView>
 
-          <Pressable
-            onPress={() => {
-              setQuery('');
-              setShowTop100(true);
-            }}
+        {/* Prominent Full-Width Top 100 VN Chart Button directly below filter row */}
+        <Pressable
+          onPress={() => {
+            setQuery('');
+            setShowTop100((prev) => !prev);
+          }}
+          style={({ pressed }) => [
+            styles.top100BannerBtn,
+            {
+              backgroundColor: showTop100
+                ? theme.accent
+                : theme.isDark
+                ? 'rgba(245, 158, 11, 0.14)'
+                : 'rgba(245, 158, 11, 0.11)',
+              borderColor: showTop100
+                ? theme.accent
+                : theme.isDark
+                ? 'rgba(245, 158, 11, 0.5)'
+                : 'rgba(217, 119, 6, 0.45)',
+              opacity: pressed ? 0.85 : 1,
+            },
+          ]}
+        >
+          <View
             style={[
-              styles.filterPill,
-              styles.top100Pill,
+              styles.top100TrophyBubble,
               {
                 backgroundColor: showTop100
-                  ? theme.accent
-                  : theme.pillBackground,
-                borderColor: showTop100 ? theme.accent : theme.cardBorder,
+                  ? 'rgba(255,255,255,0.22)'
+                  : 'rgba(245,158,11,0.2)',
               },
             ]}
           >
             <Ionicons
-              name="trophy-outline"
-              size={13}
-              color={showTop100 ? theme.accentTextOnFill : '#F59E0B'}
+              name="trophy"
+              size={15}
+              color={showTop100 ? '#FFFFFF' : '#F59E0B'}
             />
-            <Text
-              style={[
-                styles.filterText,
-                {
-                  color: showTop100 ? theme.accentTextOnFill : theme.pillText,
-                },
-              ]}
-            >
-              {t.filterTop100}
-            </Text>
-          </Pressable>
-        </ScrollView>
+          </View>
+          <Text
+            style={[
+              styles.top100BannerText,
+              {
+                color: showTop100
+                  ? '#FFFFFF'
+                  : theme.isDark
+                  ? '#FDE68A'
+                  : '#92400E',
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {t.filterTop100}
+          </Text>
+          <Ionicons
+            name={showTop100 ? 'chevron-down' : 'chevron-forward'}
+            size={16}
+            color={
+              showTop100
+                ? '#FFFFFF'
+                : theme.isDark
+                ? '#FCD34D'
+                : '#B45309'
+            }
+          />
+        </Pressable>
       </View>
 
       {/* Main Content Area */}
@@ -2023,10 +2057,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  top100Pill: {
+  top100BannerBtn: {
+    marginTop: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  top100TrophyBubble: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  top100BannerText: {
+    flex: 1,
+    fontSize: 13.5,
+    fontWeight: '800',
+    letterSpacing: -0.1,
   },
   searchSection: {
     paddingHorizontal: 16,
