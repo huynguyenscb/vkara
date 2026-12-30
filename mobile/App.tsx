@@ -19,6 +19,7 @@ import {
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AboutUpdateTab } from './src/components/AboutUpdateTab';
 import { FeedbackModal } from './src/components/FeedbackModal';
+import { FlagIcon } from './src/components/FlagIcon';
 import { type HistoryMode, HistoryTab } from './src/components/HistoryTab';
 import { KaraokeDetailSheet } from './src/components/KaraokeDetailSheet';
 import { SavedSongsModal } from './src/components/SavedSongsModal';
@@ -948,10 +949,7 @@ function KaraokeSearchScreen() {
               },
             ]}
           >
-            <Text style={styles.langFlagEmoji}>{t.langFlag}</Text>
-            <Text style={[styles.langCodeText, { color: theme.textPrimary }]}>
-              {t.langBadge}
-            </Text>
+            <FlagIcon language={language} width={22} />
           </Pressable>
         </View>
       </View>
@@ -2015,21 +2013,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   langFlagBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
+    width: 36,
     height: 36,
-    paddingHorizontal: 10,
     borderRadius: 18,
     borderWidth: 1,
-  },
-  langFlagEmoji: {
-    fontSize: 15,
-  },
-  langCodeText: {
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.3,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   top100Pill: {
     flexDirection: 'row',
