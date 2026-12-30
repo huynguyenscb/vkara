@@ -989,6 +989,7 @@
     }
 
     .status-waiting {
+      margin-top: auto;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1015,6 +1016,7 @@
     .label-desktop { display: inline; }
 
     .apk-download-btn {
+      margin-top: auto;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1221,7 +1223,7 @@
       }
 
       .dl-card {
-        padding: 10px 6px 9px;
+        padding: 12px 6px 10px;
         border-radius: 13px;
         min-width: 0;
         overflow: hidden;
@@ -1232,7 +1234,7 @@
         align-items: center;
         text-align: center;
         gap: 5px;
-        margin-bottom: 7px;
+        margin-bottom: 10px;
       }
 
       .platform-icon-box {
@@ -1608,11 +1610,6 @@
               Phiên bản phát hành chính thức trên cửa hàng Google Play dành cho điện thoại Android.
             </p>
 
-            <div class="dl-meta">
-              <span>Kho <strong>Google Play</strong></span>
-              <span>Chờ phát hành</span>
-            </div>
-
             <div class="status-waiting" role="status">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" />
@@ -1640,11 +1637,6 @@
             <p class="dl-desc">
               Phiên bản dành riêng cho iPhone và iPad đang được hoàn thiện cho cửa hàng App Store.
             </p>
-
-            <div class="dl-meta">
-              <span>Kho <strong>App Store</strong></span>
-              <span>Chờ phát hành</span>
-            </div>
 
             <div class="status-waiting" role="status">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1678,11 +1670,6 @@
             <p class="dl-desc">
               Tải trực tiếp bộ cài Android mới nhất về máy, tự động cập nhật ngay trong ứng dụng.
             </p>
-
-            <div class="dl-meta">
-              <span>Bản <strong id="apk-version-text">v1.1.30</strong></span>
-              <span id="apk-size-text">74.8 MB</span>
-            </div>
 
             <a
               href="./downloads/vKara-latest.apk"
@@ -2141,9 +2128,9 @@
             resolvedVersion = meta.version.trim().startsWith('v')
               ? meta.version.trim()
               : 'v' + meta.version.trim();
-            verEl.textContent = resolvedVersion;
+            if (verEl) verEl.textContent = resolvedVersion;
           }
-          if (meta && meta.size) {
+          if (meta && meta.size && sizeEl) {
             sizeEl.textContent = formatSizeMB(meta.size);
           }
         } catch (err) {
