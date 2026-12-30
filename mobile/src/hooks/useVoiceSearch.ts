@@ -8,6 +8,7 @@ import {
 } from 'expo-speech-recognition';
 
 interface UseVoiceSearchOptions {
+  language?: 'vi' | 'en';
   onTranscript: (text: string, isFinal: boolean) => void;
 }
 
@@ -23,41 +24,69 @@ export interface VoiceSearchState {
   openAppSettings: () => void;
 }
 
-function mapSpeechErrorToVietnamese(code?: ExpoSpeechRecognitionErrorCode): {
+function mapSpeechError(
+  code: ExpoSpeechRecognitionErrorCode | undefined,
+  lang: 'vi' | 'en'
+): {
   message: string | null;
   suggestSettings?: boolean;
 } {
+  const en = lang === 'en';
   switch (code) {
     case 'aborted':
     case 'interrupted':
       return { message: null };
     case 'no-speech':
     case 'speech-timeout':
-      return { message: 'Không nghe rõ giọng nói. Hãy bấm Micro và đọc lại.' };
+      return {
+        message: en
+          ? 'Could not hear clearly. Tap the Mic and try again.'
+          : 'Không nghe rõ giọng nói. Hãy bấm Micro và đọc lại.',
+      };
     case 'network':
       return {
-        message: 'Tìm bằng giọng nói cần kết nối Internet trên thiết bị này.',
+        message: en
+          ? 'Voice search requires an Internet connection on this device.'
+          : 'Tìm bằng giọng nói cần kết nối Internet trên thiết bị này.',
       };
     case 'not-allowed':
       return {
-        message: 'Chưa cấp quyền Micro hoặc nhận diện giọng nói.',
+        message: en
+          ? 'Microphone or speech recognition permission is denied.'
+          : 'Chưa cấp quyền Micro hoặc nhận diện giọng nói.',
         suggestSettings: true,
       };
     case 'service-not-allowed':
       return {
-        message: 'Thiết bị chưa bật dịch vụ nhận diện giọng nói.',
+        message: en
+          ? 'Speech recognition service is disabled on this device.'
+          : 'Thiết bị chưa bật dịch vụ nhận diện giọng nói.',
         suggestSettings: true,
       };
     case 'language-not-supported':
       return {
-        message: 'Thiết bị chưa hỗ trợ nhận diện giọng nói tiếng Việt.',
+        message: en
+          ? 'Vietnamese speech recognition is not supported on this device.'
+          : 'Thiết bị chưa hỗ trợ nhận diện giọng nói tiếng Việt.',
       };
     case 'busy':
-      return { message: 'Micro đang bận, vui lòng thử lại sau giây lát.' };
+      return {
+        message: en
+          ? 'Microphone is busy. Please try again in a moment.'
+          : 'Micro đang bận, vui lòng thử lại sau giây lát.',
+      };
     case 'audio-capture':
-      return { message: 'Không thể thu âm từ Micro trên thiết bị này.' };
+      return {
+        message: en
+          ? 'Could not capture audio from the microphone.'
+          : 'Không thể thu âm từ Micro trên thiết bị này.',
+      };
     default:
-      return { message: 'Chưa nhận diện được giọng nói. Vui lòng thử lại.' };
+      return {
+        message: en
+          ? 'Could not recognize speech. Please try again.'
+          : 'Chưa nhận diện được giọng nói. Vui lòng thử lại.',
+      };
   }
 }
 
@@ -69,6 +98,7 @@ function cleanSpokenQuery(raw: string): string {
 }
 
 export function useVoiceSearch({
+  language = 'vi',
   onTranscript,
 }: UseVoiceSearchOptions): VoiceSearchState {
   const [isListening, setIsListening] = useState(false);
@@ -77,6 +107,8 @@ export function useVoiceSearch({
   const [canOpenSettings, setCanOpenSettings] = useState(false);
 
   const isListeningRef = useRef(false);
+  const languageRef = useRef<'vi' | 'en'>(language);
+  languageRef.current = language;
   const onTranscriptRef = useRef(onTranscript);
   const clearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -115,7 +147,11 @@ export function useVoiceSearch({
     setIsListening(true);
     setVoiceError(null);
     setCanOpenSettings(false);
-    setVoiceHint('Đang nghe... Hãy đọc tên bài hát hoặc câu hát');
+    setVoiceHint(
+      languageRef.current === 'en'
+        ? 'Listening... Say a song title or lyric phrase'
+        : 'Đang nghe... Hãy đọc tên bài hát hoặc câu hát'
+    );
   });
 
   useSpeechRecognitionEvent('end', () => {
@@ -137,7 +173,7 @@ export function useVoiceSearch({
     setIsListening(false);
     setVoiceHint(null);
 
-    const mapped = mapSpeechErrorToVietnamese(event.error);
+    const mapped = mapSpeechError(event.error, languageRef.current);
     if (mapped.message) {
       setVoiceError(mapped.message);
       setCanOpenSettings(Boolean(mapped.suggestSettings));
@@ -205,7 +241,9 @@ export function useVoiceSearch({
 
       if (!available) {
         setVoiceError(
-          'Thiết bị chưa hỗ trợ nhận diện giọng nói trực tiếp.'
+          languageRef.current === 'en'
+            ? 'Direct speech recognition is not supported on this device.'
+            : 'Thiết bị chưa hỗ trợ nhận diện giọng nói trực tiếp.'
         );
         scheduleFeedbackClear();
         return;
@@ -215,7 +253,9 @@ export function useVoiceSearch({
         await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if (!permission.granted) {
         setVoiceError(
-          'Hãy cấp quyền Micro và Nhận diện giọng nói để dùng tính năng này.'
+          languageRef.current === 'en'
+            ? 'Please grant Microphone & Speech Recognition permissions to use voice search.'
+            : 'Hãy cấp quyền Micro và Nhận diện giọng nói để dùng tính năng này.'
         );
         setCanOpenSettings(!permission.canAskAgain);
         scheduleFeedbackClear(7000);
@@ -241,7 +281,11 @@ export function useVoiceSearch({
       isListeningRef.current = false;
       setIsListening(false);
       setVoiceHint(null);
-      setVoiceError('Không thể khởi động Micro lúc này. Vui lòng thử lại.');
+      setVoiceError(
+        languageRef.current === 'en'
+          ? 'Could not start the microphone right now. Please try again.'
+          : 'Không thể khởi động Micro lúc này. Vui lòng thử lại.'
+      );
       scheduleFeedbackClear();
     }
   }, [clearVoiceFeedback, scheduleFeedbackClear, stopVoiceSearch]);

@@ -1,6 +1,8 @@
 export type AppLanguage = 'vi' | 'en';
 
 export interface Translations {
+  lang: AppLanguage;
+
   // Header & Nav
   tabSearch: string;
   tabHistory: string;
@@ -28,11 +30,14 @@ export interface Translations {
   emptySearchTitle: string;
   emptySearchHint: string;
 
-  // Filter Pills
+  // Filter Pills & Categories
   filterAll: string;
   filterVn: string;
   filterForeignVn: string;
   filterTop100: string;
+  badgeForeignShort: string;
+  badgeForeignFull: string;
+  badgeVn: string;
 
   // Home Sections
   recentSearches: string;
@@ -50,13 +55,8 @@ export interface Translations {
   updateNow: string;
 
   // Top 100 Chart
-  top100Heading: string;
-  top100Sub: string;
-  top100ModeSplit: string;
   top100YouthTitle: string;
   top100BalladTitle: string;
-  top100SearchPlaceholder: string;
-  top100NoMatch: string;
 
   // History Tab
   historyRecent: string;
@@ -68,41 +68,108 @@ export interface Translations {
   historyEmptyRecentSub: string;
   historyEmptyFavTitle: string;
   historyEmptyFavSub: string;
+  historySearchPrefix: string;
+  historyPlays: (n: number) => string;
+  historyViews: (n: number) => string;
   justNow: string;
   minsAgo: (m: number) => string;
   hrsAgo: (h: number) => string;
   yesterday: string;
   daysAgo: (d: number) => string;
 
-  // About Tab
+  // Karaoke Detail Sheet (when opening a song)
+  detailOriginalTitle: string;
+  detailLyricHint: string;
+  detailToneLabel: string;
+  detailToneSaved: string;
+  toneLabels: Record<'standard' | 'male' | 'female' | 'duet' | 'remix', string>;
+  detailOpenYoutube: string;
+  detailOpenBrave: string;
+  detailOpenBraveSub: string;
+  detailInstallBrave: string;
+  detailInstallBraveSub: (store: string) => string;
+  detailBraveAlertTitle: string;
+  detailBraveAlertBody: (store: string) => string;
+  detailBraveAlertLater: string;
+  detailBraveAlertOpen: (store: string) => string;
+  detailCopyTitle: string;
+  detailCopied: string;
+  detailSaveSong: string;
+  detailSavedSong: string;
+
+  // Sync Sheet Modal
+  syncTitle: string;
+  syncLastUpdated: string;
+  syncNever: string;
+  syncUpdating: string;
+  syncButton: string;
+  syncUpdatedMsg: string;
+  syncAlreadyLatestMsg: string;
+  syncErrorFallback: string;
+  updateServerErrorFallback: string;
+
+  // Accessibility & Artist placeholders
+  historyAddFavLabel: string;
+  historyRemoveFavLabel: string;
+  historyRemoveItemLabel: string;
+  variousArtistsLabel: string;
+  unknownArtistLabel: string;
+
+  // About & Update Tab
+  aboutVersion: (ver: string) => string;
+  aboutDesc: string;
   themeSectionTitle: string;
   themeSystem: string;
   themeLight: string;
   themeDark: string;
+  aboutUpdateSectionTitle: string;
+  aboutUpdateSectionSub: string;
+  aboutCurrentVersion: string;
+  aboutCatalogVersion: string;
+  aboutCatalogDefault: string;
+  aboutLastUpdated: string;
+  aboutNewVersion: (ver: string) => string;
+  aboutCatalogUpToDate: string;
+  aboutDownloading: (ver: string) => string;
+  aboutDownloaded: (bytes: string) => string;
+  aboutConnecting: string;
+  aboutCancel: string;
+  aboutOpenInstaller: (ver: string) => string;
+  aboutUpdateNowTo: (ver: string) => string;
+  aboutUpdateOnPlay: (ver: string) => string;
+  aboutInstallerLaunched: (ver: string) => string;
+  aboutManualBrowser: string;
+  aboutCheckUpdating: string;
+  aboutCheckUpdateBtn: string;
+  aboutAllUpToDate: (ver: string) => string;
+  aboutWhatsNewTitle: (ver: string) => string;
+  aboutApkDownloadFailed: string;
   feedbackBtn: string;
-  currentVersionLabel: string;
-  updateCheckBtn: string;
-  updatingBtn: string;
-  catalogLabel: string;
-  songsUnit: string;
-  authorLabel: string;
 
-  // Detail Sheet
-  detailOpenYoutube: string;
-  detailOpenBrave: string;
-  detailInstallBrave: string;
-  detailCopyTitle: string;
-  detailCopied: string;
-  detailToneLabel: string;
-  detailClose: string;
-  detailFavorite: string;
-  detailFavorited: string;
+  // Feedback Modal
+  fbTitle: string;
+  fbSubtitle: string;
+  fbRatingLabel: string;
+  fbRatingText: (rating: number) => string;
+  fbMessageLabel: string;
+  fbMessagePlaceholder: string;
+  fbNameLabel: string;
+  fbNamePlaceholder: string;
+  fbValidationEmpty: string;
+  fbSubmitError: string;
+  fbSubmitting: string;
+  fbSubmitBtn: string;
+  fbThankYouTitle: string;
+  fbThankYouDesc: string;
+  fbDone: string;
 }
 
 const VI: Translations = {
+  lang: 'vi',
+
   tabSearch: 'Tìm kiếm',
   tabHistory: 'Lịch sử',
-  tabAbout: 'Tác giả',
+  tabAbout: 'Tác giả & Cập nhật',
   headerAbout: 'Tác giả',
   headerHistory: 'Lịch sử',
   statusOnline: 'Online',
@@ -130,6 +197,9 @@ const VI: Translations = {
   filterVn: 'Nhạc Việt',
   filterForeignVn: 'Nhạc ngoại lời Việt',
   filterTop100: 'BXH top 100 bài hát VN hay nhất',
+  badgeForeignShort: 'Nhạc ngoại',
+  badgeForeignFull: 'Nhạc ngoại lời Việt',
+  badgeVn: 'Nhạc Việt',
 
   recentSearches: 'Tìm gần đây',
   clear: 'Xóa',
@@ -144,53 +214,140 @@ const VI: Translations = {
   updateLater: 'Để sau',
   updateNow: 'Cập nhật ngay',
 
-  top100Heading: 'BXH Top 100 bài hát VN hay nhất',
-  top100Sub: 'Chọn nhanh bài hát hay khi chưa nhớ ra lời • Nhấn để hát ngay',
-  top100ModeSplit: '2 cột',
   top100YouthTitle: 'Nhạc trẻ',
   top100BalladTitle: 'Nhạc trữ tình',
-  top100SearchPlaceholder: 'Lọc nhanh tên bài hoặc ca sĩ trong BXH...',
-  top100NoMatch: 'Không có bài nào khớp bộ lọc',
 
   historyRecent: 'Gần đây',
   historyFavorites: 'Hay hát',
   historyClear: 'Xóa tất cả',
-  historyRecentHint: (max) => `Tối đa ${max} bài xem gần nhất`,
-  historyFavHint: 'Danh sách bài bạn đã thả tim',
+  historyRecentHint: (max) =>
+    `Bấm biểu tượng trái tim để lưu bài vào mục Hay hát. Danh sách gần đây tự động giữ tối đa ${max} bài mới nhất để tiết kiệm bộ nhớ.`,
+  historyFavHint:
+    'Các bài hát bạn đã thả tim hay hát sẽ luôn được lưu sẵn trên máy để mở nhanh kể cả khi mất mạng.',
   historyEmptyRecentTitle: 'Chưa có lịch sử gần đây',
-  historyEmptyRecentSub: 'Các bài hát bạn mở xem sẽ tự lưu tại đây để tiện hát lại.',
-  historyEmptyFavTitle: 'Chưa có bài Hay hát',
-  historyEmptyFavSub: 'Bấm biểu tượng tim ở bất kỳ bài nào để ghim vào đây.',
+  historyEmptyRecentSub:
+    'Khi bạn chọn xem hoặc mở hát bất kỳ bài nào ở mục Tìm kiếm, bài hát sẽ xuất hiện tại đây để mở lại nhanh.',
+  historyEmptyFavTitle: 'Chưa có bài hát hay hát',
+  historyEmptyFavSub:
+    'Bấm biểu tượng trái tim bên cạnh bài hát ở mục Gần đây để thêm những bài tủ của bạn vào danh sách này.',
+  historySearchPrefix: 'Tìm',
+  historyPlays: (n) => `${n} lần hát`,
+  historyViews: (n) => `${n} lượt xem`,
   justNow: 'Vừa xong',
   minsAgo: (m) => `${m} phút trước`,
   hrsAgo: (h) => `${h} giờ trước`,
   yesterday: 'Hôm qua',
   daysAgo: (d) => `${d} ngày trước`,
 
+  detailOriginalTitle: 'Tên gốc',
+  detailLyricHint: 'Gợi ý lời bài hát',
+  detailToneLabel: 'Chọn tông hát',
+  detailToneSaved: 'Đã nhớ tông',
+  toneLabels: {
+    standard: 'Chuẩn',
+    male: 'Tone Nam',
+    female: 'Tone Nữ',
+    duet: 'Song ca',
+    remix: 'Remix',
+  },
+  detailOpenYoutube: 'Mở Karaoke trên YouTube (Có quảng cáo)',
+  detailOpenBrave: 'Mở Karaoke trên Brave (Không quảng cáo)',
+  detailOpenBraveSub: 'Đã cài trên máy • Bấm để hát ngay không quảng cáo',
+  detailInstallBrave: 'Cài đặt ứng dụng Brave (Không quảng cáo)',
+  detailInstallBraveSub: (store) =>
+    `Tải miễn phí trên ${store} • Lần sau tự mở thẳng Brave`,
+  detailBraveAlertTitle: 'Hướng dẫn cài đặt Brave',
+  detailBraveAlertBody: (store) =>
+    `vKara sẽ mở ${store} để bạn tải ứng dụng Brave miễn phí.\n\nSau khi cài xong Brave, nhớ quay lại ứng dụng vKara để tiếp tục hát bài này không quảng cáo nhé!`,
+  detailBraveAlertLater: 'Để sau',
+  detailBraveAlertOpen: (store) => `Mở ${store}`,
+  detailCopyTitle: 'Copy tên bài',
+  detailCopied: 'Đã copy tên bài',
+  detailSaveSong: 'Lưu tủ bài',
+  detailSavedSong: 'Đã lưu tủ bài',
+
+  syncTitle: 'Kho bài hát',
+  syncLastUpdated: 'Cập nhật lần cuối',
+  syncNever: 'Chưa cập nhật',
+  syncUpdating: 'Đang cập nhật bài hát...',
+  syncButton: 'Cập nhật bài hát mới',
+  syncUpdatedMsg: 'Đã cập nhật kho bài hát mới nhất!',
+  syncAlreadyLatestMsg: 'Kho bài hát là mới nhất',
+  syncErrorFallback: 'Không thể cập nhật kho bài hát. Vui lòng kiểm tra Internet.',
+  updateServerErrorFallback: 'Không thể kết nối máy chủ cập nhật. Vui lòng kiểm tra Internet.',
+
+  historyAddFavLabel: 'Thêm vào danh sách hay hát',
+  historyRemoveFavLabel: 'Bỏ khỏi danh sách hay hát',
+  historyRemoveItemLabel: 'Xóa khỏi danh sách',
+  variousArtistsLabel: 'Nhiều ca sĩ',
+  unknownArtistLabel: 'Chưa rõ ca sĩ',
+
+  aboutVersion: (ver) => `Phiên bản ${ver}`,
+  aboutDesc:
+    'Ứng dụng tìm tên bài hát karaoke nhanh theo lời bài hát, hỗ trợ tra cứu thông minh và đồng bộ trực tiếp trên ứng dụng.',
   themeSectionTitle: 'Giao diện',
   themeSystem: 'Mặc định',
   themeLight: 'Sáng',
   themeDark: 'Tối',
-  feedbackBtn: 'Gửi góp ý / Báo lỗi',
-  currentVersionLabel: 'Phiên bản hiện tại',
-  updateCheckBtn: 'Kiểm tra & Cập nhật',
-  updatingBtn: 'Đang kiểm tra...',
-  catalogLabel: 'Kho bài hát',
-  songsUnit: 'bài',
-  authorLabel: 'Tác giả',
+  aboutUpdateSectionTitle: 'Cập nhật ứng dụng',
+  aboutUpdateSectionSub:
+    'Kiểm tra phiên bản mới và đồng bộ kho bài hát trực tiếp trên ứng dụng. Yêu cầu thiết bị có kết nối Internet.',
+  aboutCurrentVersion: 'Phiên bản hiện tại',
+  aboutCatalogVersion: 'Bản kho bài hát',
+  aboutCatalogDefault: 'Mặc định',
+  aboutLastUpdated: 'Lần cập nhật cuối',
+  aboutNewVersion: (ver) => `Có phiên bản mới v${ver}`,
+  aboutCatalogUpToDate: 'Đã cập nhật kho bài hát mới nhất.',
+  aboutDownloading: (ver) => `Đang tải v${ver}...`,
+  aboutDownloaded: (bytes) => `Đã tải ${bytes}`,
+  aboutConnecting: 'Đang kết nối máy chủ tải gói cài đặt...',
+  aboutCancel: 'Hủy',
+  aboutOpenInstaller: (ver) => `Mở trình cài đặt v${ver}`,
+  aboutUpdateNowTo: (ver) => `Cập nhật ngay lên v${ver}`,
+  aboutUpdateOnPlay: (ver) => `Cập nhật v${ver} trên Google Play`,
+  aboutInstallerLaunched: (ver) =>
+    `Đã mở trình cài đặt Android cho v${ver}. Nếu máy yêu cầu, hãy bật "Cho phép từ nguồn này" cho vKara rồi bấm cài đặt lại.`,
+  aboutManualBrowser: 'Hoặc mở trình duyệt để tải thủ công',
+  aboutCheckUpdating: 'Đang kiểm tra & cập nhật...',
+  aboutCheckUpdateBtn: 'Cập nhật ứng dụng và kho bài hát mới',
+  aboutAllUpToDate: (ver) =>
+    `Phiên bản hiện tại v${ver} và kho bài hát trên ứng dụng này đã được cập nhật lên phiên bản mới nhất!`,
+  aboutWhatsNewTitle: (ver) => `Tính năng mới trong v${ver}`,
+  aboutApkDownloadFailed: 'Không thể tải và cài đặt gói cập nhật APK.',
+  feedbackBtn: 'Gửi đánh giá & góp ý',
 
-  detailOpenYoutube: 'Mở Karaoke trên YouTube',
-  detailOpenBrave: 'Mở bằng Brave (Không QC)',
-  detailInstallBrave: 'Cài đặt Brave (Không QC)',
-  detailCopyTitle: 'Sao chép tên bài',
-  detailCopied: 'Đã sao chép',
-  detailToneLabel: 'Chọn tông hát',
-  detailClose: 'Đóng',
-  detailFavorite: 'Lưu tủ bài',
-  detailFavorited: 'Đã lưu',
+  fbTitle: 'Đánh giá & Góp ý',
+  fbSubtitle:
+    'Ý kiến nhận xét, báo lỗi hoặc đề xuất tính năng của bạn giúp vKara ngày càng tốt hơn.',
+  fbRatingLabel: 'Mức độ hài lòng của bạn',
+  fbRatingText: (r) =>
+    r === 1
+      ? 'Chưa hài lòng'
+      : r === 2
+      ? 'Cần cải thiện'
+      : r === 3
+      ? 'Tạm ổn'
+      : r === 4
+      ? 'Hài lòng'
+      : 'Rất hài lòng',
+  fbMessageLabel: 'Nội dung nhận xét, góp ý',
+  fbMessagePlaceholder:
+    'Nhập cảm nhận, góp ý tính năng hoặc bài hát bạn muốn bổ sung...',
+  fbNameLabel: 'Tên của bạn (không bắt buộc)',
+  fbNamePlaceholder: 'Ví dụ: Anh Minh, Chị Lan...',
+  fbValidationEmpty: 'Vui lòng nhập nội dung đánh giá hoặc góp ý của bạn.',
+  fbSubmitError: 'Không thể gửi đánh giá lúc này. Vui lòng thử lại.',
+  fbSubmitting: 'Đang gửi đánh giá...',
+  fbSubmitBtn: 'Gửi đánh giá góp ý',
+  fbThankYouTitle: 'Đã gửi đánh giá góp ý!',
+  fbThankYouDesc:
+    'Cảm ơn bạn đã dành thời gian chia sẻ nhận xét về vKara. Mọi ý kiến đóng góp của bạn đều giúp ứng dụng ngày càng hoàn thiện và phục vụ tốt hơn!',
+  fbDone: 'Hoàn tất',
 };
 
 const EN: Translations = {
+  lang: 'en',
+
   tabSearch: 'Search',
   tabHistory: 'History',
   tabAbout: 'About',
@@ -221,6 +378,9 @@ const EN: Translations = {
   filterVn: 'Vietnamese',
   filterForeignVn: 'VN Lyrics',
   filterTop100: 'Top 100 VN Chart',
+  badgeForeignShort: 'Foreign',
+  badgeForeignFull: 'Foreign (VN Lyrics)',
+  badgeVn: 'Vietnamese',
 
   recentSearches: 'Recent searches',
   clear: 'Clear',
@@ -235,51 +395,149 @@ const EN: Translations = {
   updateLater: 'Later',
   updateNow: 'Update now',
 
-  top100Heading: 'Top 100 Best VN Songs',
-  top100Sub: 'Quick picks when you forget the lyrics • Tap any song to sing',
-  top100ModeSplit: '2 Columns',
   top100YouthTitle: 'V-Pop / Youth',
   top100BalladTitle: 'Bolero / Ballad',
-  top100SearchPlaceholder: 'Filter song title or artist in chart...',
-  top100NoMatch: 'No songs match this filter',
 
   historyRecent: 'Recent',
   historyFavorites: 'Favorites',
   historyClear: 'Clear all',
-  historyRecentHint: (max) => `Up to ${max} recently opened songs`,
-  historyFavHint: 'Your hearted favorite karaoke tracks',
+  historyRecentHint: (max) =>
+    `Tap the heart icon to pin songs to Favorites. Recent history automatically keeps up to ${max} latest songs.`,
+  historyFavHint:
+    'Your hearted favorite songs are saved locally for instant offline access.',
   historyEmptyRecentTitle: 'No recent history yet',
-  historyEmptyRecentSub: 'Songs you open will appear here for quick replay.',
+  historyEmptyRecentSub:
+    'Songs you view or sing from Search will appear here for quick replay.',
   historyEmptyFavTitle: 'No favorite songs yet',
-  historyEmptyFavSub: 'Tap the heart icon on any song to pin it here.',
+  historyEmptyFavSub:
+    'Tap the heart icon next to any recent song to add it to your Favorites list.',
+  historySearchPrefix: 'Search',
+  historyPlays: (n) => `${n} ${n === 1 ? 'play' : 'plays'}`,
+  historyViews: (n) => `${n} ${n === 1 ? 'view' : 'views'}`,
   justNow: 'Just now',
   minsAgo: (m) => `${m}m ago`,
   hrsAgo: (h) => `${h}h ago`,
   yesterday: 'Yesterday',
   daysAgo: (d) => `${d}d ago`,
 
+  detailOriginalTitle: 'Original title',
+  detailLyricHint: 'Matched lyric hint',
+  detailToneLabel: 'Select singing key',
+  detailToneSaved: 'Key saved',
+  toneLabels: {
+    standard: 'Standard',
+    male: 'Male Key',
+    female: 'Female Key',
+    duet: 'Duet',
+    remix: 'Remix',
+  },
+  detailOpenYoutube: 'Open Karaoke on YouTube (With Ads)',
+  detailOpenBrave: 'Open Karaoke in Brave (Ad-Free)',
+  detailOpenBraveSub: 'Installed on device • Tap to sing ad-free now',
+  detailInstallBrave: 'Install Brave Browser (Ad-Free)',
+  detailInstallBraveSub: (store) =>
+    `Free on ${store} • Auto-opens Brave next time`,
+  detailBraveAlertTitle: 'Install Brave Browser',
+  detailBraveAlertBody: (store) =>
+    `vKara will open ${store} so you can download Brave for free.\n\nOnce installed, return to vKara to sing this song ad-free!`,
+  detailBraveAlertLater: 'Later',
+  detailBraveAlertOpen: (store) => `Open ${store}`,
+  detailCopyTitle: 'Copy title',
+  detailCopied: 'Title copied',
+  detailSaveSong: 'Save song',
+  detailSavedSong: 'Saved',
+
+  syncTitle: 'Song Library',
+  syncLastUpdated: 'Last updated',
+  syncNever: 'Not synced yet',
+  syncUpdating: 'Updating songs...',
+  syncButton: 'Update Song Library',
+  syncUpdatedMsg: 'Song library updated to the latest version!',
+  syncAlreadyLatestMsg: 'Song library is already up to date',
+  syncErrorFallback: 'Could not update song library. Please check your Internet connection.',
+  updateServerErrorFallback: 'Could not reach update server. Please check your Internet connection.',
+
+  historyAddFavLabel: 'Add to Favorites',
+  historyRemoveFavLabel: 'Remove from Favorites',
+  historyRemoveItemLabel: 'Remove from list',
+  variousArtistsLabel: 'Various Artists',
+  unknownArtistLabel: 'Unknown Artist',
+
+  aboutVersion: (ver) => `Version ${ver}`,
+  aboutDesc:
+    'Fast karaoke song finder by lyrics & voice, with smart matching and seamless in-app updates.',
   themeSectionTitle: 'Appearance',
   themeSystem: 'System',
   themeLight: 'Light',
   themeDark: 'Dark',
-  feedbackBtn: 'Send Feedback / Report',
-  currentVersionLabel: 'Current version',
-  updateCheckBtn: 'Check & Update',
-  updatingBtn: 'Checking...',
-  catalogLabel: 'Song library',
-  songsUnit: 'songs',
-  authorLabel: 'Author',
+  aboutUpdateSectionTitle: 'App & Library Updates',
+  aboutUpdateSectionSub:
+    'Check for new app versions and sync the song library directly. Requires an Internet connection.',
+  aboutCurrentVersion: 'Current version',
+  aboutCatalogVersion: 'Catalog version',
+  aboutCatalogDefault: 'Bundled',
+  aboutLastUpdated: 'Last updated',
+  aboutNewVersion: (ver) => `New version v${ver} available`,
+  aboutCatalogUpToDate: 'Song library is up to date.',
+  aboutDownloading: (ver) => `Downloading v${ver}...`,
+  aboutDownloaded: (bytes) => `Downloaded ${bytes}`,
+  aboutConnecting: 'Connecting to update server...',
+  aboutCancel: 'Cancel',
+  aboutOpenInstaller: (ver) => `Open installer v${ver}`,
+  aboutUpdateNowTo: (ver) => `Update now to v${ver}`,
+  aboutUpdateOnPlay: (ver) => `Update v${ver} on Google Play`,
+  aboutInstallerLaunched: (ver) =>
+    `Android installer opened for v${ver}. If prompted, enable "Allow from this source" for vKara and install again.`,
+  aboutManualBrowser: 'Or open browser to download manually',
+  aboutCheckUpdating: 'Checking & updating...',
+  aboutCheckUpdateBtn: 'Check for App & Song Updates',
+  aboutAllUpToDate: (ver) =>
+    `Version v${ver} and your song library are completely up to date!`,
+  aboutWhatsNewTitle: (ver) => `What's new in v${ver}`,
+  aboutApkDownloadFailed: 'Could not download or install the APK update.',
+  feedbackBtn: 'Send Feedback & Rating',
 
-  detailOpenYoutube: 'Open Karaoke on YouTube',
-  detailOpenBrave: 'Open in Brave (Ad-Free)',
-  detailInstallBrave: 'Install Brave (Ad-Free)',
-  detailCopyTitle: 'Copy title',
-  detailCopied: 'Copied',
-  detailToneLabel: 'Select singing key',
-  detailClose: 'Close',
-  detailFavorite: 'Save song',
-  detailFavorited: 'Saved',
+  fbTitle: 'Feedback & Rating',
+  fbSubtitle:
+    'Share your review, report a bug, or suggest features to help improve vKara.',
+  fbRatingLabel: 'How satisfied are you?',
+  fbRatingText: (r) =>
+    r === 1
+      ? 'Poor'
+      : r === 2
+      ? 'Needs work'
+      : r === 3
+      ? 'Okay'
+      : r === 4
+      ? 'Good'
+      : 'Excellent',
+  fbMessageLabel: 'Your feedback',
+  fbMessagePlaceholder:
+    'Share your thoughts, feature ideas, or songs you would like added...',
+  fbNameLabel: 'Your name (optional)',
+  fbNamePlaceholder: 'e.g. Alex, Anna...',
+  fbValidationEmpty: 'Please enter your feedback or review message.',
+  fbSubmitError: 'Could not send feedback right now. Please try again.',
+  fbSubmitting: 'Sending feedback...',
+  fbSubmitBtn: 'Submit Feedback',
+  fbThankYouTitle: 'Feedback submitted!',
+  fbThankYouDesc:
+    'Thank you for taking the time to share your thoughts on vKara. Your feedback helps make the app better for everyone!',
+  fbDone: 'Done',
 };
+
+export function formatArtistsDisplay(artists: string[], t?: Translations): string {
+  if (!t || t.lang !== 'en') return artists.join(' • ');
+  return artists
+    .map((a) =>
+      a === 'Nhiều ca sĩ'
+        ? t.variousArtistsLabel
+        : a === 'Chưa rõ ca sĩ'
+        ? t.unknownArtistLabel
+        : a
+    )
+    .join(' • ');
+}
 
 export function getTranslations(lang: AppLanguage): Translations {
   return lang === 'en' ? EN : VI;

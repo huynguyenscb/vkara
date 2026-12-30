@@ -1,7 +1,7 @@
 # vKara — Ứng dụng tra cứu bài hát Karaoke theo lời & giọng nói
 
 > **Trang tải ứng dụng chính thức:** [https://vkara.pages.dev](https://vkara.pages.dev)  
-> **Phiên bản mới nhất:** `v1.1.28` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
+> **Phiên bản mới nhất:** `v1.1.29` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
 
 ---
 
@@ -9,6 +9,7 @@
 
 | Phiên bản | Ngày | Cập nhật nổi bật |
 | :--- | :--- | :--- |
+| **`v1.1.29`** | 31/12/2026 | Hoàn thiện dịch **tiếng Anh 100% toàn bộ giao diện (`137/137` khóa VI ↔ EN)**: màn mở bài YouTube/Brave, chọn tông hát (`Standard / Male Key / Female Key / Duet / Remix`), cảnh báo cài Brave, thông báo & lỗi Micro, hộp đồng bộ kho, Lịch sử, Góp ý, Tác giả & Cập nhật, nhãn `Various Artists` / `Unknown Artist` — giữ nguyên tên bài hát, ca sĩ thật, lời gợi ý và tên tác giả. |
 | **`v1.1.28`** | 30/12/2026 | Màn hình chuyển cảnh mở app (`SplashIntroOverlay`) **tự đổi màu đồng bộ theo `Midnight Rose` (Tối) / `Pearl Studio` (Sáng)** và đổi tagline theo nút cờ **VN / EN**; mặc định lần đầu cài app là **Midnight Rose**; nâng cấp dòng chữ ký dưới cùng kiểu **Signature Editorial (`Developed by / Huy Nguyễn`)** thanh lịch (font `Georgia / serif`, 0ms trễ). |
 | **`v1.1.27`** | 30/12/2026 | Thêm tab **BXH top 100 bài hát VN hay nhất** kế bên *Nhạc ngoại lời Việt*, chia **2 cột song song** (`Nhạc trẻ` 100 bài & `Nhạc trữ tình` 100 bài, hiển thị *Tên bài hát — Ca sĩ*, có bộ lọc nhanh và nút chuyển xem 1 cột); bỏ icon **Tủ bài** trùng lặp với *Hay hát*, thay bằng **nút lá cờ chuyển đổi ngôn ngữ `VN` ↔ `ENG`** 1 chạm (tự lưu lựa chọn). |
 | **`v1.1.26`** | 30/12/2026 | Đóng gói sẵn toàn bộ **803 bài hát** (`716` Nhạc Việt & `87` Nhạc ngoại lời Việt, chỉ `~139 KB`) ngay trong ứng dụng; thêm **tự cập nhật kho bài hát ngầm mỗi 24 giờ** (chỉ tải khi có phiên bản mới); chuyển sang **keystore ký APK phát hành cố định** (PKCS12, hiệu lực 30 năm); nâng cấp toàn bộ GitHub Actions lên bản Node.js 24 mới nhất. |

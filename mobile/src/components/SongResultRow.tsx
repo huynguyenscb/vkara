@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { formatArtistsDisplay, type Translations } from '../i18n/translations';
 import type { AppTheme } from '../theme/colors';
 import type { SongSearchResult } from '../types/song';
 import { HighlightedSnippet } from './HighlightedSnippet';
@@ -9,6 +10,7 @@ interface SongResultRowProps {
   song: SongSearchResult;
   query: string;
   theme: AppTheme;
+  t?: Translations;
   isLast: boolean;
   isSaved: boolean;
   onPress: (song: SongSearchResult) => void;
@@ -18,6 +20,7 @@ export function SongResultRow({
   song,
   query,
   theme,
+  t,
   isSaved,
   onPress,
 }: SongResultRowProps) {
@@ -62,7 +65,7 @@ export function SongResultRow({
           {song.category === 'foreign_vn' && (
             <View style={[styles.tag, { backgroundColor: theme.accentSoft }]}>
               <Text style={[styles.tagText, { color: theme.accent }]}>
-                Nhạc ngoại
+                {t?.badgeForeignShort ?? 'Nhạc ngoại'}
               </Text>
             </View>
           )}
@@ -72,7 +75,7 @@ export function SongResultRow({
           style={[styles.artists, { color: theme.textSecondary }]}
           numberOfLines={1}
         >
-          {song.artists.join(' • ')}
+          {formatArtistsDisplay(song.artists, t)}
         </Text>
 
         {!!song.matchedSnippet && (

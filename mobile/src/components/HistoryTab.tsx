@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import type { Translations } from '../i18n/translations';
+import { formatArtistsDisplay, type Translations } from '../i18n/translations';
 import { MAX_RECENT_HISTORY_ITEMS } from '../services/preferences';
 import type { AppTheme } from '../theme/colors';
 import type { SongHistoryItem, SongSearchResult } from '../types/song';
@@ -27,20 +27,20 @@ interface HistoryTabProps {
   onClearMode: (mode: HistoryMode) => void;
 }
 
-function formatRelativeTime(iso: string): string {
+function formatRelativeTime(iso: string, t?: Translations): string {
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) return '';
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  if (diffSec < 60) return 'Vừa xong';
+  if (diffSec < 60) return t?.justNow ?? 'Vừa xong';
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin} phút trước`;
+  if (diffMin < 60) return t ? t.minsAgo(diffMin) : `${diffMin} phút trước`;
   const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr} giờ trước`;
+  if (diffHr < 24) return t ? t.hrsAgo(diffHr) : `${diffHr} giờ trước`;
   const diffDay = Math.floor(diffHr / 24);
-  if (diffDay === 1) return 'Hôm qua';
-  if (diffDay < 7) return `${diffDay} ngày trước`;
+  if (diffDay === 1) return t?.yesterday ?? 'Hôm qua';
+  if (diffDay < 7) return t ? t.daysAgo(diffDay) : `${diffDay} ngày trước`;
   try {
-    return new Date(ts).toLocaleDateString('vi-VN', {
+    return new Date(ts).toLocaleDateString(t?.lang === 'en' ? 'en-US' : 'vi-VN', {
       day: '2-digit',
       month: '2-digit',
     });
@@ -236,10 +236,16 @@ export function HistoryTab({
             const isFavorite = Boolean(item.isFavorite);
             const subtitleCue =
               item.song.matchedSnippet ||
-              (item.lastQuery ? `Tìm: "${item.lastQuery}"` : '');
+              (item.lastQuery
+                ? `${t?.historySearchPrefix ?? 'Tìm'}: "${item.lastQuery}"`
+                : '');
             const freqLabel =
               item.singCount > 0
-                ? `${item.singCount} lần hát`
+                ? t
+                  ? t.historyPlays(item.singCount)
+                  : `${item.singCount} lần hát`
+                : t
+                ? t.historyViews(item.viewCount)
                 : `${item.viewCount} lượt xem`;
 
             return (
@@ -290,7 +296,7 @@ export function HistoryTab({
                         <Text
                           style={[styles.catPillText, { color: theme.accent }]}
                         >
-                          Nhạc ngoại lời Việt
+                          {t?.badgeForeignFull ?? 'Nhạc ngoại lời Việt'}
                         </Text>
                       </View>
                     )}
@@ -300,7 +306,7 @@ export function HistoryTab({
                     style={[styles.artists, { color: theme.textSecondary }]}
                     numberOfLines={1}
                   >
-                    {item.song.artists.join(' • ')}
+                    {formatArtistsDisplay(item.song.artists, t)}
                   </Text>
 
                   {!!subtitleCue && (
@@ -352,7 +358,7 @@ export function HistoryTab({
                     <Text
                       style={[styles.timeText, { color: theme.textTertiary }]}
                     >
-                      {formatRelativeTime(item.lastViewedAt)}
+                      {formatRelativeTime(item.lastViewedAt, t)}
                     </Text>
                   </View>
                 </View>
@@ -371,8 +377,8 @@ export function HistoryTab({
                     hitSlop={10}
                     accessibilityLabel={
                       isFavorite
-                        ? 'Bỏ khỏi danh sách hay hát'
-                        : 'Thêm vào danh sách hay hát'
+                        ? t?.historyRemoveFavLabel ?? 'Bỏ khỏi danh sách hay hát'
+                        : t?.historyAddFavLabel ?? 'Thêm vào danh sách hay hát'
                     }
                     style={({ pressed }) => [
                       styles.actionIconBtn,
@@ -388,7 +394,9 @@ export function HistoryTab({
                   <Pressable
                     onPress={() => onRemoveItem(item.id, mode)}
                     hitSlop={10}
-                    accessibilityLabel="Xóa khỏi danh sách"
+                    accessibilityLabel={
+                      t?.historyRemoveItemLabel ?? 'Xóa khỏi danh sách'
+                    }
                     style={({ pressed }) => [
                       styles.actionIconBtn,
                       { opacity: pressed ? 0.5 : 0.85 },

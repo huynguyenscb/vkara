@@ -157,10 +157,9 @@ jobs:
           body: |
             Bản phát hành **vKara ${{ steps.meta.outputs.tag }}**
 
-            - Màn hình chuyển cảnh mở app **tự đổi màu đồng bộ** theo giao diện **Midnight Rose** (Tối) hoặc **Pearl Studio** (Sáng), tự đổi tagline theo ngôn ngữ **VN / EN**.
-            - Mặc định lần đầu cài đặt ứng dụng là **Midnight Rose**.
-            - Nâng cấp dòng chữ ký tác giả kiểu **Signature Editorial**: *Developed by* nhỏ mảnh + **Huy Nguyễn** (`Georgia / serif` thanh lịch, 0ms trễ).
-            - Giữ nguyên tab **BXH Top 100 VN** (2 cột tối giản, 20 bài/trang, tự cập nhật 14 ngày), nút cờ đồ họa **VN / Anh** và kho **803 bài offline**.
+            - Hoàn thiện dịch **tiếng Anh 100% toàn bộ giao diện** (`137/137` khóa VI ↔ EN): màn mở bài YouTube/Brave, chọn tông hát, cảnh báo cài Brave, thông báo & lỗi Micro, hộp đồng bộ kho, Lịch sử, Góp ý, và Tác giả & Cập nhật.
+            - Giữ nguyên tên bài hát, ca sĩ thật, lời gợi ý tiếng Việt và tên tác giả **Huy Nguyễn**; nhãn chung tự đổi sang *Various Artists* / *Unknown Artist*.
+            - Cài đè trực tiếp lên `v1.1.26–v1.1.28` nhờ chung chữ ký APK cố định.
           files: mobile/build-apk/vKara-v${{ steps.meta.outputs.version }}-android.apk
           draft: false
           prerelease: false

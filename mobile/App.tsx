@@ -419,6 +419,7 @@ function KaraokeSearchScreen() {
   }, []);
 
   const voiceSearch = useVoiceSearch({
+    language,
     onTranscript: handleVoiceTranscript,
   });
 
@@ -769,15 +770,15 @@ function KaraokeSearchScreen() {
       await refreshStatsAndSuggestions(category);
       setSyncMessage(
         result.addedCount > 0
-          ? 'Đã cập nhật kho bài hát mới nhất!'
-          : 'Kho bài hát là mới nhất'
+          ? t.syncUpdatedMsg
+          : t.syncAlreadyLatestMsg
       );
     } catch (err) {
       void refreshNetworkStatus();
       const msg =
         err instanceof Error
           ? err.message
-          : 'Không thể cập nhật kho bài hát. Vui lòng kiểm tra Internet.';
+          : t.syncErrorFallback;
       setCatalogError(msg);
     } finally {
       setSyncingCatalog(false);
@@ -804,7 +805,7 @@ function KaraokeSearchScreen() {
       const msg =
         err instanceof Error
           ? err.message
-          : 'Không thể kết nối máy chủ cập nhật. Vui lòng kiểm tra Internet.';
+          : t.updateServerErrorFallback;
       setGithubUpdateError(msg);
     } finally {
       setGithubUpdating(false);
@@ -957,6 +958,7 @@ function KaraokeSearchScreen() {
       {activeTab === 'about' ? (
         <AboutUpdateTab
           theme={theme}
+          t={t}
           themePreference={themePreference}
           onChangeThemePreference={handleChangeThemePreference}
           stats={stats}
@@ -1005,7 +1007,7 @@ function KaraokeSearchScreen() {
                       { color: theme.textPrimary },
                     ]}
                   >
-                    Đã có phiên bản mới v{availableAppUpdate.latestAppVersion}
+                    {t.updateAvailable(availableAppUpdate.latestAppVersion ?? '')}
                   </Text>
                   {!!availableAppUpdate.releaseNotes && (
                     <Text
@@ -1037,7 +1039,7 @@ function KaraokeSearchScreen() {
                       { color: theme.textSecondary },
                     ]}
                   >
-                    Để sau
+                    {t.updateLater}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -1056,7 +1058,7 @@ function KaraokeSearchScreen() {
                       { color: theme.accentTextOnFill },
                     ]}
                   >
-                    Cập nhật ngay
+                    {t.updateNow}
                   </Text>
                 </Pressable>
               </View>
@@ -1123,7 +1125,7 @@ function KaraokeSearchScreen() {
               }}
               hitSlop={10}
               style={styles.clearBtn}
-              accessibilityLabel="Xóa từ khóa"
+              accessibilityLabel={t.clearSearchLabel}
             >
               <Ionicons
                 name="close-circle"
@@ -1140,8 +1142,8 @@ function KaraokeSearchScreen() {
             hitSlop={8}
             accessibilityLabel={
               voiceSearch.isListening
-                ? 'Dừng tìm kiếm bằng giọng nói'
-                : 'Tìm kiếm bằng giọng nói'
+                ? t.micStopLabel
+                : t.micStartLabel
             }
             style={({ pressed }) => [
               styles.micBtn,
@@ -1200,7 +1202,7 @@ function KaraokeSearchScreen() {
               >
                 {voiceSearch.isListening
                   ? voiceSearch.voiceHint ||
-                    'Đang nghe... Hãy đọc tên bài hát hoặc câu hát'
+                    t.searchListeningHint
                   : voiceSearch.voiceError}
               </Text>
             </View>
@@ -1215,7 +1217,7 @@ function KaraokeSearchScreen() {
                     { color: theme.youtubeRed },
                   ]}
                 >
-                  Dừng
+                  {t.stop}
                 </Text>
               </Pressable>
             ) : voiceSearch.canOpenSettings ? (
@@ -1229,7 +1231,7 @@ function KaraokeSearchScreen() {
                     { color: theme.accent },
                   ]}
                 >
-                  Cài đặt
+                  {t.settings}
                 </Text>
               </Pressable>
             ) : null}
@@ -1393,6 +1395,7 @@ function KaraokeSearchScreen() {
                       song={song}
                       query={trimmedQuery}
                       theme={theme}
+                      t={t}
                       isLast={idx === results.length - 1}
                       isSaved={savedIds.has(song.id)}
                       onPress={handleSelectSong}
@@ -1548,7 +1551,7 @@ function KaraokeSearchScreen() {
                       <Pressable
                         onPress={() => setShowTodayPicks(false)}
                         hitSlop={8}
-                        accessibilityLabel="Ẩn gợi ý hôm nay"
+                        accessibilityLabel={t.hideTodayLabel}
                         style={({ pressed }) => [
                           styles.todayCloseBtn,
                           {
@@ -1573,6 +1576,7 @@ function KaraokeSearchScreen() {
                         song={song}
                         query=""
                         theme={theme}
+                        t={t}
                         isLast={idx === todayPicks.length - 1}
                         isSaved={savedIds.has(song.id)}
                         onPress={handleSelectSong}
@@ -1613,7 +1617,7 @@ function KaraokeSearchScreen() {
                         { color: theme.textPrimary },
                       ]}
                     >
-                      Hôm nay hát gì?
+                      {t.todayTitle}
                     </Text>
                     <Text
                       style={[
@@ -1622,7 +1626,7 @@ function KaraokeSearchScreen() {
                       ]}
                       numberOfLines={1}
                     >
-                      Gợi ý ngẫu nhiên 5 bài hay từ toàn kho
+                      {t.todaySub}
                     </Text>
                   </View>
                   <View
@@ -1642,7 +1646,7 @@ function KaraokeSearchScreen() {
                         { color: theme.accentTextOnFill },
                       ]}
                     >
-                      Đổi gợi ý
+                      {t.todayShuffle}
                     </Text>
                   </View>
                 </Pressable>
@@ -1656,7 +1660,7 @@ function KaraokeSearchScreen() {
                   <Text
                     style={[styles.sectionTitle, { color: theme.textPrimary }]}
                   >
-                    Bài hát quen thuộc
+                    {t.familiarTitle}
                   </Text>
                   <Text
                     style={[
@@ -1665,7 +1669,7 @@ function KaraokeSearchScreen() {
                     ]}
                   >
                     {totalFamiliarPages > 1
-                      ? `A–Z • Trang ${safeFamiliarPage}/${totalFamiliarPages}`
+                      ? t.pageLabel(safeFamiliarPage, totalFamiliarPages)
                       : 'A–Z'}
                   </Text>
                 </View>
@@ -1915,6 +1919,7 @@ function KaraokeSearchScreen() {
         song={selectedSong}
         query={trimmedQuery}
         theme={theme}
+        t={t}
         isSaved={selectedSong ? savedIds.has(selectedSong.id) : false}
         onClose={() => setSelectedSong(null)}
         onToggleSave={handleToggleSaveSong}
@@ -1933,6 +1938,7 @@ function KaraokeSearchScreen() {
       <SyncSheetModal
         visible={syncModalOpen}
         theme={theme}
+        t={t}
         stats={stats}
         isOnline={isOnline}
         lastSyncedAt={lastSyncedAt}
@@ -1946,6 +1952,7 @@ function KaraokeSearchScreen() {
       <FeedbackModal
         visible={feedbackModalOpen}
         theme={theme}
+        t={t}
         isOnline={isOnline}
         onClose={() => setFeedbackModalOpen(false)}
       />

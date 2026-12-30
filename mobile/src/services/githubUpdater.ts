@@ -4,15 +4,15 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.28';
+export const CURRENT_APP_VERSION = '1.1.29';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
 export const CURRENT_VERSION_HIGHLIGHTS: string[] = [
-  'Màn hình chuyển cảnh mở app tự đổi màu đồng bộ theo giao diện Midnight Rose (Tối) hoặc Pearl Studio (Sáng).',
-  'Đặt mặc định lần đầu cài ứng dụng là giao diện Midnight Rose.',
-  'Cập nhật chữ ký tác giả Signature Editorial: "Developed by / Huy Nguyễn" sang trọng, rõ nét trên mọi màn hình.',
-  'Giữ nguyên tab BXH Top 100 VN (2 cột, tự cập nhật 14 ngày), nút cờ VN/EN và kho 803 bài offline.',
+  'Hoàn thiện dịch tiếng Anh 100% toàn bộ giao diện (137/137 khóa VI ↔ EN), bao gồm màn mở bài YouTube/Brave, chọn tông hát, thông báo Micro, hộp cập nhật, Lịch sử và Góp ý.',
+  'Khi bật chế độ EN, nhãn "Nhiều ca sĩ" / "Chưa rõ ca sĩ" tự đổi thành "Various Artists" / "Unknown Artist" trong khi giữ nguyên tên bài hát, ca sĩ thật và lời tiếng Việt.',
+  'Giữ nguyên màn intro tự đổi màu Midnight Rose / Pearl Studio, chữ ký Signature Editorial "Developed by / Huy Nguyễn" và tab BXH Top 100 VN.',
+  'Cập nhật đè trực tiếp lên v1.1.26–v1.1.28 nhờ chung chữ ký APK cố định.',
 ];
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';

@@ -14,6 +14,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { formatArtistsDisplay, type Translations } from '../i18n/translations';
 import {
   checkBraveInstalled,
   openBraveAppOnly,
@@ -66,6 +67,7 @@ interface KaraokeDetailSheetProps {
   song: SongSearchResult | null;
   query: string;
   theme: AppTheme;
+  t?: Translations;
   isSaved: boolean;
   onClose: () => void;
   onToggleSave: (song: SongSearchResult) => void;
@@ -76,6 +78,7 @@ export function KaraokeDetailSheet({
   song,
   query,
   theme,
+  t,
   isSaved,
   onClose,
   onToggleSave,
@@ -223,12 +226,14 @@ export function KaraokeDetailSheet({
       // Not installed yet — show brief guidance alert before taking user directly to CH Play / App Store
       setBraveInstalled(false);
       Alert.alert(
-        'Hướng dẫn cài đặt Brave',
-        `vKara sẽ mở ${storeName} để bạn tải ứng dụng Brave miễn phí.\n\nSau khi cài xong Brave, nhớ quay lại ứng dụng vKara để tiếp tục hát bài này không quảng cáo nhé!`,
+        t?.detailBraveAlertTitle ?? 'Hướng dẫn cài đặt Brave',
+        t
+          ? t.detailBraveAlertBody(storeName)
+          : `vKara sẽ mở ${storeName} để bạn tải ứng dụng Brave miễn phí.\n\nSau khi cài xong Brave, nhớ quay lại ứng dụng vKara để tiếp tục hát bài này không quảng cáo nhé!`,
         [
-          { text: 'Để sau', style: 'cancel' },
+          { text: t?.detailBraveAlertLater ?? 'Để sau', style: 'cancel' },
           {
-            text: `Mở ${storeName}`,
+            text: t ? t.detailBraveAlertOpen(storeName) : `Mở ${storeName}`,
             onPress: () => {
               pendingBraveInstallAtRef.current = Date.now();
               void openBraveStorePage();
@@ -280,8 +285,8 @@ export function KaraokeDetailSheet({
               >
                 <Text style={[styles.categoryText, { color: theme.accent }]}>
                   {song.category === 'foreign_vn'
-                    ? 'Nhạc ngoại lời Việt'
-                    : 'Nhạc Việt'}
+                    ? t?.badgeForeignFull ?? 'Nhạc ngoại lời Việt'
+                    : t?.badgeVn ?? 'Nhạc Việt'}
                 </Text>
               </View>
             </View>
@@ -305,7 +310,7 @@ export function KaraokeDetailSheet({
 
           {!!song.originalTitle && (
             <Text style={[styles.originalTitle, { color: theme.textSecondary }]}>
-              Tên gốc: {song.originalTitle}
+              {t?.detailOriginalTitle ?? 'Tên gốc'}: {song.originalTitle}
             </Text>
           )}
 
@@ -317,7 +322,7 @@ export function KaraokeDetailSheet({
               style={styles.micIcon}
             />
             <Text style={[styles.artists, { color: theme.textSecondary }]}>
-              {song.artists.join(' • ')}
+              {formatArtistsDisplay(song.artists, t)}
             </Text>
           </View>
 
@@ -336,7 +341,7 @@ export function KaraokeDetailSheet({
               <View style={styles.snippetLabelRow}>
                 <Ionicons name="sparkles" size={12} color={theme.accent} />
                 <Text style={[styles.snippetLabel, { color: theme.accent }]}>
-                  Gợi ý lời bài hát
+                  {t?.detailLyricHint ?? 'Gợi ý lời bài hát'}
                 </Text>
               </View>
               <HighlightedSnippet
@@ -360,7 +365,7 @@ export function KaraokeDetailSheet({
                 <Text
                   style={[styles.toneLabel, { color: theme.textSecondary }]}
                 >
-                  Chọn tông hát
+                  {t?.detailToneLabel ?? 'Chọn tông hát'}
                 </Text>
               </View>
               {selectedTone !== 'standard' && (
@@ -374,7 +379,7 @@ export function KaraokeDetailSheet({
                   <Text
                     style={[styles.toneSavedText, { color: theme.accent }]}
                   >
-                    Đã nhớ tông
+                    {t?.detailToneSaved ?? 'Đã nhớ tông'}
                   </Text>
                 </View>
               )}
@@ -411,7 +416,7 @@ export function KaraokeDetailSheet({
                         },
                       ]}
                     >
-                      {option.label}
+                      {t?.toneLabels[option.id] ?? option.label}
                     </Text>
                   </Pressable>
                 );
@@ -432,7 +437,7 @@ export function KaraokeDetailSheet({
           >
             <Ionicons name="play" size={18} color="#FFFFFF" />
             <Text style={styles.primaryButtonText} numberOfLines={1}>
-              Mở Karaoke trên YouTube (Có quảng cáo)
+              {t?.detailOpenYoutube ?? 'Mở Karaoke trên YouTube (Có quảng cáo)'}
             </Text>
           </Pressable>
 
@@ -474,8 +479,8 @@ export function KaraokeDetailSheet({
                 numberOfLines={1}
               >
                 {braveInstalled
-                  ? 'Mở Karaoke trên Brave (Không quảng cáo)'
-                  : 'Cài đặt ứng dụng Brave (Không quảng cáo)'}
+                  ? t?.detailOpenBrave ?? 'Mở Karaoke trên Brave (Không quảng cáo)'
+                  : t?.detailInstallBrave ?? 'Cài đặt ứng dụng Brave (Không quảng cáo)'}
               </Text>
               <Text
                 style={[
@@ -489,7 +494,9 @@ export function KaraokeDetailSheet({
                 numberOfLines={1}
               >
                 {braveInstalled
-                  ? 'Đã cài trên máy • Bấm để hát ngay không quảng cáo'
+                  ? t?.detailOpenBraveSub ?? 'Đã cài trên máy • Bấm để hát ngay không quảng cáo'
+                  : t
+                  ? t.detailInstallBraveSub(storeName)
                   : `Tải miễn phí trên ${storeName} • Lần sau tự mở thẳng Brave`}
               </Text>
             </View>
@@ -518,7 +525,9 @@ export function KaraokeDetailSheet({
                   { color: copied ? theme.success : theme.textPrimary },
                 ]}
               >
-                {copied ? 'Đã copy tên bài' : 'Copy tên bài'}
+                {copied
+                  ? t?.detailCopied ?? 'Đã copy tên bài'
+                  : t?.detailCopyTitle ?? 'Copy tên bài'}
               </Text>
             </Pressable>
 
@@ -545,7 +554,9 @@ export function KaraokeDetailSheet({
                   { color: isSaved ? theme.accent : theme.textPrimary },
                 ]}
               >
-                {isSaved ? 'Đã lưu tủ bài' : 'Lưu tủ bài'}
+                {isSaved
+                  ? t?.detailSavedSong ?? 'Đã lưu tủ bài'
+                  : t?.detailSaveSong ?? 'Lưu tủ bài'}
               </Text>
             </Pressable>
           </View>

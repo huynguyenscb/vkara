@@ -9,12 +9,14 @@ import {
   Text,
   View,
 } from 'react-native';
+import type { Translations } from '../i18n/translations';
 import type { AppTheme } from '../theme/colors';
 import type { OfflineCatalogStats } from '../types/song';
 
 interface SyncSheetModalProps {
   visible: boolean;
   theme: AppTheme;
+  t?: Translations;
   stats: OfflineCatalogStats;
   isOnline: boolean;
   lastSyncedAt: string | null;
@@ -28,6 +30,7 @@ interface SyncSheetModalProps {
 export function SyncSheetModal({
   visible,
   theme,
+  t,
   stats,
   isOnline,
   lastSyncedAt,
@@ -38,10 +41,10 @@ export function SyncSheetModal({
   onTriggerSync,
 }: SyncSheetModalProps) {
   const formatTime = (iso: string | null) => {
-    if (!iso) return 'Chưa cập nhật';
+    if (!iso) return t?.syncNever ?? 'Chưa cập nhật';
     try {
       const date = new Date(iso);
-      return date.toLocaleString('vi-VN', {
+      return date.toLocaleString(t?.lang === 'en' ? 'en-US' : 'vi-VN', {
         hour: '2-digit',
         minute: '2-digit',
         day: '2-digit',
@@ -80,7 +83,7 @@ export function SyncSheetModal({
           <View style={styles.headerRow}>
             <View style={styles.titleWrap}>
               <Text style={[styles.title, { color: theme.textPrimary }]}>
-                Kho bài hát
+                {t?.syncTitle ?? 'Kho bài hát'}
               </Text>
               <View
                 style={[
@@ -124,7 +127,7 @@ export function SyncSheetModal({
           </View>
 
           <Text style={[styles.metaLine, { color: theme.textSecondary }]}>
-            Cập nhật lần cuối: {formatTime(lastSyncedAt)}
+            {t?.syncLastUpdated ?? 'Cập nhật lần cuối'}: {formatTime(lastSyncedAt)}
           </Text>
 
           {!!syncError && (
@@ -189,7 +192,9 @@ export function SyncSheetModal({
                 { color: theme.accentTextOnFill },
               ]}
             >
-              {syncing ? 'Đang cập nhật bài hát...' : 'Cập nhật bài hát mới'}
+              {syncing
+                ? t?.syncUpdating ?? 'Đang cập nhật bài hát...'
+                : t?.syncButton ?? 'Cập nhật bài hát mới'}
             </Text>
           </Pressable>
         </View>

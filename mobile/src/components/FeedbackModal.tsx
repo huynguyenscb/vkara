@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import type { Translations } from '../i18n/translations';
 import {
   getRatingLabel,
   submitUserFeedback,
@@ -22,6 +23,7 @@ import type { AppTheme } from '../theme/colors';
 interface FeedbackModalProps {
   visible: boolean;
   theme: AppTheme;
+  t?: Translations;
   isOnline: boolean;
   onClose: () => void;
 }
@@ -31,6 +33,7 @@ const STARS = [1, 2, 3, 4, 5] as const;
 export function FeedbackModal({
   visible,
   theme,
+  t,
   isOnline,
   onClose,
 }: FeedbackModalProps) {
@@ -65,7 +68,10 @@ export function FeedbackModal({
   const handleSubmit = async () => {
     const trimmed = message.trim();
     if (!trimmed) {
-      setValidationError('Vui lòng nhập nội dung đánh giá hoặc góp ý của bạn.');
+      setValidationError(
+        t?.fbValidationEmpty ??
+          'Vui lòng nhập nội dung đánh giá hoặc góp ý của bạn.'
+      );
       return;
     }
 
@@ -91,7 +97,8 @@ export function FeedbackModal({
       setValidationError(
         err instanceof Error
           ? err.message
-          : 'Không thể gửi đánh giá lúc này. Vui lòng thử lại.'
+          : t?.fbSubmitError ??
+            'Không thể gửi đánh giá lúc này. Vui lòng thử lại.'
       );
     } finally {
       setSubmitting(false);
@@ -139,7 +146,7 @@ export function FeedbackModal({
                 color={theme.accent}
               />
               <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
-                Đánh giá &amp; Góp ý
+                {t?.fbTitle ?? 'Đánh giá & Góp ý'}
               </Text>
             </View>
             <Pressable
@@ -174,14 +181,13 @@ export function FeedbackModal({
               <Text
                 style={[styles.thankYouTitle, { color: theme.textPrimary }]}
               >
-                Đã gửi đánh giá góp ý!
+                {t?.fbThankYouTitle ?? 'Đã gửi đánh giá góp ý!'}
               </Text>
               <Text
                 style={[styles.thankYouDesc, { color: theme.textSecondary }]}
               >
-                Cảm ơn bạn đã dành thời gian chia sẻ nhận xét về vKara. Mọi ý
-                kiến đóng góp của bạn đều giúp ứng dụng ngày càng hoàn thiện và
-                phục vụ tốt hơn!
+                {t?.fbThankYouDesc ??
+                  'Cảm ơn bạn đã dành thời gian chia sẻ nhận xét về vKara. Mọi ý kiến đóng góp của bạn đều giúp ứng dụng ngày càng hoàn thiện và phục vụ tốt hơn!'}
               </Text>
               <Pressable
                 onPress={onClose}
@@ -200,7 +206,7 @@ export function FeedbackModal({
                     { color: theme.accentTextOnFill },
                   ]}
                 >
-                  Hoàn tất
+                  {t?.fbDone ?? 'Hoàn tất'}
                 </Text>
               </Pressable>
             </View>
@@ -211,8 +217,8 @@ export function FeedbackModal({
               contentContainerStyle={styles.formScroll}
             >
               <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-                Ý kiến nhận xét, báo lỗi hoặc đề xuất tính năng của bạn giúp
-                vKara ngày càng tốt hơn.
+                {t?.fbSubtitle ??
+                  'Ý kiến nhận xét, báo lỗi hoặc đề xuất tính năng của bạn giúp vKara ngày càng tốt hơn.'}
               </Text>
 
               {/* Star Rating */}
@@ -225,7 +231,7 @@ export function FeedbackModal({
                 <Text
                   style={[styles.fieldLabel, { color: theme.textSecondary }]}
                 >
-                  Mức độ hài lòng của bạn
+                  {t?.fbRatingLabel ?? 'Mức độ hài lòng của bạn'}
                 </Text>
                 <View style={styles.starsRow}>
                   {STARS.map((star) => {
@@ -249,7 +255,7 @@ export function FeedbackModal({
                   })}
                 </View>
                 <Text style={[styles.ratingLabel, { color: theme.accent }]}>
-                  {getRatingLabel(rating)} ({rating}/5)
+                  {t ? t.fbRatingText(rating) : getRatingLabel(rating)} ({rating}/5)
                 </Text>
               </View>
 
@@ -258,7 +264,7 @@ export function FeedbackModal({
                 <Text
                   style={[styles.fieldLabel, { color: theme.textSecondary }]}
                 >
-                  Nội dung nhận xét, góp ý
+                  {t?.fbMessageLabel ?? 'Nội dung nhận xét, góp ý'}
                 </Text>
                 <TextInput
                   value={message}
@@ -266,7 +272,10 @@ export function FeedbackModal({
                     setMessage(text);
                     if (validationError) setValidationError(null);
                   }}
-                  placeholder="Nhập cảm nhận, góp ý tính năng hoặc bài hát bạn muốn bổ sung..."
+                  placeholder={
+                    t?.fbMessagePlaceholder ??
+                    'Nhập cảm nhận, góp ý tính năng hoặc bài hát bạn muốn bổ sung...'
+                  }
                   placeholderTextColor={theme.textTertiary}
                   multiline
                   numberOfLines={4}
@@ -290,12 +299,14 @@ export function FeedbackModal({
                 <Text
                   style={[styles.fieldLabel, { color: theme.textSecondary }]}
                 >
-                  Tên của bạn (không bắt buộc)
+                  {t?.fbNameLabel ?? 'Tên của bạn (không bắt buộc)'}
                 </Text>
                 <TextInput
                   value={senderName}
                   onChangeText={setSenderName}
-                  placeholder="Ví dụ: Anh Minh, Chị Lan..."
+                  placeholder={
+                    t?.fbNamePlaceholder ?? 'Ví dụ: Anh Minh, Chị Lan...'
+                  }
                   placeholderTextColor={theme.textTertiary}
                   maxLength={80}
                   style={[
@@ -337,7 +348,9 @@ export function FeedbackModal({
                     { color: theme.accentTextOnFill },
                   ]}
                 >
-                  {submitting ? 'Đang gửi đánh giá...' : 'Gửi đánh giá góp ý'}
+                  {submitting
+                    ? t?.fbSubmitting ?? 'Đang gửi đánh giá...'
+                    : t?.fbSubmitBtn ?? 'Gửi đánh giá góp ý'}
                 </Text>
               </Pressable>
             </ScrollView>

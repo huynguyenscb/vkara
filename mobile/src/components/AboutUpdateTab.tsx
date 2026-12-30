@@ -12,6 +12,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import type { Translations } from '../i18n/translations';
 import {
   type ApkDownloadProgress,
   downloadAndroidApk,
@@ -45,6 +46,7 @@ const THEME_OPTIONS: {
 
 interface AboutUpdateTabProps {
   theme: AppTheme;
+  t?: Translations;
   themePreference: ThemePreference;
   onChangeThemePreference: (mode: ThemePreference) => void;
   stats: OfflineCatalogStats;
@@ -68,6 +70,7 @@ function formatBytes(bytes: number): string {
 
 export function AboutUpdateTab({
   theme,
+  t,
   themePreference,
   onChangeThemePreference,
   stats,
@@ -108,9 +111,9 @@ export function AboutUpdateTab({
   }, [lastResult?.latestAppVersion, downloadedApk?.version]);
 
   const formatTime = (iso: string | null) => {
-    if (!iso) return 'Chưa cập nhật';
+    if (!iso) return t?.syncNever ?? 'Chưa cập nhật';
     try {
-      return new Date(iso).toLocaleString('vi-VN', {
+      return new Date(iso).toLocaleString(t?.lang === 'en' ? 'en-US' : 'vi-VN', {
         hour: '2-digit',
         minute: '2-digit',
         day: '2-digit',
@@ -187,7 +190,8 @@ export function AboutUpdateTab({
         setApkInstallError(
           err instanceof Error
             ? err.message
-            : 'Không thể tải và cài đặt gói cập nhật APK.'
+            : t?.aboutApkDownloadFailed ??
+            'Không thể tải và cài đặt gói cập nhật APK.'
         );
       }
     } finally {
@@ -239,7 +243,7 @@ export function AboutUpdateTab({
           ]}
         >
           <Text style={[styles.versionPillText, { color: theme.accent }]}>
-            Phiên bản {CURRENT_APP_VERSION}
+            {t ? t.aboutVersion(CURRENT_APP_VERSION) : `Phiên bản ${CURRENT_APP_VERSION}`}
           </Text>
         </View>
 
@@ -249,12 +253,12 @@ export function AboutUpdateTab({
           adjustsFontSizeToFit
           minimumFontScale={0.85}
         >
-          {APP_AUTHOR} • {APP_CREATED_DATE}
+          {APP_AUTHOR} • {t?.lang === 'en' ? 'Dec 2026' : APP_CREATED_DATE}
         </Text>
 
         <Text style={[styles.heroDesc, { color: theme.textSecondary }]}>
-          Ứng dụng tìm tên bài hát karaoke nhanh theo lời bài hát, hỗ trợ tra
-          cứu thông minh và đồng bộ trực tiếp trên ứng dụng.
+          {t?.aboutDesc ??
+            'Ứng dụng tìm tên bài hát karaoke nhanh theo lời bài hát, hỗ trợ tra cứu thông minh và đồng bộ trực tiếp trên ứng dụng.'}
         </Text>
       </View>
 
@@ -285,7 +289,7 @@ export function AboutUpdateTab({
               />
             </View>
             <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-              Giao diện
+              {t?.themeSectionTitle ?? 'Giao diện'}
             </Text>
           </View>
           <Text style={[styles.themeModeTag, { color: theme.textTertiary }]}>
@@ -339,7 +343,11 @@ export function AboutUpdateTab({
                   ]}
                   numberOfLines={1}
                 >
-                  {opt.label}
+                  {opt.key === 'system'
+                    ? t?.themeSystem ?? opt.label
+                    : opt.key === 'light'
+                    ? t?.themeLight ?? opt.label
+                    : t?.themeDark ?? opt.label}
                 </Text>
               </Pressable>
             );
@@ -373,15 +381,21 @@ export function AboutUpdateTab({
             />
           </View>
           <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-            Cập nhật ứng dụng
+            {t?.aboutUpdateSectionTitle ?? 'Cập nhật ứng dụng'}
           </Text>
         </View>
 
         <Text style={[styles.descText, { color: theme.textSecondary }]}>
-          Kiểm tra phiên bản mới và đồng bộ kho bài hát trực tiếp trên ứng dụng.{' '}
-          <Text style={{ fontWeight: '600', color: theme.textPrimary }}>
-            Yêu cầu thiết bị có kết nối Internet.
-          </Text>
+          {t ? (
+            t.aboutUpdateSectionSub
+          ) : (
+            <>
+              Kiểm tra phiên bản mới và đồng bộ kho bài hát trực tiếp trên ứng dụng.{' '}
+              <Text style={{ fontWeight: '600', color: theme.textPrimary }}>
+                Yêu cầu thiết bị có kết nối Internet.
+              </Text>
+            </>
+          )}
         </Text>
 
         <View
@@ -395,7 +409,7 @@ export function AboutUpdateTab({
         >
           <View style={styles.metaRow}>
             <Text style={[styles.metaKey, { color: theme.textSecondary }]}>
-              Phiên bản hiện tại
+              {t?.aboutCurrentVersion ?? 'Phiên bản hiện tại'}
             </Text>
             <Text style={[styles.metaVal, { color: theme.textPrimary }]}>
               v{CURRENT_APP_VERSION}
@@ -403,15 +417,15 @@ export function AboutUpdateTab({
           </View>
           <View style={styles.metaRow}>
             <Text style={[styles.metaKey, { color: theme.textSecondary }]}>
-              Bản kho bài hát
+              {t?.aboutCatalogVersion ?? 'Bản kho bài hát'}
             </Text>
             <Text style={[styles.metaVal, { color: theme.textPrimary }]}>
-              {lastCatalogVersion || 'Mặc định'}
+              {lastCatalogVersion || (t?.aboutCatalogDefault ?? 'Mặc định')}
             </Text>
           </View>
           <View style={styles.metaRow}>
             <Text style={[styles.metaKey, { color: theme.textSecondary }]}>
-              Lần cập nhật cuối
+              {t?.aboutLastUpdated ?? 'Lần cập nhật cuối'}
             </Text>
             <Text style={[styles.metaVal, { color: theme.textPrimary }]}>
               {formatTime(lastSyncedAt)}
@@ -439,7 +453,9 @@ export function AboutUpdateTab({
                 <Text
                   style={[styles.unifiedTitle, { color: theme.textPrimary }]}
                 >
-                  Có phiên bản mới v{lastResult.latestAppVersion}
+                  {t
+                    ? t.aboutNewVersion(lastResult.latestAppVersion ?? '')
+                    : `Có phiên bản mới v${lastResult.latestAppVersion}`}
                 </Text>
               </View>
               {!!lastResult.apkAssetSize && lastResult.apkAssetSize > 0 && (
@@ -467,7 +483,7 @@ export function AboutUpdateTab({
 
             {lastResult.addedCount > 0 && (
               <Text style={[styles.syncedInlineNote, { color: theme.success }]}>
-                Đã cập nhật kho bài hát mới nhất.
+                {t?.aboutCatalogUpToDate ?? 'Đã cập nhật kho bài hát mới nhất.'}
               </Text>
             )}
 
@@ -500,7 +516,9 @@ export function AboutUpdateTab({
                             { color: theme.textPrimary },
                           ]}
                         >
-                          Đang tải v{lastResult.latestAppVersion}...
+                          {t
+                            ? t.aboutDownloading(lastResult.latestAppVersion ?? '')
+                            : `Đang tải v${lastResult.latestAppVersion}...`}
                         </Text>
                       </View>
                       <Text
@@ -547,8 +565,10 @@ export function AboutUpdateTab({
                         {downloadProgress && downloadProgress.totalBytes > 0
                           ? `${formatBytes(downloadProgress.bytesWritten)} / ${formatBytes(downloadProgress.totalBytes)}`
                           : downloadProgress && downloadProgress.bytesWritten > 0
-                          ? `Đã tải ${formatBytes(downloadProgress.bytesWritten)}`
-                          : 'Đang kết nối máy chủ tải gói cài đặt...'}
+                          ? t
+                            ? t.aboutDownloaded(formatBytes(downloadProgress.bytesWritten))
+                            : `Đã tải ${formatBytes(downloadProgress.bytesWritten)}`
+                          : t?.aboutConnecting ?? 'Đang kết nối máy chủ tải gói cài đặt...'}
                       </Text>
                       <Pressable
                         onPress={handleCancelApkDownload}
@@ -563,7 +583,7 @@ export function AboutUpdateTab({
                             { color: theme.youtubeRed },
                           ]}
                         >
-                          Hủy
+                          {t?.aboutCancel ?? 'Hủy'}
                         </Text>
                       </Pressable>
                     </View>
@@ -595,7 +615,11 @@ export function AboutUpdateTab({
                       ]}
                     >
                       {downloadedApk?.version === lastResult.latestAppVersion
-                        ? `Mở trình cài đặt v${lastResult.latestAppVersion}`
+                        ? t
+                          ? t.aboutOpenInstaller(lastResult.latestAppVersion ?? '')
+                          : `Mở trình cài đặt v${lastResult.latestAppVersion}`
+                        : t
+                        ? t.aboutUpdateNowTo(lastResult.latestAppVersion ?? '')
                         : `Cập nhật ngay lên v${lastResult.latestAppVersion}`}
                     </Text>
                   </Pressable>
@@ -614,10 +638,9 @@ export function AboutUpdateTab({
                         { color: theme.textSecondary },
                       ]}
                     >
-                      Đã mở trình cài đặt Android cho v
-                      {lastResult.latestAppVersion}. Nếu máy yêu cầu, hãy bật
-                      &quot;Cho phép từ nguồn này&quot; cho vKara rồi bấm cài
-                      đặt lại.
+                      {t
+                        ? t.aboutInstallerLaunched(lastResult.latestAppVersion ?? '')
+                        : `Đã mở trình cài đặt Android cho v${lastResult.latestAppVersion}. Nếu máy yêu cầu, hãy bật "Cho phép từ nguồn này" cho vKara rồi bấm cài đặt lại.`}
                     </Text>
                   </View>
                 )}
@@ -658,7 +681,7 @@ export function AboutUpdateTab({
                           { color: theme.textSecondary },
                         ]}
                       >
-                        Hoặc mở trình duyệt để tải thủ công
+                        {t?.aboutManualBrowser ?? 'Hoặc mở trình duyệt để tải thủ công'}
                       </Text>
                     </Pressable>
                   </View>
@@ -692,7 +715,11 @@ export function AboutUpdateTab({
                   ]}
                 >
                   {IS_PLAY_STORE_BUILD
-                    ? `Cập nhật v${lastResult.latestAppVersion} trên Google Play`
+                    ? t
+                      ? t.aboutUpdateOnPlay(lastResult.latestAppVersion ?? '')
+                      : `Cập nhật v${lastResult.latestAppVersion} trên Google Play`
+                    : t
+                    ? t.aboutUpdateNowTo(lastResult.latestAppVersion ?? '')
                     : `Cập nhật ngay lên v${lastResult.latestAppVersion}`}
                 </Text>
               </Pressable>
@@ -727,8 +754,8 @@ export function AboutUpdateTab({
                 ]}
               >
                 {updating
-                  ? 'Đang kiểm tra & cập nhật...'
-                  : 'Cập nhật ứng dụng và kho bài hát mới'}
+                  ? t?.aboutCheckUpdating ?? 'Đang kiểm tra & cập nhật...'
+                  : t?.aboutCheckUpdateBtn ?? 'Cập nhật ứng dụng và kho bài hát mới'}
               </Text>
             </Pressable>
 
@@ -772,7 +799,9 @@ export function AboutUpdateTab({
                       color={theme.success}
                     />
                     <Text style={[styles.statusText, { color: theme.success }]}>
-                      {`Phiên bản hiện tại v${CURRENT_APP_VERSION} và kho bài hát trên ứng dụng này đã được cập nhật lên phiên bản mới nhất!`}
+                      {t
+                        ? t.aboutAllUpToDate(CURRENT_APP_VERSION)
+                        : `Phiên bản hiện tại v${CURRENT_APP_VERSION} và kho bài hát trên ứng dụng này đã được cập nhật lên phiên bản mới nhất!`}
                     </Text>
                   </View>
 
@@ -798,7 +827,9 @@ export function AboutUpdateTab({
                             { color: theme.textPrimary },
                           ]}
                         >
-                          {`Tính năng mới trong v${CURRENT_APP_VERSION}`}
+                          {t
+                            ? t.aboutWhatsNewTitle(CURRENT_APP_VERSION)
+                            : `Tính năng mới trong v${CURRENT_APP_VERSION}`}
                         </Text>
                       </View>
                       <View style={styles.whatsNewList}>
@@ -861,7 +892,7 @@ export function AboutUpdateTab({
           <Ionicons name="chatbubble-ellipses" size={17} color="#F59E0B" />
         </View>
         <Text style={[styles.feedbackTitle, { color: theme.textPrimary }]}>
-          Gửi đánh giá &amp; góp ý
+          {t?.feedbackBtn ?? 'Gửi đánh giá & góp ý'}
         </Text>
         <Ionicons
           name="chevron-forward"
@@ -871,7 +902,9 @@ export function AboutUpdateTab({
       </Pressable>
 
       <Text style={[styles.copyrightFooter, { color: theme.textTertiary }]}>
-        © {APP_CREATED_DATE} {APP_AUTHOR}. Bản quyền thuộc về tác giả.
+        {t?.lang === 'en'
+          ? `© Dec 2026 ${APP_AUTHOR}. All rights reserved.`
+          : `© ${APP_CREATED_DATE} ${APP_AUTHOR}. Bản quyền thuộc về tác giả.`}
       </Text>
     </ScrollView>
   );
