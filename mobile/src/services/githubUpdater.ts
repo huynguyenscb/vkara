@@ -4,7 +4,14 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.22';
+export const CURRENT_APP_VERSION = '1.1.23';
+
+export const CURRENT_VERSION_HIGHLIGHTS: string[] = [
+  'Hiển thị bảng tóm tắt các tính năng mới ngay bên dưới thông báo cập nhật thành công.',
+  'Chọn Tông 1 chạm (Chuẩn / Tone Nam / Tone Nữ / Song ca / Remix) và tự nhớ tông theo từng bài.',
+  'Chuyển giao diện Mặc định / Sáng / Tối trực tiếp trong mục Tác giả & Cập nhật.',
+  'Thêm mục Hôm nay hát gì? / Đổi gợi ý từ toàn kho và tự động mở rộng kho bài hát chung.',
+];
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';
 export const VKARA_RELEASES_URL =
@@ -78,6 +85,7 @@ export interface AppReleaseCheckResult {
   releaseUrl: string;
   releaseName: string | null;
   releaseNotes: string | null;
+  releaseHighlights?: string[];
   apkDownloadUrl: string | null;
   apkAssetName: string | null;
   apkAssetSize: number | null;
@@ -213,9 +221,9 @@ function pickAndroidApkAsset(
   );
 }
 
-function sanitizeUpdateSummary(raw?: string | null): string | null {
-  if (!raw) return null;
-  const lines = raw
+function parseReleaseHighlights(raw?: string | null): string[] {
+  if (!raw) return [];
+  return raw
     .split(/\r?\n/)
     .map((line) =>
       line
@@ -232,8 +240,12 @@ function sanitizeUpdateSummary(raw?: string | null): string | null {
         line.length > 0 &&
         !/^bản phát hành\b/i.test(line) &&
         !/tự động đính kèm file/i.test(line)
-    );
+    )
+    .slice(0, 6);
+}
 
+function sanitizeUpdateSummary(raw?: string | null): string | null {
+  const lines = parseReleaseHighlights(raw);
   if (lines.length === 0) return null;
   const summary = lines.slice(0, 2).join(' • ');
   return summary.length > 150 ? `${summary.slice(0, 147).trimEnd()}...` : summary;
@@ -270,6 +282,7 @@ export async function checkAppReleaseUpdate(): Promise<AppReleaseCheckResult> {
     releaseUrl: release.html_url || VKARA_RELEASES_URL,
     releaseName: release.name ?? null,
     releaseNotes: sanitizeUpdateSummary(release.body),
+    releaseHighlights: parseReleaseHighlights(release.body),
     apkDownloadUrl: apkAsset?.browser_download_url ?? null,
     apkAssetName: apkAsset?.name ?? null,
     apkAssetSize:

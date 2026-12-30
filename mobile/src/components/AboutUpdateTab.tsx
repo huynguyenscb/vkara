@@ -21,6 +21,7 @@ import {
   APP_AUTHOR,
   APP_CREATED_DATE,
   CURRENT_APP_VERSION,
+  CURRENT_VERSION_HIGHLIGHTS,
   type GitHubUpdateResult,
 } from '../services/githubUpdater';
 import type { ThemePreference } from '../services/preferences';
@@ -749,23 +750,92 @@ export function AboutUpdateTab({
               </View>
             )}
 
-            {!!lastResult && !lastResult.hasNewAppRelease && !errorMessage && (
-              <View
-                style={[
-                  styles.statusBanner,
-                  { backgroundColor: 'rgba(52, 199, 89, 0.14)' },
-                ]}
-              >
-                <Ionicons
-                  name="checkmark-circle-outline"
-                  size={18}
-                  color={theme.success}
-                />
-                <Text style={[styles.statusText, { color: theme.success }]}>
-                  {`Phiên bản hiện tại v${CURRENT_APP_VERSION} và kho bài hát trên ứng dụng này đã được cập nhật lên phiên bản mới nhất!`}
-                </Text>
-              </View>
-            )}
+            {!!lastResult && !lastResult.hasNewAppRelease && !errorMessage && (() => {
+              const highlights =
+                lastResult.latestAppVersion === CURRENT_APP_VERSION &&
+                lastResult.releaseHighlights &&
+                lastResult.releaseHighlights.length > 0
+                  ? lastResult.releaseHighlights
+                  : CURRENT_VERSION_HIGHLIGHTS;
+
+              return (
+                <>
+                  <View
+                    style={[
+                      styles.statusBanner,
+                      { backgroundColor: 'rgba(52, 199, 89, 0.14)' },
+                    ]}
+                  >
+                    <Ionicons
+                      name="checkmark-circle-outline"
+                      size={18}
+                      color={theme.success}
+                    />
+                    <Text style={[styles.statusText, { color: theme.success }]}>
+                      {`Phiên bản hiện tại v${CURRENT_APP_VERSION} và kho bài hát trên ứng dụng này đã được cập nhật lên phiên bản mới nhất!`}
+                    </Text>
+                  </View>
+
+                  {highlights.length > 0 && (
+                    <View
+                      style={[
+                        styles.whatsNewCard,
+                        {
+                          backgroundColor: theme.surfaceSecondary,
+                          borderColor: theme.cardBorder,
+                        },
+                      ]}
+                    >
+                      <View style={styles.whatsNewHeader}>
+                        <Ionicons
+                          name="sparkles-outline"
+                          size={15}
+                          color={theme.accent}
+                        />
+                        <Text
+                          style={[
+                            styles.whatsNewTitle,
+                            { color: theme.textPrimary },
+                          ]}
+                        >
+                          {`Tính năng mới trong v${CURRENT_APP_VERSION}`}
+                        </Text>
+                      </View>
+                      <View style={styles.whatsNewList}>
+                        {highlights.map((item, idx) => (
+                          <View
+                            key={`highlight-${idx}`}
+                            style={[
+                              styles.whatsNewRow,
+                              idx < highlights.length - 1 && {
+                                borderBottomWidth: StyleSheet.hairlineWidth,
+                                borderBottomColor: theme.separator,
+                                paddingBottom: 8,
+                              },
+                            ]}
+                          >
+                            <View
+                              style={[
+                                styles.whatsNewBullet,
+                                { backgroundColor: theme.accent },
+                              ]}
+                            />
+                            <Text
+                              style={[
+                                styles.whatsNewItemText,
+                                { color: theme.textSecondary },
+                              ]}
+                            >
+                              {item}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  )}
+                </>
+              );
+            })()}
           </>
         )}
       </View>
@@ -1006,6 +1076,44 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     lineHeight: 19,
     fontWeight: '500',
+  },
+  whatsNewCard: {
+    marginTop: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+  },
+  whatsNewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+  },
+  whatsNewTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: -0.1,
+  },
+  whatsNewList: {
+    gap: 8,
+  },
+  whatsNewRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  whatsNewBullet: {
+    width: 5.5,
+    height: 5.5,
+    borderRadius: 3,
+    marginTop: 6.5,
+    flexShrink: 0,
+  },
+  whatsNewItemText: {
+    flex: 1,
+    fontSize: 12.5,
+    lineHeight: 18,
   },
   unifiedUpdateBox: {
     borderRadius: 14,
