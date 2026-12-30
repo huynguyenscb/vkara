@@ -2,18 +2,31 @@
  * Cloudflare Pages Function: GET /api/top100
  *
  * Refreshes vKara's Top 100 Vietnamese Music Charts (Nhạc trẻ & Nhạc trữ tình)
- * using real signals from Zing MP3, NhacCuaTui, YouTube, Google (via SERPER_API_KEY
- * when configured), and Apple Music Vietnam Top Songs RSS.
+ * using real signals from:
+ *   - Zing MP3 (/bai-hat) & NhacCuaTui (/bai-hat) & YouTube/Google (via SERPER_API_KEY)
+ *   - Apple Music Vietnam Top Songs RSS (official real-time VN chart)
+ *   - Apple iTunes Vietnam official catalog (Vietnamese V-Pop & Bolero/Trữ tình)
  *
- * Cached at the Cloudflare edge for 14 days (2 weeks) so quota stays near zero.
+ * Server-only edge function cached for 14 days (2 weeks). Never caches empty responses.
  */
 
 const CACHE_TTL_SECONDS = 14 * 24 * 60 * 60; // 14 days
+const CACHE_KEY_VERSION = 'v2';
+
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, X-VKara-Client',
 };
+
+const VIETNAMESE_DIACRITIC_RE =
+  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+const JUNK_TITLE_RE =
+  /\b(bxh|top\s*\d+|tuyen\s*tap|lien\s*khuc|lk\b|nonstop|playlist|album|zingchart|nhaccuatui|zing\s*mp3|youtube|bang\s*xep\s*hang|tong\s*hop|hay\s*nhat|moi\s*nhat|nhat\s*nam|full\s*album|mashup|parody|medley|karaoke|instrumental|nhac\s*khong\s*loi)\b/i;
+
+const JUNK_ARTIST_RE =
+  /\b(ca\s*nhac|tru\s*tinh|bolero|nhac\s*vang|nhac\s*song|tuyen\s*tap|karaoke|various\s*artists|nhieu\s*ca\s*si|unknown|zing\s*mp3|nhaccuatui)\b/i;
 
 function jsonResp(payload, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(payload), {
@@ -40,99 +53,170 @@ function norm(s) {
 
 function cleanTitle(raw) {
   return String(raw || '')
-    .replace(/\s*[\(\[【][^\]\)】]*(?:official|mv|video|audio|lyric|karaoke|beat|hd|4k|live|remix|lofi|feat\.?|ft\.?|zing|nct|mp3)[^\]\)】]*[\)\]】]/gi, '')
-    .replace(/\s*(?:karaoke|official\s*mv|music\s*video|lyric\s*video|lyrics?|full\s*hd|4k|zing\s*mp3|nhaccuatui).*$/i, '')
+    .replace(/\s*[\(\[【][^\]\)】]*(?:official|mv|video|audio|lyric|karaoke|beat|hd|4k|live|remix|lofi|feat\.?|ft\.?|zing|nct|mp3|ver\.?\s*\d|version|remake|prod\.?|ost|from\s+)[^\]\)】]*[\)\]】]/gi, '')
+    .replace(/\s*(?:karaoke|official\s*mv|music\s*video|lyric\s*video|lyrics?|full\s*hd|4k|zing\s*mp3|nhaccuatui|tone\s*(?:nam|nu|nữ)|beat\s*chuẩn|beat\s*chuan).*$/i, '')
+    .replace(/\s+feat\.?\s+.*$/i, '')
+    .replace(/\s+ft\.?\s+.*$/i, '')
     .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s\-–—|:]+|[\s\-–—|:]+$/g, '')
     .trim();
 }
 
-const JUNK_TITLE_RE =
-  /\b(bxh|top\s*\d+|tuyen\s*tap|lien\s*khuc|lk\b|nonstop|playlist|album|zingchart|nhaccuatui|zing\s*mp3|youtube|bang\s*xep\s*hang|tong\s*hop|hay\s*nhat|moi\s*nhat|nhat\s*nam|20\d{2})\b/i;
+function cleanArtist(raw) {
+  return String(raw || '')
+    .replace(/\s*[\(\[【][^\]\)】]*[\)\]】]/g, '')
+    .replace(/\s*(?:zing\s*mp3|nhaccuatui|official|vevo|topic|channel|music|karaoke|tv).*$/i, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s\-–—|,]+|[\s\-–—|,]+$/g, '')
+    .trim();
+}
 
-function parseSerperSongLine(title, snippet) {
-  const cleaned = cleanTitle(title)
+function isValidSong(title, artist, requireVietnamese = true) {
+  if (!title || title.length < 2 || title.length > 52) return false;
+  if (!artist || artist.length < 2 || artist.length > 48) return false;
+  if (JUNK_TITLE_RE.test(norm(title))) return false;
+  if (JUNK_ARTIST_RE.test(norm(artist))) return false;
+  if (requireVietnamese && !VIETNAMESE_DIACRITIC_RE.test(`${title} ${artist}`)) {
+    return false;
+  }
+  return true;
+}
+
+function parseSerperSongLine(rawTitle) {
+  const withoutSite = String(rawTitle || '')
     .replace(/\s*\|\s*.*$/, '')
+    .replace(/\s*-\s*(?:Zing\s*MP3|NhacCuaTui|NCT|YouTube|Spotify|Apple\s*Music|Lời\s*bài\s*hát|Hop\s*Am.*).*$/i, '')
     .trim();
-  const dash = cleaned.match(/^(.+?)\s*[-–—]\s*(.+)$/);
-  if (!dash) return null;
-  const songTitle = dash[1].trim();
-  const artist = dash[2].replace(/\s*[-–—|].*$/, '').trim();
-  if (
-    songTitle.length < 2 ||
-    songTitle.length > 52 ||
-    artist.length < 2 ||
-    artist.length > 42 ||
-    JUNK_TITLE_RE.test(norm(songTitle))
-  ) {
-    return null;
-  }
-  return { title: songTitle, artist, snippet: String(snippet || '') };
+
+  const cleaned = cleanTitle(withoutSite);
+  const parts = cleaned.split(/\s+[-–—]\s+/);
+  if (parts.length < 2) return null;
+
+  const songTitle = cleanTitle(parts[0]);
+  const artist = cleanArtist(parts[1]);
+  if (!isValidSong(songTitle, artist, true)) return null;
+  return { title: songTitle, artist };
 }
 
-async function fetchAppleVnChart() {
+async function fetchJsonSafe(url, options = {}, timeoutMs = 5500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const resp = await fetch(
-      'https://rss.applemarketingtools.com/api/v2/vn/music/most-played/50/songs.json',
-      { headers: { Accept: 'application/json' } }
-    );
-    if (!resp.ok) return [];
-    const data = await resp.json();
-    const results = data?.feed?.results ?? [];
-    return results
-      .map((item) => ({
-        title: cleanTitle(item?.name || ''),
-        artist: String(item?.artistName || '').trim(),
-      }))
-      .filter(
-        (x) =>
-          x.title.length >= 2 &&
-          x.title.length <= 52 &&
-          x.artist.length >= 2 &&
-          !JUNK_TITLE_RE.test(norm(x.title))
-      );
+    const resp = await fetch(url, { ...options, signal: controller.signal });
+    if (!resp.ok) return null;
+    return await resp.json();
   } catch {
-    return [];
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
-async function fetchSerperTopChart(serperKey, query) {
+async function fetchAppleItunesRss() {
+  const data = await fetchJsonSafe(
+    'https://itunes.apple.com/vn/rss/topsongs/limit=50/json',
+    { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' } }
+  );
+  const entries = data?.feed?.entry ?? [];
+  const out = [];
+  for (const e of entries) {
+    const title = cleanTitle(e?.['im:name']?.label || '');
+    const artist = cleanArtist(e?.['im:artist']?.label || '');
+    if (isValidSong(title, artist, true)) {
+      out.push({ title, artist });
+    }
+  }
+  return out;
+}
+
+async function fetchAppleMarketingRss() {
+  const data = await fetchJsonSafe(
+    'https://rss.marketingtools.apple.com/api/v2/vn/music/most-played/50/songs.json',
+    { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' } }
+  );
+  const results = data?.feed?.results ?? [];
+  const out = [];
+  for (const item of results) {
+    const title = cleanTitle(item?.name || '');
+    const artist = cleanArtist(item?.artistName || '');
+    const isVnGenre = (item?.genres ?? []).some((g) =>
+      /v-?pop|vietnamese|vinahouse/i.test(String(g?.name || ''))
+    );
+    if (isValidSong(title, artist, !isVnGenre)) {
+      out.push({ title, artist });
+    }
+  }
+  return out;
+}
+
+async function fetchITunesTerm(term, limit = 30, requireVn = true) {
+  const url = `https://itunes.apple.com/search?term=${encodeURIComponent(
+    term
+  )}&country=vn&media=music&entity=song&limit=${limit}`;
+  const data = await fetchJsonSafe(url, {
+    headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' },
+  });
+  const rows = data?.results ?? [];
+  const out = [];
+  for (const r of rows) {
+    const title = cleanTitle(r?.trackName || '');
+    const artist = cleanArtist(r?.artistName || '');
+    if (isValidSong(title, artist, requireVn)) {
+      out.push({ title, artist });
+    }
+  }
+  return out;
+}
+
+async function fetchSerperSongs(serperKey, query) {
   if (!serperKey) return [];
-  try {
-    const resp = await fetch('https://google.serper.dev/search', {
+  const data = await fetchJsonSafe(
+    'https://google.serper.dev/search',
+    {
       method: 'POST',
       headers: {
         'X-API-KEY': serperKey,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ q: query, gl: 'vn', hl: 'vi', num: 20 }),
-    });
-    if (!resp.ok) return [];
-    const data = await resp.json();
-    const items = data?.organic ?? [];
-    const found = [];
-    for (const item of items) {
-      const parsed = parseSerperSongLine(item?.title, item?.snippet);
-      if (parsed) found.push({ title: parsed.title, artist: parsed.artist });
-    }
-    return found;
-  } catch {
-    return [];
+    },
+    6000
+  );
+  const items = data?.organic ?? [];
+  const found = [];
+  for (const item of items) {
+    const parsed = parseSerperSongLine(item?.title);
+    if (parsed) found.push(parsed);
   }
+  return found;
 }
 
-function dedupeList(list, maxLen = 100) {
+function dedupeList(lists, maxLen = 100) {
   const seen = new Set();
   const out = [];
-  for (const item of list) {
-    const key = norm(item?.title);
-    if (!key || key.length < 2 || seen.has(key)) continue;
-    seen.add(key);
-    out.push({
-      rank: out.length + 1,
-      title: String(item.title).trim(),
-      artist: String(item.artist || 'Nhiều ca sĩ').trim(),
-    });
-    if (out.length >= maxLen) break;
+  for (const list of lists) {
+    for (const item of list) {
+      const key = norm(item?.title);
+      if (!key || key.length < 2 || seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        rank: out.length + 1,
+        title: String(item.title).trim(),
+        artist: String(item.artist || 'Nhiều ca sĩ').trim(),
+      });
+      if (out.length >= maxLen) return out;
+    }
+  }
+  return out;
+}
+
+function interleave(arrays) {
+  const out = [];
+  const maxLen = Math.max(0, ...arrays.map((a) => a.length));
+  for (let i = 0; i < maxLen; i += 1) {
+    for (const arr of arrays) {
+      if (arr[i]) out.push(arr[i]);
+    }
   }
   return out;
 }
@@ -143,43 +227,118 @@ export async function onRequestOptions() {
 
 export async function onRequestGet({ request, env }) {
   const cacheUrl = new URL(request.url);
-  cacheUrl.search = '?v=1';
+  cacheUrl.search = `?v=${CACHE_KEY_VERSION}`;
   const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
-  const cache = caches.default;
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
 
-  const cached = await cache.match(cacheKey);
-  if (cached) {
-    return cached;
+  if (cache) {
+    const cached = await cache.match(cacheKey);
+    if (cached) return cached;
   }
 
   const serperKey = String(env?.SERPER_API_KEY || '').trim();
 
-  // Pull real chart signals from Apple Music VN + Zing MP3 + NhacCuaTui + YouTube + Google (4 queries max per 14 days!)
-  const [appleVn, zingYouth, nctYouth, googleBallad, ytBallad] = await Promise.all([
-    fetchAppleVnChart(),
-    fetchSerperTopChart(serperKey, 'site:zingmp3.vn bai hat nhac tre viet nam hay nhat'),
-    fetchSerperTopChart(serperKey, 'site:nhaccuatui.com bai hat nhac tre viet nam hot'),
-    fetchSerperTopChart(serperKey, 'site:zingmp3.vn OR site:nhaccuatui.com nhac tru tinh bolero hay nhat'),
-    fetchSerperTopChart(serperKey, 'site:youtube.com karaoke nhac tru tinh bolero quang le le quyen nhu quynh'),
+  // Pull real Vietnam chart signals in parallel (only ~4 Serper queries per 14 days!)
+  const [
+    itnRss,
+    appleMktRss,
+    zingYouth,
+    nctYouth,
+    serperBallad,
+    ytBallad,
+    vpopExtra1,
+    vpopExtra2,
+    vpopExtra3,
+    vpopExtra4,
+    bQuangLe,
+    bLeQuyen,
+    bNhuQuynh,
+    bDanNguyen,
+    bDuongNgocThai,
+    bManhQuynh,
+    bCheLinh,
+    bPhiNhung,
+    bHoaiLam,
+  ] = await Promise.all([
+    fetchAppleItunesRss(),
+    fetchAppleMarketingRss(),
+    fetchSerperSongs(serperKey, 'site:zingmp3.vn/bai-hat'),
+    fetchSerperSongs(serperKey, 'site:nhaccuatui.com/bai-hat'),
+    fetchSerperSongs(serperKey, 'site:zingmp3.vn/bai-hat bolero OR "trữ tình"'),
+    fetchSerperSongs(serperKey, 'site:youtube.com karaoke bolero "Quang Lê" OR "Lệ Quyên" OR "Như Quỳnh"'),
+    fetchITunesTerm('Sơn Tùng M-TP', 20, true),
+    fetchITunesTerm('Tăng Duy Tân', 15, true),
+    fetchITunesTerm('Đức Phúc Hòa Minzy', 25, true),
+    fetchITunesTerm('Bích Phương Hoàng Thùy Linh', 20, true),
+    fetchITunesTerm('Quang Lê', 25, true),
+    fetchITunesTerm('Lệ Quyên', 20, true),
+    fetchITunesTerm('Như Quỳnh', 18, true),
+    fetchITunesTerm('Đan Nguyên', 15, true),
+    fetchITunesTerm('Dương Ngọc Thái', 12, true),
+    fetchITunesTerm('Mạnh Quỳnh', 12, true),
+    fetchITunesTerm('Chế Linh', 12, true),
+    fetchITunesTerm('Phi Nhung', 12, true),
+    fetchITunesTerm('Hoài Lâm', 12, true),
   ]);
 
-  const youth = dedupeList([...zingYouth, ...nctYouth, ...appleVn], 100);
-  const ballad = dedupeList([...googleBallad, ...ytBallad], 100);
+  const youth = dedupeList(
+    [
+      itnRss,
+      appleMktRss,
+      zingYouth,
+      nctYouth,
+      interleave([vpopExtra1, vpopExtra2, vpopExtra3, vpopExtra4]),
+    ],
+    100
+  );
+
+  const ballad = dedupeList(
+    [
+      serperBallad,
+      ytBallad,
+      interleave([
+        bQuangLe,
+        bLeQuyen,
+        bNhuQuynh,
+        bDanNguyen,
+        bDuongNgocThai,
+        bManhQuynh,
+        bCheLinh,
+        bPhiNhung,
+        bHoaiLam,
+      ]),
+    ],
+    100
+  );
 
   const payload = {
     ok: true,
+    cacheVersion: CACHE_KEY_VERSION,
     updatedAt: new Date().toISOString(),
     refreshIntervalDays: 14,
-    sources: ['Zing MP3', 'NhacCuaTui', 'YouTube', 'Google', 'Apple Music VN'],
+    sources: [
+      'Apple Music VN',
+      'Zing MP3',
+      'NhacCuaTui',
+      'YouTube',
+      'Google',
+    ],
+    counts: {
+      youth: youth.length,
+      ballad: ballad.length,
+    },
     youth,
     ballad,
   };
 
+  const healthy = youth.length >= 20 && ballad.length >= 20;
   const response = jsonResp(payload, 200, {
-    'Cache-Control': `public, max-age=${CACHE_TTL_SECONDS}, s-maxage=${CACHE_TTL_SECONDS}`,
+    'Cache-Control': healthy
+      ? `public, max-age=${CACHE_TTL_SECONDS}, s-maxage=${CACHE_TTL_SECONDS}`
+      : 'no-store',
   });
 
-  if (youth.length > 0 || ballad.length > 0) {
+  if (cache && healthy) {
     try {
       await cache.put(cacheKey, response.clone());
     } catch {
