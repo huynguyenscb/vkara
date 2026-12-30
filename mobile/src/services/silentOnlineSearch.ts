@@ -97,6 +97,7 @@ export interface ParsedYouTubeCandidate {
   rankIndex: number;
   hasRealArtist: boolean;
   artistConfidence: ArtistConfidence;
+  artistMatchesQuery: boolean;
   exactLyricOrTitle: boolean;
   hasPartialEvidence: boolean;
   queryWordCoverage: number;
@@ -125,10 +126,26 @@ const METADATA_SNIPPET_LINE_PATTERN =
 
 // Trailing metadata markers that commonly follow the real Vietnamese song title on YouTube
 const TRAILING_TITLE_CUT_REGEX =
-  /(?:^|\s+)(?:karaoke|full\s*tone\s*(?:nam|nu|nữ)|tone\s*(?:nam|nu|nữ)|tong\s*(?:nam|nu|nữ)|tông\s*(?:nam|nu|nữ)|beat\s*(?:chuan|chuẩn|goc|gốc|hay|chat|chất|moi|mới)?|nhac\s*song|nhạc\s*sống|song\s*ca|remix|lofi|cha\s*cha|bolero|official\s*(?:mv|music\s*video|audio|lyric)?|mv\s*official|lyric\s*video|lyrics?|video\s*4k|full\s*hd|4k|1080p|ban\s*(?:goc|gốc|chuan|chuẩn|hot|ai)|bản\s*(?:gốc|chuẩn|hot|ai)|phoi\s*moi|phối\s*mới|de\s*hat|dễ\s*hát|de\s*hát|dể\s*hát|co\s*loi|có\s*lời|khong\s*loi|không\s*lời|co\s*be|có\s*bè|cover|guitar|organ|nhac\s*tre|nhạc\s*trẻ|nhac\s*tru\s*tinh|nhạc\s*trữ\s*tình|live|livetour|liveshow|remake|(?:piano|author|acoustic|lofi|remix|karaoke|instrumental|ballad)\s*version|feat\.?\s+|ft\.?\s+)(?![\p{L}\p{N}])/iu;
+  /(?:^|\s+)(?:karaoke|full\s*tone\s*(?:nam|nu|nữ)|full\b|tone\s*(?:nam|nu|nữ)|tong\s*(?:nam|nu|nữ)|tông\s*(?:nam|nu|nữ)|beat\s*(?:chuan|chuẩn|goc|gốc|hay|chat|chất|moi|mới)?|nhac\s*song|nhạc\s*sống|song\s*ca|remix|lofi|cha\s*cha|bolero|official\s*(?:mv|music\s*video|audio|lyric)?|mv\s*official|lyric\s*video|lyrics?|video\s*4k|full\s*hd|4k|1080p|ban\s*(?:goc|gốc|chuan|chuẩn|hot|ai)|bản\s*(?:gốc|chuẩn|hot|ai)|chat\s*luong\s*(?:goc|cao)|chất\s*lượng\s*(?:gốc|cao)|phoi\s*moi|phối\s*mới|de\s*hat|dễ\s*hát|de\s*hát|dể\s*hát|co\s*loi|có\s*lời|khong\s*loi|không\s*lời|co\s*be|có\s*bè|cover|guitar|organ|nhac\s*tre|nhạc\s*trẻ|nhac\s*tru\s*tinh|nhạc\s*trữ\s*tình|live|livetour|liveshow|remake|(?:piano|author|acoustic|lofi|remix|karaoke|instrumental|ballad)\s*version|feat\.?\s+|ft\.?\s+)(?![\p{L}\p{N}])/iu;
 
 const BRACKET_METADATA_PATTERN =
-  /\b(karaoke|tone|tong|beat|official|mv|hd|4k|1080p|lyric|lyrics|remix|remake|cover|live|livetour|liveshow|pop|bolero|ballad|acoustic|nhac\s*song|song\s*ca|ban\s*goc|ban\s*chuan|co\s*be|co\s*loi|khong\s*loi|full|de\s*hat|audio|video|visualizer|prod|st|sang\s*tac|20\d{2}|19\d{2}|rebirth)\b/i;
+  /\b(karaoke|tone|tong|beat|official|mv|hd|4k|1080p|lyric|lyrics|remix|remake|cover|live|livetour|liveshow|pop|bolero|ballad|acoustic|nhac\s*song|song\s*ca|ban\s*goc|ban\s*chuan|co\s*be|co\s*loi|khong\s*loi|full|de\s*hat|audio|video|visualizer|prod|st|sang\s*tac|20\d{2}|19\d{2}|rebirth|feat|ft)\b/i;
+
+// Exclude medleys/compilations/instrumentals from official catalog sources (iTunes/Deezer)
+const CATALOG_EXCLUDED_TITLE_PATTERN =
+  /(?:^|\s)(?:lk|lien khuc|medley|nonstop|tuyen tap|nhac che|mashup|full album|nhac khong loi|instrumental|karaoke|parody|top\s*\d+|mix\s*\d+)(?:\s|$|:|-)/i;
+
+function isExactNormalizedPhraseMatch(haystack: string, needle: string): boolean {
+  const h = normalizeVietnamese(haystack);
+  const n = normalizeVietnamese(needle);
+  if (!h || !n) return false;
+  return (` ${h} `).includes(` ${n} `);
+}
+
+function isArtistStyleQuery(query: string): boolean {
+  const tokens = tokenizeNormalized(query);
+  return tokens.length >= 1 && tokens.length <= 4;
+}
 
 const PURE_METADATA_WORDS = new Set([
   'karaoke',
@@ -307,7 +324,7 @@ function stripLeadingPrefixes(text: string): string {
 function cleanNoiseSegment(segment: string): string {
   return stripMetadataBracketsOnly(stripLeadingPrefixes(segment))
     .replace(
-      /\b(?:karaoke|full\s*tone\s*(?:nam|nu|nữ)|tone\s*(?:nam|nu|nữ)|tong\s*(?:nam|nu|nữ)|tông\s*(?:nam|nu|nữ)|beat\s*(?:chuan|chuẩn|goc|gốc|hay|chat|chất|moi|mới)?|official\s*(?:mv|music\s*video|lyric\s*video|lyrics?|audio|visualizer)?|mv\s*official|lyric\s*video|lyrics?|co\s*loi|có\s*lời|khong\s*loi|không\s*lời|nhac\s*song|nhạc\s*sống|song\s*ca|remix|remake|cover|live|livetour|liveshow|full\s*hd|4k|hd|1080p|hq|audio|video|prod\.?\s*[\w\s]+)(?![\p{L}\p{N}])/giu,
+      /\b(?:karaoke|full\s*tone\s*(?:nam|nu|nữ)|tone\s*(?:nam|nu|nữ)|tong\s*(?:nam|nu|nữ)|tông\s*(?:nam|nu|nữ)|beat\s*(?:chuan|chuẩn|goc|gốc|hay|chat|chất|moi|mới)?|official\s*(?:mv|music\s*video|lyric\s*video|lyrics?|audio|visualizer)?|mv\s*official|lyric\s*video|lyrics?|co\s*loi|có\s*lời|khong\s*loi|không\s*lời|chat\s*luong\s*(?:goc|cao)|chất\s*lượng\s*(?:gốc|cao)|nhac\s*song|nhạc\s*sống|song\s*ca|remix|remake|cover|live|livetour|liveshow|full\s*hd|full|4k|hd|1080p|hq|audio|video|prod\.?\s*[\w\s]+)(?![\p{L}\p{N}])/giu,
       ' '
     )
     .replace(/[#🎵🎶🎤❤️🔥✨★☆•➡️➥►▻⏭⏩]+/g, ' ')
@@ -625,7 +642,7 @@ export function parseYouTubeApiItemToSong(
 
   // Pattern A: "Song Title - Artist" OR swapped "Artist - Song Title" OR "Lyric Phrase - Song Title"
   const strippedPrimary = stripLeadingPrefixes(primaryRaw);
-  const dashMatch = strippedPrimary.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  const dashMatch = strippedPrimary.match(/^(.+?)(?:\s+[-–—]\s*|\s*[-–—]\s+)(.+)$/);
 
   if (dashMatch) {
     const leftClean = truncateSongTitleAtMetadata(dashMatch[1]);
@@ -799,12 +816,18 @@ export function parseYouTubeApiItemToSong(
     title
   );
   const titleScore = scoreTextMatch(title, query);
+  const artistQueryMatch =
+    isArtistStyleQuery(query) &&
+    (dedupedArtists.some((a) => isExactNormalizedPhraseMatch(a, query)) ||
+      isExactNormalizedPhraseMatch(decodedTitle, query));
   const exactLyricOrTitle = Boolean(
     descLyricMatch?.exactPhrase || titleScore >= 100
   );
-  const hasPartialEvidence = Boolean(descLyricMatch || titleScore >= 65);
+  const hasPartialEvidence = Boolean(
+    descLyricMatch || titleScore >= 65 || artistQueryMatch
+  );
   const queryWordCoverage = computeQueryWordCoverage(
-    `${title} ${extraTitleLyricText} ${decodedDesc}`,
+    `${title} ${finalArtists.join(' ')} ${extraTitleLyricText} ${decodedDesc}`,
     query
   );
 
@@ -815,7 +838,12 @@ export function parseYouTubeApiItemToSong(
     category,
     // NEVER fabricate a fake lyric snippet from the user's query when the video has no verified match
     matchedSnippet: descLyricMatch?.snippet ?? '',
-    matchSource: titleScore >= 100 && !descLyricMatch ? 'title' : 'lyrics',
+    matchSource:
+      artistQueryMatch && titleScore < 80 && !descLyricMatch
+        ? 'artist'
+        : titleScore >= 100 && !descLyricMatch
+        ? 'title'
+        : 'lyrics',
     score: 1.0,
     source: 'online',
     updatedAt: publishedAt || new Date().toISOString(),
@@ -827,6 +855,7 @@ export function parseYouTubeApiItemToSong(
     rankIndex: 0,
     hasRealArtist,
     artistConfidence,
+    artistMatchesQuery: artistQueryMatch,
     exactLyricOrTitle,
     hasPartialEvidence,
     queryWordCoverage,
@@ -849,7 +878,7 @@ async function fetchYouTubeVideoMetrics(
   try {
     const params = new URLSearchParams({
       part: 'statistics,contentDetails',
-      id: videoIds.slice(0, 20).join(','),
+      id: videoIds.slice(0, 40).join(','),
       key: YOUTUBE_API_KEY,
     });
     const resp = await fetch(
@@ -886,6 +915,7 @@ interface CanonicalSongGroup {
   totalViews: number;
   bestRank: number;
   hasExactMatch: boolean;
+  hasArtistMatch: boolean;
   hasPartialEvidence: boolean;
   maxQueryCoverage: number;
   compositeScore: number;
@@ -922,6 +952,7 @@ export function groupAndRankYouTubeCandidates(
         totalViews: cand.viewCount,
         bestRank: cand.rankIndex,
         hasExactMatch: cand.exactLyricOrTitle,
+        hasArtistMatch: cand.artistMatchesQuery,
         hasPartialEvidence: cand.hasPartialEvidence,
         maxQueryCoverage: cand.queryWordCoverage,
         compositeScore: 0,
@@ -932,6 +963,8 @@ export function groupAndRankYouTubeCandidates(
       existing.totalViews += cand.viewCount;
       existing.bestRank = Math.min(existing.bestRank, cand.rankIndex);
       existing.hasExactMatch = existing.hasExactMatch || cand.exactLyricOrTitle;
+      existing.hasArtistMatch =
+        existing.hasArtistMatch || cand.artistMatchesQuery;
       existing.hasPartialEvidence =
         existing.hasPartialEvidence || cand.hasPartialEvidence;
       existing.maxQueryCoverage = Math.max(
@@ -994,6 +1027,8 @@ export function groupAndRankYouTubeCandidates(
           baseGroup.bestRank = Math.min(baseGroup.bestRank, c.rankIndex);
           baseGroup.hasExactMatch =
             baseGroup.hasExactMatch || c.exactLyricOrTitle;
+          baseGroup.hasArtistMatch =
+            baseGroup.hasArtistMatch || c.artistMatchesQuery;
           baseGroup.hasPartialEvidence =
             baseGroup.hasPartialEvidence || c.hasPartialEvidence;
           baseGroup.maxQueryCoverage = Math.max(
@@ -1030,6 +1065,8 @@ export function groupAndRankYouTubeCandidates(
           strong.totalViews += c.viewCount;
           strong.bestRank = Math.min(strong.bestRank, c.rankIndex);
           strong.hasExactMatch = strong.hasExactMatch || c.exactLyricOrTitle;
+          strong.hasArtistMatch =
+            strong.hasArtistMatch || c.artistMatchesQuery;
           strong.hasPartialEvidence =
             strong.hasPartialEvidence || c.hasPartialEvidence;
           strong.maxQueryCoverage = Math.max(
@@ -1042,15 +1079,23 @@ export function groupAndRankYouTubeCandidates(
     }
   }
 
+  const artistMatchedGroupCount = Array.from(groups.values()).filter(
+    (g) => g.hasArtistMatch
+  ).length;
+  const isArtistCatalogSearch = artistMatchedGroupCount >= 2;
+
   const rankedGroups: CanonicalSongGroup[] = [];
   for (const group of groups.values()) {
     const consensusCount = group.candidates.length;
-    const rankScore = Math.max(0, (15 - group.bestRank) / 15) * 0.24;
+    const rankScore = Math.max(0, (30 - group.bestRank) / 30) * 0.24;
     const consensusBonus = Math.min(consensusCount - 1, 5) * 0.24;
 
     // Never let an unrelated high-view recommendation piggyback on raw views alone
     const isUnverifiedSingle =
-      consensusCount === 1 && !group.hasExactMatch && !group.hasPartialEvidence;
+      consensusCount === 1 &&
+      !group.hasExactMatch &&
+      !group.hasArtistMatch &&
+      !group.hasPartialEvidence;
     const rawPopularity =
       group.maxViews > 0
         ? Math.min(Math.log10(group.maxViews + 10), 8.2) * 0.085
@@ -1061,6 +1106,8 @@ export function groupAndRankYouTubeCandidates(
 
     const exactBonus = group.hasExactMatch
       ? 0.45
+      : group.hasArtistMatch
+      ? 0.28
       : group.hasPartialEvidence
       ? 0.18
       : 0;
@@ -1100,7 +1147,12 @@ export function groupAndRankYouTubeCandidates(
 
     // Drop inverted duplicates where a weaker candidate's artist field actually contains
     // the #1 winning song's title (e.g., "BAE Tăng Duy Tân | Bên Trên Tầng Lầu" or "Tăng Duy Tân | Tùng Dương - TÁI SINH").
-    if (results.length >= 1 && group.candidates.length <= 2 && topKey.length >= 5) {
+    if (
+      !isArtistCatalogSearch &&
+      results.length >= 1 &&
+      group.candidates.length <= 2 &&
+      topKey.length >= 5
+    ) {
       const artistMentionsTopSong = group.candidates.some((c) =>
         c.song.artists.some((a) => normalizeVietnamese(a).includes(topKey))
       );
@@ -1109,37 +1161,40 @@ export function groupAndRankYouTubeCandidates(
       }
     }
 
-    // Drop unrelated single-video YouTube recommendations whenever a verified or multi-video winner exists.
-    if (
-      results.length >= 1 &&
-      hasStrongWinner &&
-      group.candidates.length === 1 &&
-      !group.hasExactMatch &&
-      (!group.hasPartialEvidence || group.maxQueryCoverage < 0.65)
-    ) {
-      continue;
-    }
+    // In artist catalog mode (e.g. "Quang Lê"), KEEP every song whose artist genuinely matches the query!
+    if (!isArtistCatalogSearch || !group.hasArtistMatch) {
+      // Drop unrelated single-video YouTube recommendations whenever a verified or multi-video winner exists.
+      if (
+        results.length >= 1 &&
+        hasStrongWinner &&
+        group.candidates.length === 1 &&
+        !group.hasExactMatch &&
+        (!group.hasPartialEvidence || group.maxQueryCoverage < 0.65)
+      ) {
+        continue;
+      }
 
-    // Even without a consensus winner, drop weak single-video stragglers with low query word coverage
-    if (
-      results.length >= 1 &&
-      group.candidates.length === 1 &&
-      !group.hasExactMatch &&
-      group.maxQueryCoverage < 0.5
-    ) {
-      continue;
-    }
+      // Even without a consensus winner, drop weak single-video stragglers with low query word coverage
+      if (
+        results.length >= 1 &&
+        group.candidates.length === 1 &&
+        !group.hasExactMatch &&
+        group.maxQueryCoverage < 0.5
+      ) {
+        continue;
+      }
 
-    // Drop noisy low-view stragglers far below a strong mainstream winner
-    if (
-      results.length >= 1 &&
-      group.candidates.length === 1 &&
-      !group.hasExactMatch &&
-      group.maxViews > 0 &&
-      group.maxViews < 10000 &&
-      topScore - group.compositeScore > 0.5
-    ) {
-      continue;
+      // Drop noisy low-view stragglers far below a strong mainstream winner
+      if (
+        results.length >= 1 &&
+        group.candidates.length === 1 &&
+        !group.hasExactMatch &&
+        group.maxViews > 0 &&
+        group.maxViews < 10000 &&
+        topScore - group.compositeScore > 0.5
+      ) {
+        continue;
+      }
     }
 
     // Pick best representative video: prefer higher artistConfidence ('official' > 'title' > 'channel' > 'none'), then viewCount
@@ -1303,7 +1358,7 @@ function extractYtInitialDataJson(html: string): Record<string, unknown> | null 
 
 function extractYouTubeWebVideos(
   data: Record<string, unknown>,
-  maxItems = 18
+  maxItems = 35
 ): YouTubeWebVideoItem[] {
   const contents = data.contents as Record<string, unknown> | undefined;
   const desktopRoot = contents?.twoColumnSearchResultsRenderer as
@@ -1406,12 +1461,13 @@ async function searchYouTubeDataApiV3(
     const suffix =
       category === 'foreign_vn' ? 'nhạc ngoại lời việt karaoke' : 'karaoke';
     const searchQuery = `${query} ${suffix}`.trim();
+    const apiMaxResults = Math.min(Math.max(limit, 25), 40);
     const params = new URLSearchParams({
       part: 'snippet',
       type: 'video',
       regionCode: 'VN',
       relevanceLanguage: 'vi',
-      maxResults: '15',
+      maxResults: String(apiMaxResults),
       q: searchQuery,
       key: YOUTUBE_API_KEY,
     });
@@ -1509,7 +1565,7 @@ async function searchYouTubePublicFallback(
     const data = extractYtInitialDataJson(html);
     if (!data) return [];
 
-    const webVideos = extractYouTubeWebVideos(data, 18);
+    const webVideos = extractYouTubeWebVideos(data, 40);
     if (webVideos.length === 0) return [];
 
     const candidates: ParsedYouTubeCandidate[] = [];
@@ -1758,11 +1814,13 @@ async function searchITunesVietnamSecondary(
 ): Promise<SongSearchResult[]> {
   if (tokenizeNormalized(query).length >= 6) return [];
 
-  const { controller, cleanup } = createLinkedController(signal, 3000);
+  const artistStyle = isArtistStyleQuery(query);
+  const fetchLimit = artistStyle ? 100 : Math.min(Math.max(limit, 15), 25);
+  const { controller, cleanup } = createLinkedController(signal, 3800);
   try {
     const url = `https://itunes.apple.com/search?term=${encodeURIComponent(
       query
-    )}&country=vn&media=music&entity=song&limit=${Math.min(limit, 6)}`;
+    )}&country=vn&media=music&entity=song&limit=${fetchLimit}`;
     const resp = await fetch(url, {
       method: 'GET',
       headers: { Accept: 'application/json' },
@@ -1773,29 +1831,47 @@ async function searchITunesVietnamSecondary(
     const data = (await resp.json()) as ITunesResponse;
     const rows = data.results ?? [];
     const results: SongSearchResult[] = [];
+    const seenTitles = new Set<string>();
 
     for (let i = 0; i < rows.length && results.length < limit; i += 1) {
       const item = rows[i];
       const rawTitle = item.trackName?.trim();
       if (!rawTitle) continue;
 
+      const normRawTitle = normalizeVietnamese(rawTitle);
+      if (CATALOG_EXCLUDED_TITLE_PATTERN.test(normRawTitle)) continue;
+
       const cleanTitle = toSmartTitleCase(
         truncateSongTitleAtMetadata(rawTitle) || rawTitle
       );
       if (cleanTitle.length < 2 || cleanTitle.length > 62) continue;
 
+      const titleKey = normalizeVietnamese(cleanTitle);
+      if (!titleKey || seenTitles.has(titleKey)) continue;
+
       const artistRaw = item.artistName ?? '';
       const titleScore = scoreTextMatch(cleanTitle, query);
-      const artistScore = scoreTextMatch(artistRaw, query);
+      const exactArtistMatch =
+        artistStyle && isExactNormalizedPhraseMatch(artistRaw, query);
+      const artistScore = exactArtistMatch
+        ? Math.max(scoreTextMatch(artistRaw, query), 95)
+        : scoreTextMatch(artistRaw, query);
 
-      if (titleScore < 70 && artistScore < 85) continue;
+      if (titleScore < 70 && !exactArtistMatch) continue;
 
       const songCat = detectCategory(`${rawTitle} ${artistRaw}`, category);
       if (category !== 'all' && songCat !== category) continue;
 
+      seenTitles.add(titleKey);
       const artists = parseArtistList(artistRaw);
       const baseScore =
-        titleScore >= 100 ? 0.89 : titleScore >= 70 ? 0.78 : 0.72;
+        titleScore >= 100
+          ? 0.92
+          : titleScore >= 70
+          ? 0.82
+          : exactArtistMatch
+          ? 0.86
+          : 0.72;
 
       results.push({
         id: `itn-${item.trackId ?? i}`,
@@ -1803,8 +1879,8 @@ async function searchITunesVietnamSecondary(
         artists: artists.length > 0 ? artists : ['Nhiều ca sĩ'],
         category: songCat,
         matchedSnippet: '',
-        matchSource: titleScore >= artistScore ? 'title' : 'artist',
-        score: Math.max(0.55, baseScore - i * 0.02),
+        matchSource: exactArtistMatch && titleScore < 80 ? 'artist' : titleScore >= artistScore ? 'title' : 'artist',
+        score: Math.max(0.55, baseScore - i * 0.004),
         source: 'online',
         updatedAt: item.releaseDate || new Date().toISOString(),
       });
@@ -1829,11 +1905,13 @@ async function searchDeezerSecondary(
 ): Promise<SongSearchResult[]> {
   if (tokenizeNormalized(query).length >= 6) return [];
 
-  const { controller, cleanup } = createLinkedController(signal, 3000);
+  const artistStyle = isArtistStyleQuery(query);
+  const fetchLimit = artistStyle ? 45 : Math.min(Math.max(limit, 15), 25);
+  const { controller, cleanup } = createLinkedController(signal, 3500);
   try {
     const url = `https://api.deezer.com/search/track?q=${encodeURIComponent(
       query
-    )}&limit=${Math.min(limit, 6)}`;
+    )}&limit=${fetchLimit}`;
     const resp = await fetch(url, {
       method: 'GET',
       headers: { Accept: 'application/json' },
@@ -1846,29 +1924,47 @@ async function searchDeezerSecondary(
       (a, b) => (b.rank ?? 0) - (a.rank ?? 0)
     );
     const results: SongSearchResult[] = [];
+    const seenTitles = new Set<string>();
 
     for (let i = 0; i < rows.length && results.length < limit; i += 1) {
       const item = rows[i];
       const rawTitle = (item.title_short || item.title || '').trim();
       if (!rawTitle) continue;
 
+      const normRawTitle = normalizeVietnamese(rawTitle);
+      if (CATALOG_EXCLUDED_TITLE_PATTERN.test(normRawTitle)) continue;
+
       const cleanTitle = toSmartTitleCase(
         truncateSongTitleAtMetadata(rawTitle) || rawTitle
       );
       if (cleanTitle.length < 2 || cleanTitle.length > 62) continue;
 
+      const titleKey = normalizeVietnamese(cleanTitle);
+      if (!titleKey || seenTitles.has(titleKey)) continue;
+
       const artistName = item.artist?.name?.trim() || '';
       const titleScore = scoreTextMatch(cleanTitle, query);
-      const artistScore = scoreTextMatch(artistName, query);
+      const exactArtistMatch =
+        artistStyle && isExactNormalizedPhraseMatch(artistName, query);
+      const artistScore = exactArtistMatch
+        ? Math.max(scoreTextMatch(artistName, query), 95)
+        : scoreTextMatch(artistName, query);
 
-      if (titleScore < 70 && artistScore < 85) continue;
+      if (titleScore < 70 && !exactArtistMatch) continue;
 
       const songCat = detectCategory(`${rawTitle} ${artistName}`, category);
       if (category !== 'all' && songCat !== category) continue;
 
+      seenTitles.add(titleKey);
       const artists = parseArtistList(artistName);
       const baseScore =
-        titleScore >= 100 ? 0.87 : titleScore >= 70 ? 0.76 : 0.7;
+        titleScore >= 100
+          ? 0.9
+          : titleScore >= 70
+          ? 0.8
+          : exactArtistMatch
+          ? 0.83
+          : 0.7;
 
       results.push({
         id: `dzr-${item.id ?? i}`,
@@ -1876,8 +1972,8 @@ async function searchDeezerSecondary(
         artists: artists.length > 0 ? artists : ['Nhiều ca sĩ'],
         category: songCat,
         matchedSnippet: '',
-        matchSource: titleScore >= artistScore ? 'title' : 'artist',
-        score: Math.max(0.55, baseScore - i * 0.02),
+        matchSource: exactArtistMatch && titleScore < 80 ? 'artist' : titleScore >= artistScore ? 'title' : 'artist',
+        score: Math.max(0.55, baseScore - i * 0.004),
         source: 'online',
         updatedAt: new Date().toISOString(),
       });
@@ -1943,12 +2039,92 @@ async function searchGoogleLyricsViaEdge(
   }
 }
 
+function stripArtistNameFromSongTitle(rawTitle: string, artistQuery: string): string {
+  const words = rawTitle.trim().split(/\s+/).filter(Boolean);
+  const qNorm = normalizeVietnamese(artistQuery);
+  const qTokens = tokenizeNormalized(artistQuery);
+  if (!qNorm || qTokens.length === 0 || words.length <= qTokens.length) {
+    return rawTitle.trim();
+  }
+  const qLen = qTokens.length;
+  const tailNorm = normalizeVietnamese(words.slice(-qLen).join(' '));
+  if (tailNorm === qNorm) {
+    const cleaned = words
+      .slice(0, -qLen)
+      .join(' ')
+      .replace(/[\s\-–—|/:,.]+$/g, '')
+      .trim();
+    if (cleaned.length >= 2 && !isPureMetadataText(cleaned)) return cleaned;
+  }
+  const headNorm = normalizeVietnamese(words.slice(0, qLen).join(' '));
+  if (headNorm === qNorm) {
+    const cleaned = words
+      .slice(qLen)
+      .join(' ')
+      .replace(/^[\s\-–—|/:,.]+/g, '')
+      .trim();
+    if (cleaned.length >= 2 && !isPureMetadataText(cleaned)) return cleaned;
+  }
+  return rawTitle.trim();
+}
+
+function upgradeArtistDiacritics(artists: string[], query: string): string[] {
+  if (!query || !VIETNAMESE_DIACRITIC_REGEX.test(query)) return artists;
+  const qNorm = normalizeVietnamese(query);
+  const qDisplay = toSmartTitleCase(query.trim());
+  return artists.map((a) =>
+    !VIETNAMESE_DIACRITIC_REGEX.test(a) && normalizeVietnamese(a) === qNorm
+      ? qDisplay
+      : a
+  );
+}
+
 function mergeYouTubeFirst(
   youtubeHits: SongSearchResult[],
   secondaryHits: SongSearchResult[],
-  limit: number
+  limit: number,
+  query = ''
 ): SongSearchResult[] {
   const byTitleKey = new Map<string, SongSearchResult>();
+
+  // Detect artist/singer search (e.g. "Quang Lê") strictly:
+  // requires official catalog OR YouTube artist hits (NOT song-title matches like "Đập Vỡ Cây Đàn")
+  const normQuery = normalizeVietnamese(query);
+  const catalogArtistHits = secondaryHits.filter(
+    (s) =>
+      (s.id.startsWith('itn-') || s.id.startsWith('dzr-')) &&
+      s.matchSource === 'artist' &&
+      s.artists.some((a) => isExactNormalizedPhraseMatch(a, query))
+  ).length;
+  const ytArtistHits = youtubeHits.filter(
+    (s) =>
+      s.matchSource === 'artist' &&
+      s.artists.some((a) => isExactNormalizedPhraseMatch(a, query))
+  ).length;
+  const isArtistCatalogMode =
+    Boolean(query) &&
+    isArtistStyleQuery(query) &&
+    (catalogArtistHits >= 2 || ytArtistHits >= 3);
+
+  const normalizeArtistModeSong = (song: SongSearchResult): SongSearchResult | null => {
+    if (!isArtistCatalogMode) return song;
+    let nextTitle = stripArtistNameFromSongTitle(song.title, query);
+    let nextArtists = upgradeArtistDiacritics(song.artists, query);
+    if (normalizeVietnamese(nextTitle) === normQuery) {
+      return null;
+    }
+    if (nextTitle !== song.title) {
+      nextArtists = nextArtists.filter((a) => a !== 'Nhiều ca sĩ');
+      if (!nextArtists.some((a) => isExactNormalizedPhraseMatch(a, query))) {
+        nextArtists = [toSmartTitleCase(query.trim()), ...nextArtists];
+      }
+    }
+    return {
+      ...song,
+      title: nextTitle,
+      artists: nextArtists.length > 0 ? nextArtists : ['Nhiều ca sĩ'],
+    };
+  };
 
   // 1. Place Google-verified exact lyric hits FIRST (highest accuracy for mid-verse lyric searches)
   const googleHits = secondaryHits.filter((s) => s.id.startsWith('gg-'));
@@ -1961,27 +2137,36 @@ function mergeYouTubeFirst(
   }
 
   // 2. Place YouTube popularity-ranked hits (or enrich Google hits if same title)
-  for (const yt of youtubeHits) {
+  for (const rawYt of youtubeHits) {
+    const yt = normalizeArtistModeSong(rawYt);
+    if (!yt) continue;
     const key = normalizeVietnamese(yt.title);
     if (!key || key.length < 2) continue;
     const existing = byTitleKey.get(key);
     if (!existing) {
       byTitleKey.set(key, yt);
-    } else if (
-      existing.artists[0] === 'Nhiều ca sĩ' &&
-      yt.artists[0] &&
-      yt.artists[0] !== 'Nhiều ca sĩ'
-    ) {
+    } else {
+      const existingHasDia = VIETNAMESE_DIACRITIC_REGEX.test(existing.title);
+      const ytHasDia = VIETNAMESE_DIACRITIC_REGEX.test(yt.title);
+      const improvedArtists =
+        existing.artists[0] === 'Nhiều ca sĩ' &&
+        yt.artists[0] &&
+        yt.artists[0] !== 'Nhiều ca sĩ'
+          ? yt.artists
+          : existing.artists;
       byTitleKey.set(key, {
         ...existing,
-        artists: yt.artists,
+        title: !existingHasDia && ytHasDia ? yt.title : existing.title,
+        artists: improvedArtists,
         matchedSnippet: existing.matchedSnippet || yt.matchedSnippet,
+        score: Math.max(existing.score, yt.score) + (existing.id.startsWith('gg-') ? 0 : 0.08),
       });
     }
   }
 
   // 3. Use secondary official music catalogs to confirm & enrich singers,
-  //    promote verified exact full-lyric LRCLIB hits, or append when sparse.
+  //    promote verified exact full-lyric LRCLIB hits, merge full artist discographies
+  //    for singer queries (e.g. "Quang Lê"), or append when sparse.
   for (const sec of secondaryHits) {
     if (sec.id.startsWith('gg-')) continue;
     const key = normalizeVietnamese(sec.title);
@@ -1990,6 +2175,11 @@ function mergeYouTubeFirst(
     const existing = byTitleKey.get(key);
     const isVerifiedExactLyric =
       sec.id.startsWith('lrc-') && sec.score >= 2.0 && Boolean(sec.matchedSnippet);
+    const isOfficialArtistTrack =
+      isArtistCatalogMode &&
+      (sec.id.startsWith('itn-') || sec.id.startsWith('dzr-')) &&
+      (sec.matchSource === 'artist' ||
+        sec.artists.some((a) => isExactNormalizedPhraseMatch(a, query)));
 
     if (existing) {
       const improvedArtists =
@@ -1998,16 +2188,30 @@ function mergeYouTubeFirst(
         sec.artists[0] !== 'Nhiều ca sĩ'
           ? sec.artists
           : existing.artists;
+      // Prefer properly accented Vietnamese title (e.g. from iTunes Vietnam) when YouTube title lacked diacritics
+      const existingHasDiacritics = VIETNAMESE_DIACRITIC_REGEX.test(existing.title);
+      const secHasDiacritics = VIETNAMESE_DIACRITIC_REGEX.test(sec.title);
+      const improvedTitle =
+        !existingHasDiacritics && secHasDiacritics ? sec.title : existing.title;
+      const finalArtists = upgradeArtistDiacritics(improvedArtists, query);
       const improvedSnippet = existing.matchedSnippet || sec.matchedSnippet;
       const boost = isVerifiedExactLyric ? 0.6 : 0.16;
       byTitleKey.set(key, {
         ...existing,
-        artists: improvedArtists,
+        title: improvedTitle,
+        artists: finalArtists,
         matchedSnippet: improvedSnippet,
         score: existing.score + boost,
       });
-    } else if (isVerifiedExactLyric || (googleHits.length === 0 && youtubeHits.length < 3)) {
-      byTitleKey.set(key, sec);
+    } else if (
+      isVerifiedExactLyric ||
+      isOfficialArtistTrack ||
+      (googleHits.length === 0 && youtubeHits.length < 3)
+    ) {
+      byTitleKey.set(key, {
+        ...sec,
+        artists: upgradeArtistDiacritics(sec.artists, query),
+      });
     }
   }
 
@@ -2022,12 +2226,12 @@ function mergeYouTubeFirst(
  *    to accurately identify songs from any verse (e.g. Bolero / V-Pop / translated hits).
  * 2) Queries YouTube (`${query} karaoke`) + fetches real viewCount & duration
  *    to surface popular, genuine main songs and enrich singers.
- * 3) Cross-verifies via LRCLIB / iTunes Vietnam / Deezer.
+ * 3) Cross-verifies & expands artist discographies via Apple iTunes Vietnam / Deezer / LRCLIB.
  */
 export async function searchSongsSilentlyOnline(
   rawQuery: string,
   category: FilterCategory = 'all',
-  limit = 8,
+  limit = 40,
   signal?: AbortSignal
 ): Promise<SongSearchResult[]> {
   const query = rawQuery.trim();
@@ -2039,14 +2243,18 @@ export async function searchSongsSilentlyOnline(
     return cached.results.slice(0, limit);
   }
 
+  const catalogLimit = isArtistStyleQuery(query)
+    ? Math.max(limit, 30)
+    : Math.min(limit, 10);
+
   try {
     const [googleResults, ytResults, lrcResults, itunesResults, deezerResults] =
       await Promise.all([
         searchGoogleLyricsViaEdge(query, category, 5, signal),
         searchYouTubePrimary(query, category, limit, signal),
-        searchLrcLibSecondary(query, category, 5, signal),
-        searchITunesVietnamSecondary(query, category, 5, signal),
-        searchDeezerSecondary(query, category, 5, signal),
+        searchLrcLibSecondary(query, category, 8, signal),
+        searchITunesVietnamSecondary(query, category, catalogLimit, signal),
+        searchDeezerSecondary(query, category, catalogLimit, signal),
       ]);
 
     if (signal?.aborted) return [];
@@ -2065,7 +2273,8 @@ export async function searchSongsSilentlyOnline(
     const merged = mergeYouTubeFirst(
       enrichedYt,
       [...googleResults, ...lrcResults, ...itunesResults, ...deezerResults],
-      limit
+      limit,
+      query
     );
 
     if (merged.length > 0) {

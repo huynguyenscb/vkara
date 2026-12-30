@@ -4,13 +4,13 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.24';
+export const CURRENT_APP_VERSION = '1.1.25';
 
 export const CURRENT_VERSION_HIGHLIGHTS: string[] = [
-  'Hiển thị bảng tóm tắt các tính năng mới ngay bên dưới thông báo cập nhật thành công.',
-  'Chọn Tông 1 chạm (Chuẩn / Tone Nam / Tone Nữ / Song ca / Remix) và tự nhớ tông theo từng bài.',
-  'Chuyển giao diện Mặc định / Sáng / Tối trực tiếp trong mục Tác giả & Cập nhật.',
-  'Thêm mục Hôm nay hát gì? / Đổi gợi ý từ toàn kho và tự động mở rộng kho bài hát chung.',
+  'Tìm kiếm theo tên ca sĩ (ví dụ: Quang Lê, Lệ Quyên...) trả về tới 40 bài hát chuẩn xác, kết hợp YouTube + Apple iTunes VN + Deezer.',
+  'Gỡ bỏ giới hạn 8 kết quả cũ, thêm dòng đếm số bài hát phù hợp và trạng thái đang mở rộng online trực quan.',
+  'Tự làm sạch tên bài hát, chống trùng lặp và ưu tiên hiển thị tiếng Việt có dấu khi tìm theo ca sĩ.',
+  'Giữ nguyên tìm lời bài hát chuẩn Google.com.vn ưu tiên #1 cho câu hát dài (như Bolero / Nhạc vàng).',
 ];
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';

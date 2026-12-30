@@ -392,7 +392,7 @@ function KaraokeSearchScreen() {
     const abortController = new AbortController();
 
     const runSearch = async () => {
-      const offlineHits = await offlineDb.searchOffline(trimmed, category, 20);
+      const offlineHits = await offlineDb.searchOffline(trimmed, category, 30);
       if (cancelled || currentId !== searchRequestId.current) return;
 
       const strongOfflineHits = offlineHits.filter((s) => s.score >= 100);
@@ -406,8 +406,8 @@ function KaraokeSearchScreen() {
           setResults(strongOfflineHits);
         } else {
           setResults([]);
-          setSearchingMore(true);
         }
+        setSearchingMore(true);
 
         const onlineDelayMs = voiceSearch.isListening ? 620 : 220;
         onlineTimer = setTimeout(() => {
@@ -417,11 +417,11 @@ function KaraokeSearchScreen() {
                 searchSongsSilentlyOnline(
                   trimmed,
                   category,
-                  8,
+                  40,
                   abortController.signal
                 ),
                 apiBaseUrl.trim()
-                  ? searchOnlineSongs(apiBaseUrl, trimmed, category, 6).catch(
+                  ? searchOnlineSongs(apiBaseUrl, trimmed, category, 15).catch(
                       () => [] as SongSearchResult[]
                     )
                   : Promise.resolve([] as SongSearchResult[]),
@@ -472,11 +472,12 @@ function KaraokeSearchScreen() {
               );
 
               if (primaryOnline.length === 0) {
-                setResults(offlineHits.slice(0, 10));
+                setResults(offlineHits.slice(0, 20));
                 return;
               }
 
-              // Rank priority: verified online main songs -> exact offline lyric matches -> strong offline title/artist matches (max 10 crisp results)
+              // Rank priority: verified online main songs (up to 35 for artist/catalog queries) ->
+              // exact offline lyric matches -> strong offline title/artist matches
               const merged: SongSearchResult[] = [];
               const seenIds = new Set<string>();
               const seenTitles = new Set<string>();
@@ -498,16 +499,18 @@ function KaraokeSearchScreen() {
                 }
               };
 
-              pushUnique(primaryOnline, 8);
-              pushUnique(exactOfflineLyricHits, 10);
-              if (merged.length < 5) {
-                pushUnique(strongOfflineHits, 10);
+              pushUnique(primaryOnline, 40);
+              pushUnique(exactOfflineLyricHits, 40);
+              const isShortArtistOrTitleQuery =
+                trimmed.split(/\s+/).filter(Boolean).length <= 4;
+              if (merged.length < 5 || isShortArtistOrTitleQuery) {
+                pushUnique(strongOfflineHits, isShortArtistOrTitleQuery ? 40 : 12);
               }
 
               setResults(merged);
             } catch {
               if (!cancelled && currentId === searchRequestId.current) {
-                setResults(offlineHits.slice(0, 10));
+                setResults(offlineHits.slice(0, 20));
               }
             } finally {
               if (!cancelled && currentId === searchRequestId.current) {
@@ -1234,19 +1237,44 @@ function KaraokeSearchScreen() {
           <>
             {/* Search Results Card Stack */}
             {results.length > 0 ? (
-              <View style={styles.songCardsStack}>
-                {results.map((song, idx) => (
-                  <SongResultRow
-                    key={song.id}
-                    song={song}
-                    query={trimmedQuery}
-                    theme={theme}
-                    isLast={idx === results.length - 1}
-                    isSaved={savedIds.has(song.id)}
-                    onPress={handleSelectSong}
-                  />
-                ))}
-              </View>
+              <>
+                <View style={styles.resultsMetaRow}>
+                  <Text
+                    style={[
+                      styles.resultsMetaText,
+                      { color: theme.textTertiary },
+                    ]}
+                  >
+                    {results.length} bài hát phù hợp
+                  </Text>
+                  {searchingMore && (
+                    <View style={styles.resultsExpandingWrap}>
+                      <ActivityIndicator size="small" color={theme.accent} />
+                      <Text
+                        style={[
+                          styles.resultsMetaText,
+                          { color: theme.textTertiary },
+                        ]}
+                      >
+                        Đang mở rộng...
+                      </Text>
+                    </View>
+                  )}
+                </View>
+                <View style={styles.songCardsStack}>
+                  {results.map((song, idx) => (
+                    <SongResultRow
+                      key={song.id}
+                      song={song}
+                      query={trimmedQuery}
+                      theme={theme}
+                      isLast={idx === results.length - 1}
+                      isSaved={savedIds.has(song.id)}
+                      onPress={handleSelectSong}
+                    />
+                  ))}
+                </View>
+              </>
             ) : !searchingMore ? (
               <View
                 style={[
@@ -1993,6 +2021,22 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
     marginTop: 6,
+  },
+  resultsMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+    marginBottom: 8,
+  },
+  resultsMetaText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  resultsExpandingWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   onlineStatusRow: {
     flexDirection: 'row',

@@ -1,7 +1,7 @@
 # vKara — Ứng dụng tra cứu bài hát Karaoke theo lời & giọng nói
 
 > **Trang tải ứng dụng chính thức:** [https://vkara.pages.dev](https://vkara.pages.dev)  
-> **Phiên bản mới nhất:** `v1.1.24` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
+> **Phiên bản mới nhất:** `v1.1.25` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
 
 ---
 
@@ -9,6 +9,7 @@
 
 | Phiên bản | Ngày | Cập nhật nổi bật |
 | :--- | :--- | :--- |
+| **`v1.1.25`** | 30/12/2026 | Nâng cấp lớn **tìm kiếm theo tên ca sĩ & nguồn mở online**: gỡ bỏ giới hạn 8 kết quả cũ, kết hợp đồng thời **YouTube + Apple iTunes Việt Nam + Deezer** (tối đa **40 bài hát** chuẩn xác, hết trùng lặp, đủ tiếng Việt có dấu) — gõ **"Quang Lê"** hiện đầy đủ loạt bài nổi tiếng (*Về Đâu Mái Tóc Người Thương, Đêm Tâm Sự, Xin Gọi Nhau Là Cố Nhân, Xuân Này Con Không Về, Hai Chuyến Tàu Đêm, Đập Vỡ Cây Đàn...*). Thêm dòng đếm số kết quả & trạng thái *"Đang mở rộng..."*; vẫn giữ nguyên tìm lời chuẩn **Google.com.vn** ưu tiên **#1**. |
 | **`v1.1.24`** | 30/12/2026 | Tích hợp **tìm kiếm lời bài hát chuẩn Google.com.vn** qua Cloudflare Edge (`/api/lyric-lookup`, hỗ trợ **Serper.dev** & **Google CSE**, cache biên 14 ngày tiết kiệm quota) — tra chính xác cả câu hát giữa bài Bolero/Nhạc vàng (ví dụ: *"Em quên câu yêu thương bao năm xa quê hương"* → **Gọi Đò — Dương Ngọc Thái**), tự ưu tiên lên **#1** và lọc sạch kết quả lạc đề. |
 | **`v1.1.23`** | 30/12/2026 | Thêm **bảng liệt kê nhỏ gọn "Tính năng mới trong v..."** ngay phía dưới thanh báo cập nhật thành công trong tab **Tác giả & Cập nhật** (tự động đọc nội dung phát hành mới nhất, tự lọc sạch ký tự thừa và đồng bộ giao diện Sáng/Tối). |
 | **`v1.1.22`** | 30/12/2026 | Tự động đồng bộ bài hát mới người dùng tìm thấy lên kho bài hát chung (qua Cloudflare Pages Function `/api/contribute-song` kèm bộ lọc chống rác & chống trùng lặp 4 lớp); thêm **chọn Tông 1 chạm** (`Chuẩn / Tone Nam / Tone Nữ / Song ca / Remix`) có **nhớ tông theo từng bài**; thêm công tắc chuyển giao diện **Mặc định / Sáng / Tối** ngay trong app; thêm mục **Hôm nay hát gì? / Đổi gợi ý** từ toàn kho và đồng bộ giao diện **Midnight Rose** lên `vkara.pages.dev`. |
