@@ -44,10 +44,10 @@ const FOREIGN_VN_PATTERN =
   /\b(nhac hoa loi viet|nhac ngoai loi viet|nhac trung loi viet|nhac han loi viet|nhac anh loi viet|nhac phap loi viet|nhac nhat loi viet|nhac thai loi viet|loi viet)\b/i;
 
 const NON_SINGER_WORDS =
-  /\b(tkaraoke|hop am chuan|hop am viet|hop am|loi bai hat|lyrics?|zing\s*mp3|nhaccuatui|nct|chiasenhac|karaoke|official|youtube|spotify|apple music|tone nam|tone nu|tong nam|tong nu|beat|video|audio|mp3|flac|hd|4k|nhac vang|bolero|tru tinh|nhac tre|nhac song|tuyen tap|lien khuc|playlist|album|ai-hay)\b/i;
+  /\b(tkaraoke|hop am chuan|hop am viet|hop am|loi bai hat|lyrics?|zing\s*mp3|nhaccuatui|nct|chiasenhac|karaoke|official|youtube|spotify|apple music|tone nam|tone nu|tong nam|tong nu|beat|video|audio|mp3|flac|hd|4k|nhac vang|bolero|tru tinh|nhac tre|nhac song|tuyen tap|lien khuc|playlist|album|ai-hay|hoan canh|chu de|y nghia|noi dung|phan tich|nhac si|sang tac|tac gia|pdf|not nhac|sheet)\b/i;
 
 const JUNK_TITLE_PATTERN =
-  /\b(tuyen tap|lien khuc|nonstop|medley|top\s*\d+|full album|playlist|nhac che|parody|tiktok|shorts|huong dan|tim kiem|cau hoi)\b/i;
+  /\b(tuyen tap|lien khuc|nonstop|medley|top\s*\d+|full album|playlist|nhac che|parody|tiktok|shorts|huong dan|tim kiem|cau hoi|pdf|not nhac|sheet|dan tranh|sao truc|dan bau|piano cover|guitar solo|nhac si)\b/i;
 
 function jsonResponse(payload, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(payload), {
@@ -266,6 +266,16 @@ function parseGoogleResultToSong(item, query, requestedCategory) {
     return null;
   }
 
+  // Drop echoes where the parsed "title" is literally just a fragment of the user's lyric query
+  if (
+    titleNorm.split(' ').length >= 4 &&
+    qNorm.length >= 12 &&
+    qNorm.includes(titleNorm) &&
+    artists.length === 0
+  ) {
+    return null;
+  }
+
   const domainWeight = getDomainWeight(link);
   const detectedCategory =
     requestedCategory === 'foreign_vn'
@@ -333,10 +343,28 @@ function aggregateCandidates(items, query, category, limit) {
     }
   }
 
-  return Array.from(groups.values())
-    .sort((a, b) => b.totalScore - a.totalScore)
-    .slice(0, limit)
-    .map((g, idx) => {
+  const sortedGroups = Array.from(groups.values()).sort((a, b) => {
+    // Favor clean concise song titles when scores are close
+    const scoreDiff = b.totalScore - a.totalScore;
+    if (Math.abs(scoreDiff) > 0.3) return scoreDiff;
+    return a.titleKey.length - b.titleKey.length;
+  });
+
+  // Fold bloated duplicate variants whose normalized title starts with an already-kept shorter song title
+  const deduped = [];
+  for (const g of sortedGroups) {
+    const isVariantDup = deduped.some(
+      (kept) =>
+        kept.titleKey.length >= 4 &&
+        g.titleKey.startsWith(`${kept.titleKey} `) &&
+        g.titleKey.split(' ').length > kept.titleKey.split(' ').length + 1
+    );
+    if (isVariantDup) continue;
+    deduped.push(g);
+    if (deduped.length >= limit) break;
+  }
+
+  return deduped.map((g, idx) => {
       const topArtists = Array.from(g.artistCounts.entries())
         .sort((a, b) => b[1] - a[1])
         .slice(0, 2)
@@ -465,7 +493,7 @@ async function handleLookup(request, env, query, category, limit) {
   const safeLimit = Math.max(1, Math.min(Number(limit) || 6, 8));
 
   // 1. Check Cloudflare Edge Cache first (0 API quota used!)
-  const cacheUrl = `https://vkara-cache.internal/lyric-lookup/v1/${safeCategory}/${safeLimit}/${encodeURIComponent(
+  const cacheUrl = `https://vkara-cache.internal/lyric-lookup/v2/${safeCategory}/${safeLimit}/${encodeURIComponent(
     normQuery
   )}`;
   const cacheKey = new Request(cacheUrl, { method: 'GET' });
