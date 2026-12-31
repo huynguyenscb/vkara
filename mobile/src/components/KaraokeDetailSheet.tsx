@@ -80,6 +80,8 @@ interface KaraokeDetailSheetProps {
   onClose: () => void;
   onToggleSave: (song: SongSearchResult) => void;
   onSingSong?: (song: SongSearchResult) => void;
+  onOpenInAppPlayer?: (song: SongSearchResult, tone: KaraokeToneId) => void;
+  onAddToQueue?: (song: SongSearchResult, tone: KaraokeToneId) => void;
 }
 
 export function KaraokeDetailSheet({
@@ -91,8 +93,11 @@ export function KaraokeDetailSheet({
   onClose,
   onToggleSave,
   onSingSong,
+  onOpenInAppPlayer,
+  onAddToQueue,
 }: KaraokeDetailSheetProps) {
   const [copied, setCopied] = useState(false);
+  const [queuedFlash, setQueuedFlash] = useState(false);
   const [braveInstalled, setBraveInstalled] = useState(false);
   const [selectedTone, setSelectedTone] = useState<KaraokeToneId>('standard');
   const selectedToneRef = useRef<KaraokeToneId>('standard');
@@ -117,6 +122,7 @@ export function KaraokeDetailSheet({
   useEffect(() => {
     let active = true;
     setCopied(false);
+    setQueuedFlash(false);
     setSelectedTone('standard');
     selectedToneRef.current = 'standard';
     pendingBraveInstallAtRef.current = null;
@@ -197,9 +203,21 @@ export function KaraokeDetailSheet({
     setTimeout(() => setCopied(false), 1800);
   };
 
+  const handleAddQueue = () => {
+    if (!onAddToQueue) return;
+    triggerHaptic();
+    onAddToQueue(song, selectedTone);
+    setQueuedFlash(true);
+    setTimeout(() => setQueuedFlash(false), 1500);
+  };
+
   const handleOpenYouTubeKaraoke = async () => {
     triggerHaptic();
     onSingSong?.(song);
+    if (onOpenInAppPlayer) {
+      onOpenInAppPlayer(song, selectedTone);
+      return;
+    }
     const searchQuery = buildKaraokeQueryString(song, selectedTone);
     const url = `https://www.youtube.com/results?search_query=${searchQuery}`;
     await Linking.openURL(url);
@@ -435,7 +453,7 @@ export function KaraokeDetailSheet({
             </ScrollView>
           </View>
 
-          {/* Primary Action 1: Open YouTube Karaoke */}
+          {/* Primary Action 1: Open Embedded YouTube Karaoke Player */}
           <Pressable
             onPress={handleOpenYouTubeKaraoke}
             style={({ pressed }) => [
@@ -448,7 +466,9 @@ export function KaraokeDetailSheet({
           >
             <Ionicons name="play" size={18} color="#FFFFFF" />
             <Text style={styles.primaryButtonText} numberOfLines={1}>
-              {IS_APP_STORE_BUILD
+              {onOpenInAppPlayer
+                ? t?.detailSingInApp ?? 'Hát Karaoke ngay'
+                : IS_APP_STORE_BUILD
                 ? t?.detailOpenYoutubeClean ?? 'Mở Karaoke trên YouTube'
                 : t?.detailOpenYoutube ??
                   'Mở Karaoke trên YouTube (Có quảng cáo)'}
@@ -517,7 +537,7 @@ export function KaraokeDetailSheet({
             </Pressable>
           )}
 
-          {/* Secondary Actions: Copy Title & Save Karaoke Bookmark */}
+          {/* Secondary Actions: Copy Title, Add to Queue & Save Karaoke Bookmark */}
           <View style={styles.secondaryRow}>
             <Pressable
               onPress={handleCopyTitle}
@@ -531,7 +551,7 @@ export function KaraokeDetailSheet({
             >
               <Ionicons
                 name={copied ? 'checkmark-circle' : 'copy-outline'}
-                size={18}
+                size={17}
                 color={copied ? theme.success : theme.textPrimary}
               />
               <Text
@@ -539,12 +559,45 @@ export function KaraokeDetailSheet({
                   styles.secondaryButtonText,
                   { color: copied ? theme.success : theme.textPrimary },
                 ]}
+                numberOfLines={1}
               >
                 {copied
-                  ? t?.detailCopied ?? 'Đã copy tên bài'
+                  ? t?.detailCopied ?? 'Đã copy'
                   : t?.detailCopyTitle ?? 'Copy tên bài'}
               </Text>
             </Pressable>
+
+            {!!onAddToQueue && (
+              <Pressable
+                onPress={handleAddQueue}
+                style={({ pressed }) => [
+                  styles.secondaryButton,
+                  {
+                    backgroundColor: queuedFlash
+                      ? theme.accentSoft
+                      : theme.surfaceSecondary,
+                    opacity: pressed ? 0.78 : 1,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={queuedFlash ? 'checkmark-circle' : 'list-outline'}
+                  size={17}
+                  color={queuedFlash ? theme.accent : theme.textPrimary}
+                />
+                <Text
+                  style={[
+                    styles.secondaryButtonText,
+                    { color: queuedFlash ? theme.accent : theme.textPrimary },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {queuedFlash
+                    ? t?.detailAddedQueue ?? 'Đã thêm'
+                    : t?.detailAddQueue ?? 'Hàng chờ'}
+                </Text>
+              </Pressable>
+            )}
 
             <Pressable
               onPress={handleToggleSave}
@@ -560,7 +613,7 @@ export function KaraokeDetailSheet({
             >
               <Ionicons
                 name={isSaved ? 'bookmark' : 'bookmark-outline'}
-                size={18}
+                size={17}
                 color={isSaved ? theme.accent : theme.textPrimary}
               />
               <Text
@@ -568,6 +621,7 @@ export function KaraokeDetailSheet({
                   styles.secondaryButtonText,
                   { color: isSaved ? theme.accent : theme.textPrimary },
                 ]}
+                numberOfLines={1}
               >
                 {isSaved
                   ? t?.detailSavedSong ?? 'Đã lưu tủ bài'
@@ -770,21 +824,22 @@ const styles = StyleSheet.create({
   },
   secondaryRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
     marginTop: 10,
   },
   secondaryButton: {
     flex: 1,
-    height: 48,
-    borderRadius: 16,
+    height: 46,
+    borderRadius: 15,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-    paddingHorizontal: 10,
+    gap: 5,
+    paddingHorizontal: 7,
   },
   secondaryButtonText: {
-    fontSize: 14.5,
+    fontSize: 13,
     fontWeight: '600',
+    flexShrink: 1,
   },
 });

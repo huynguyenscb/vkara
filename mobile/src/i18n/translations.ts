@@ -171,6 +171,27 @@ export interface Translations {
   fbThankYouTitle: string;
   fbThankYouDesc: string;
   fbDone: string;
+
+  // Embedded YouTube Karaoke Player & Queue
+  detailSingInApp: string;
+  detailAddQueue: string;
+  detailAddedQueue: string;
+  playerOfflineTitle: string;
+  playerOfflineSub: string;
+  playerFindingBeats: string;
+  playerEmbedBlockedTitle: string;
+  playerEmbedBlockedDesc: string;
+  playerSwitchBeat: string;
+  playerOpenYoutube: string;
+  playerNoBeatFound: string;
+  playerToneHint: string;
+  playerAddQueue: string;
+  playerQueueAdded: string;
+  playerShare: string;
+  playerTabBeats: (n: number) => string;
+  playerTabQueue: (n: number) => string;
+  playerQueueEmptyTitle: string;
+  playerQueueEmptySub: string;
 }
 
 const VI: Translations = {
@@ -362,6 +383,29 @@ const VI: Translations = {
   fbThankYouDesc:
     'Cảm ơn bạn đã dành thời gian chia sẻ nhận xét về vKara. Mọi ý kiến đóng góp của bạn đều giúp ứng dụng ngày càng hoàn thiện và phục vụ tốt hơn!',
   fbDone: 'Hoàn tất',
+
+  detailSingInApp: 'Hát Karaoke ngay',
+  detailAddQueue: 'Hàng chờ',
+  detailAddedQueue: 'Đã thêm',
+  playerOfflineTitle: 'Cần kết nối Internet để phát beat',
+  playerOfflineSub:
+    'Hãy bật Wi-Fi hoặc 4G/5G để mở trình phát Karaoke trực tiếp.',
+  playerFindingBeats: 'Đang tìm bản beat Karaoke chuẩn nhất...',
+  playerEmbedBlockedTitle: 'Chủ kênh giới hạn phát nhúng video này',
+  playerEmbedBlockedDesc:
+    'Bạn có thể đổi sang bản beat khác ngay bên dưới hoặc mở trực tiếp trên YouTube.',
+  playerSwitchBeat: 'Đổi bản beat khác',
+  playerOpenYoutube: 'Mở trên YouTube',
+  playerNoBeatFound: 'Không tìm thấy bản beat phù hợp lúc này',
+  playerToneHint: 'Tông hát (chạm để tự đổi beat)',
+  playerAddQueue: 'Vào hàng chờ',
+  playerQueueAdded: 'Đã vào chờ',
+  playerShare: 'Chia sẻ',
+  playerTabBeats: (n) => `Bản beat khác (${n})`,
+  playerTabQueue: (n) => `Hàng chờ hát (${n})`,
+  playerQueueEmptyTitle: 'Hàng chờ hát đang trống',
+  playerQueueEmptySub:
+    'Bấm "Vào hàng chờ" ở bất kỳ bài hát nào để xếp danh sách hát nối tiếp nhau.',
 };
 
 const EN: Translations = {
@@ -553,6 +597,29 @@ const EN: Translations = {
   fbThankYouDesc:
     'Thank you for taking the time to share your thoughts on vKara. Your feedback helps make the app better for everyone!',
   fbDone: 'Done',
+
+  detailSingInApp: 'Sing Karaoke Now',
+  detailAddQueue: 'Queue',
+  detailAddedQueue: 'Queued',
+  playerOfflineTitle: 'Internet connection required',
+  playerOfflineSub:
+    'Connect to Wi-Fi or cellular data to play karaoke beats directly.',
+  playerFindingBeats: 'Finding the best karaoke beats...',
+  playerEmbedBlockedTitle: 'Embedding disabled by video owner',
+  playerEmbedBlockedDesc:
+    'Switch to another karaoke beat below or open directly on YouTube.',
+  playerSwitchBeat: 'Switch beat',
+  playerOpenYoutube: 'Open on YouTube',
+  playerNoBeatFound: 'No karaoke beat found right now',
+  playerToneHint: 'Singing key (tap to switch beat)',
+  playerAddQueue: 'Add queue',
+  playerQueueAdded: 'Queued',
+  playerShare: 'Share',
+  playerTabBeats: (n) => `Other beats (${n})`,
+  playerTabQueue: (n) => `Up next (${n})`,
+  playerQueueEmptyTitle: 'Your karaoke queue is empty',
+  playerQueueEmptySub:
+    'Tap "Add queue" on any song to line up tracks back-to-back.',
 };
 
 /**

@@ -5,20 +5,20 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.32';
+export const CURRENT_APP_VERSION = '1.1.33';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
 export const CURRENT_VERSION_HIGHLIGHTS: string[] = [
-  'Khôi phục màn hình chuyển cảnh mở app tối giản cổ điển: 2 vòng tròn chớp hồng Rose Pink căn đúng tâm logo trên cả nền Sáng & Midnight Rose, 3 chấm nhảy đặt gọn dưới tên tác giả.',
-  'Đưa thanh chọn giao diện mảnh (Tự động / Sáng / Tối) lên ngay đầu trang tiện đổi 1 chạm ở mọi màn hình, bỏ khối Giao diện lớn bên tab Tác giả.',
-  'Giữ nguyên toàn bộ nâng cấp Tủ bài, cờ Mỹ (US), tiếng Anh không dấu 100% và luồng cập nhật chuẩn App Store trên iOS.',
+  'Nhúng trực tiếp trình phát Karaoke YouTube chính chủ ngay trong ứng dụng vKara: bấm "Hát Karaoke ngay" để phát beat tức thì mà không rời khỏi app.',
+  'Đổi Tông hát 1 chạm ngay dưới khung phát (Chuẩn / Tone Nam / Tone Nữ / Song ca / Remix) để tự tìm & chuyển sang bản beat phù hợp nhất.',
+  'Thêm danh sách "Bản beat khác" & "Hàng chờ hát" tự động chuyển bài kế tiếp, cùng liên kết Chính sách bảo mật & Hỗ trợ chuẩn App Store.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_EN: string[] = [
-  'Restored the classic minimalist launch transition: 2 circular Rose Pink pulsing rings dead-centered on the vKara icon across both Light & Midnight Rose themes, with 3 bouncing dots neatly beneath the author credit.',
-  'Moved the slim theme switcher ribbon (Auto / Light / Dark) to the top of the app for instant 1-tap switching from any tab and streamlined the About screen.',
-  'Includes unified My Songs tab, US flag toggle, 100% diacritic-free English display, and silent App Store update checks on iOS.',
+  'Embedded official YouTube Karaoke Player directly inside vKara: tap "Sing Karaoke Now" to play karaoke beats smoothly without leaving the app.',
+  '1-tap singing key switcher right under the video (Standard / Male Key / Female Key / Duet / Remix) automatically updates matching karaoke beats.',
+  'Added "Other beats" picker, auto-advancing "Up next" karaoke queue, plus App Store-ready Privacy Policy & Support links.',
 ];
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';

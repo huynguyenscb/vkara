@@ -23,6 +23,10 @@ import { FeedbackModal } from './src/components/FeedbackModal';
 import { FlagIcon } from './src/components/FlagIcon';
 import { type HistoryMode, HistoryTab } from './src/components/HistoryTab';
 import { KaraokeDetailSheet } from './src/components/KaraokeDetailSheet';
+import {
+  KaraokePlayerModal,
+  type KaraokeQueueItem,
+} from './src/components/KaraokePlayerModal';
 import { SongResultRow } from './src/components/SongResultRow';
 import { SplashIntroOverlay } from './src/components/SplashIntroOverlay';
 import { Top100ChartView } from './src/components/Top100ChartView';
@@ -47,6 +51,7 @@ import { offlineDb } from './src/services/offlineDb';
 import {
   clearHistoryByMode,
   getSongIdentityKey,
+  type KaraokeToneId,
   loadApiBaseUrl,
   loadAppLanguage,
   loadDismissedUpdateVersion,
@@ -176,6 +181,12 @@ function KaraokeSearchScreen() {
   const [isOnline, setIsOnline] = useState(false);
   const [searchingMore, setSearchingMore] = useState(false);
   const [selectedSong, setSelectedSong] = useState<SongSearchResult | null>(null);
+  const [playerSession, setPlayerSession] = useState<{
+    song: SongSearchResult;
+    tone: KaraokeToneId;
+  } | null>(null);
+  const [karaokeQueue, setKaraokeQueue] = useState<KaraokeQueueItem[]>([]);
+  const playerLaunchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
 
   const [apiBaseUrl, setApiBaseUrl] = useState('');
@@ -688,6 +699,78 @@ function KaraokeSearchScreen() {
   const handleSingSong = (song: SongSearchResult) => {
     recordSongHabit(song, 'sing', query.trim());
   };
+
+  const handleOpenInAppPlayer = useCallback(
+    (song: SongSearchResult, tone: KaraokeToneId) => {
+      if (playerLaunchTimerRef.current) {
+        clearTimeout(playerLaunchTimerRef.current);
+        playerLaunchTimerRef.current = null;
+      }
+      setSelectedSong(null);
+      // On iOS, allow KaraokeDetailSheet modal dismissal to finish before presenting the full-screen player
+      playerLaunchTimerRef.current = setTimeout(
+        () => {
+          setPlayerSession({ song, tone });
+          playerLaunchTimerRef.current = null;
+        },
+        Platform.OS === 'ios' ? 280 : 35
+      );
+    },
+    []
+  );
+
+  const handleAddToQueue = useCallback(
+    (song: SongSearchResult, tone: KaraokeToneId) => {
+      setKaraokeQueue((prev) => {
+        const key = getSongIdentityKey(song);
+        if (prev.some((item) => getSongIdentityKey(item.song) === key)) {
+          return prev;
+        }
+        return [
+          ...prev,
+          {
+            queueId: `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            song,
+            tone,
+          },
+        ];
+      });
+    },
+    []
+  );
+
+  const handleRemoveFromQueue = useCallback((queueId: string) => {
+    setKaraokeQueue((prev) => prev.filter((item) => item.queueId !== queueId));
+  }, []);
+
+  const handleSelectQueueItem = useCallback((item: KaraokeQueueItem) => {
+    setPlayerSession({ song: item.song, tone: item.tone });
+  }, []);
+
+  const handlePlayNextInQueue = useCallback(() => {
+    if (karaokeQueue.length === 0) return;
+    const currentKey = playerSession
+      ? getSongIdentityKey(playerSession.song)
+      : null;
+    const currentIdx = currentKey
+      ? karaokeQueue.findIndex(
+          (item) => getSongIdentityKey(item.song) === currentKey
+        )
+      : -1;
+    const nextIdx = currentIdx >= 0 ? currentIdx + 1 : 0;
+    const nextItem = karaokeQueue[nextIdx];
+    if (nextItem) {
+      setPlayerSession({ song: nextItem.song, tone: nextItem.tone });
+    }
+  }, [karaokeQueue, playerSession]);
+
+  useEffect(() => {
+    return () => {
+      if (playerLaunchTimerRef.current) {
+        clearTimeout(playerLaunchTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleToggleFavoriteHistory = (id: string) => {
     setSongHistory((prev) => {
@@ -2003,6 +2086,30 @@ function KaraokeSearchScreen() {
         onClose={() => setSelectedSong(null)}
         onToggleSave={handleToggleSaveSong}
         onSingSong={handleSingSong}
+        onOpenInAppPlayer={handleOpenInAppPlayer}
+        onAddToQueue={handleAddToQueue}
+      />
+
+      <KaraokePlayerModal
+        visible={!!playerSession}
+        song={playerSession?.song ?? null}
+        initialTone={playerSession?.tone ?? 'standard'}
+        theme={theme}
+        t={t}
+        isOnline={isOnline}
+        isSaved={isSongSavedInLibrary(playerSession?.song ?? null)}
+        queue={karaokeQueue}
+        onClose={() => setPlayerSession(null)}
+        onToggleSave={handleToggleSaveSong}
+        onToneChange={(s, nextTone) =>
+          setPlayerSession((prev) =>
+            prev && prev.song.id === s.id ? { ...prev, tone: nextTone } : prev
+          )
+        }
+        onAddToQueue={handleAddToQueue}
+        onRemoveFromQueue={handleRemoveFromQueue}
+        onSelectQueueItem={handleSelectQueueItem}
+        onPlayNextInQueue={handlePlayNextInQueue}
       />
 
       <FeedbackModal
