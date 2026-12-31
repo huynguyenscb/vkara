@@ -5,7 +5,7 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.36';
+export const CURRENT_APP_VERSION = '1.1.37';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 

@@ -600,11 +600,12 @@ const styles = StyleSheet.create({
   slidePage: {
     flex: 1,
     paddingHorizontal: 22,
-    justifyContent: 'center',
+    paddingTop: 18,
+    justifyContent: 'flex-start',
     gap: 24,
   },
   visualStage: {
-    height: 248,
+    height: 256,
     borderRadius: 28,
     borderWidth: 1,
     padding: 16,

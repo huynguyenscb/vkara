@@ -16,7 +16,10 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import {
   formatArtistsDisplay,
@@ -183,6 +186,7 @@ export function KaraokePlayerModal({
   onPlayNextInQueue,
 }: KaraokePlayerModalProps) {
   const { width: screenWidth } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const playerHeight = Math.round(Math.min(screenWidth, 560) * (9 / 16));
 
   const [tone, setTone] = useState<KaraokeToneId>(initialTone);
@@ -412,19 +416,21 @@ export function KaraokePlayerModal({
       visible={visible}
       animationType="slide"
       presentationStyle="fullScreen"
+      statusBarTranslucent
       onRequestClose={onClose}
     >
       <SafeAreaView
         style={[styles.container, { backgroundColor: theme.background }]}
-        edges={['top', 'bottom', 'left', 'right']}
+        edges={['bottom', 'left', 'right']}
       >
-        {/* Top Bar */}
+        {/* Top Bar — extends seamlessly behind status bar / Dynamic Island */}
         <View
           style={[
             styles.topBar,
             {
               backgroundColor: theme.surface,
               borderBottomColor: theme.cardBorder,
+              paddingTop: Math.max(insets.top, Platform.OS === 'android' ? 28 : 12) + 6,
             },
           ]}
         >
