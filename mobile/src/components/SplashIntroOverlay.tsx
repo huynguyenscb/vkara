@@ -3,7 +3,6 @@ import {
   Animated,
   Easing,
   Image,
-  Modal,
   Platform,
   StyleSheet,
   Text,
@@ -18,7 +17,7 @@ const RING_OUTER_SIZE = 240;
 const ORB_SIZE = 256;
 
 interface SplashIntroOverlayProps {
-  /** Controls visibility of the fullscreen intro modal */
+  /** Controls visibility of the fullscreen intro overlay */
   visible: boolean;
   /** Called once the exit fade finishes so this overlay unmounts cleanly */
   onFinish: () => void;
@@ -35,7 +34,8 @@ interface SplashIntroOverlayProps {
  * - Center: soft radial Rose Pink (#EC4899) glow + 2 concentric circular Rose Pink
  *   pulsing rings mathematically dead-centered on the vKara app icon (no dots under icon)
  * - Footer: DEVELOPED BY HUY NGUYỄN / HUY NGUYEN with 3 bouncing Rose Pink dots below
- * - Rendered inside a native fullscreen Modal with 100% native-driver animations
+ * - Rendered as a lightweight absolute Animated.View with pointerEvents="none" (never a
+ *   native Android Modal Dialog, so touches are NEVER blocked or frozen after transition)
  */
 export function SplashIntroOverlay({
   visible,
@@ -65,6 +65,8 @@ export function SplashIntroOverlay({
 
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
+  const isDarkRef = useRef(isDark);
+  isDarkRef.current = isDark;
 
   useEffect(() => {
     if (!visible) return;
@@ -144,6 +146,7 @@ export function SplashIntroOverlay({
 
     const raf = requestAnimationFrame(() => {
       if (cancelled) return;
+      const darkNow = isDarkRef.current;
 
       dotLoops = [
         makeDotLoop(dot1, 0),
@@ -153,8 +156,8 @@ export function SplashIntroOverlay({
       for (const loop of dotLoops) loop.start();
 
       ringLoops = [
-        makeRingLoop(ring1Scale, ring1Opacity, 0.82, 1.15, isDark ? 0.72 : 0.56, 0),
-        makeRingLoop(ring2Scale, ring2Opacity, 0.76, 1.18, isDark ? 0.46 : 0.36, 260),
+        makeRingLoop(ring1Scale, ring1Opacity, 0.82, 1.15, darkNow ? 0.72 : 0.56, 0),
+        makeRingLoop(ring2Scale, ring2Opacity, 0.76, 1.18, darkNow ? 0.46 : 0.36, 260),
       ];
       for (const loop of ringLoops) loop.start();
 
@@ -202,19 +205,19 @@ export function SplashIntroOverlay({
       exitAnim = Animated.parallel([
         Animated.timing(logoScale, {
           toValue: 1.08,
-          duration: 280,
+          duration: 260,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(overlayOpacity, {
           toValue: 0,
-          duration: 280,
+          duration: 260,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
       ]);
-      exitAnim.start(({ finished }) => {
-        if (!cancelled && finished) {
+      exitAnim.start(() => {
+        if (!cancelled) {
           onFinishRef.current();
         }
       });
@@ -222,7 +225,7 @@ export function SplashIntroOverlay({
 
     const failsafeTimer = setTimeout(() => {
       if (!cancelled) onFinishRef.current();
-    }, holdMs + 700);
+    }, holdMs + 500);
 
     return () => {
       cancelled = true;
@@ -237,7 +240,6 @@ export function SplashIntroOverlay({
   }, [
     visible,
     durationMs,
-    isDark,
     overlayOpacity,
     orbScale,
     orbOpacity,
@@ -301,109 +303,105 @@ export function SplashIntroOverlay({
       };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="none"
-      statusBarTranslucent
-      hardwareAccelerated
-      presentationStyle="overFullScreen"
-      onRequestClose={() => {}}
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.overlay,
+        {
+          backgroundColor: palette.bg,
+          opacity: overlayOpacity,
+        },
+      ]}
     >
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.overlay,
-          {
-            backgroundColor: palette.bg,
-            opacity: overlayOpacity,
-          },
-        ]}
-      >
-        {/* Dead-centered stage: orb, both circular rings & icon share the exact same center */}
-        <View style={styles.logoStage}>
-          <Animated.View
-            style={[
-              styles.orb,
-              {
-                backgroundColor: palette.orb,
-                opacity: orbOpacity,
-                transform: [{ scale: orbScale }],
-              },
-            ]}
-          />
+      {/* Dead-centered stage: orb, both circular rings & icon share the exact same center */}
+      <View style={styles.logoStage}>
+        <Animated.View
+          style={[
+            styles.orb,
+            {
+              backgroundColor: palette.orb,
+              opacity: orbOpacity,
+              transform: [{ scale: orbScale }],
+            },
+          ]}
+        />
 
-          <Animated.View
-            style={[
-              styles.ringOuter,
-              {
-                borderColor: palette.ringOuter,
-                opacity: ring2Opacity,
-                transform: [{ scale: ring2Scale }],
-              },
-            ]}
-          />
+        <Animated.View
+          style={[
+            styles.ringOuter,
+            {
+              borderColor: palette.ringOuter,
+              opacity: ring2Opacity,
+              transform: [{ scale: ring2Scale }],
+            },
+          ]}
+        />
 
-          <Animated.View
-            style={[
-              styles.ringInner,
-              {
-                borderColor: palette.ringInner,
-                opacity: ring1Opacity,
-                transform: [{ scale: ring1Scale }],
-              },
-            ]}
-          />
+        <Animated.View
+          style={[
+            styles.ringInner,
+            {
+              borderColor: palette.ringInner,
+              opacity: ring1Opacity,
+              transform: [{ scale: ring1Scale }],
+            },
+          ]}
+        />
 
-          <Animated.View
+        <Animated.View
+          style={[
+            styles.logoShadowWrap,
+            !isDark && styles.logoShadowLight,
+            {
+              opacity: logoOpacity,
+              transform: [{ scale: logoScale }],
+            },
+          ]}
+        >
+          <View
             style={[
-              styles.logoShadowWrap,
-              !isDark && styles.logoShadowLight,
-              {
-                opacity: logoOpacity,
-                transform: [{ scale: logoScale }],
-              },
+              styles.logoClip,
+              { borderColor: palette.logoBorder },
             ]}
           >
-            <View
-              style={[
-                styles.logoClip,
-                { borderColor: palette.logoBorder },
-              ]}
-            >
-              <Image
-                source={APP_ICON}
-                resizeMode="cover"
-                style={styles.logoImage}
-              />
-            </View>
-          </Animated.View>
-        </View>
-
-        {/* Bottom author credit with 3 bouncing Rose Pink dots cleanly underneath the name */}
-        <Animated.View style={[styles.footer, { opacity: footerOpacity }]}>
-          <View style={styles.creditWrap}>
-            <Text style={[styles.creditLabel, { color: palette.creditLabel }]}>
-              DEVELOPED BY
-            </Text>
-            <Text style={[styles.creditName, { color: palette.creditName }]}>
-              {language === 'en' ? 'HUY NGUYEN' : 'HUY NGUYỄN'}
-            </Text>
-          </View>
-          <View style={styles.dotsRow}>
-            <Animated.View style={[styles.dot, dotStyle(dot1, palette.dot)]} />
-            <Animated.View style={[styles.dot, dotStyle(dot2, palette.dot)]} />
-            <Animated.View style={[styles.dot, dotStyle(dot3, palette.dot)]} />
+            <Image
+              source={APP_ICON}
+              resizeMode="cover"
+              style={styles.logoImage}
+            />
           </View>
         </Animated.View>
+      </View>
+
+      {/* Bottom author credit with 3 bouncing Rose Pink dots cleanly underneath the name */}
+      <Animated.View style={[styles.footer, { opacity: footerOpacity }]}>
+        <View style={styles.creditWrap}>
+          <Text style={[styles.creditLabel, { color: palette.creditLabel }]}>
+            DEVELOPED BY
+          </Text>
+          <Text style={[styles.creditName, { color: palette.creditName }]}>
+            {language === 'en' ? 'HUY NGUYEN' : 'HUY NGUYỄN'}
+          </Text>
+        </View>
+        <View style={styles.dotsRow}>
+          <Animated.View style={[styles.dot, dotStyle(dot1, palette.dot)]} />
+          <Animated.View style={[styles.dot, dotStyle(dot2, palette.dot)]} />
+          <Animated.View style={[styles.dot, dotStyle(dot3, palette.dot)]} />
+        </View>
       </Animated.View>
-    </Modal>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   overlay: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 9999,
+    elevation: 9999,
     alignItems: 'center',
     justifyContent: 'center',
   },

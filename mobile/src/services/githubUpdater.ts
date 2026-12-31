@@ -5,20 +5,20 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.33';
+export const CURRENT_APP_VERSION = '1.1.34';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
 export const CURRENT_VERSION_HIGHLIGHTS: string[] = [
-  'Nhúng trực tiếp trình phát Karaoke YouTube chính chủ ngay trong ứng dụng vKara: bấm "Hát Karaoke ngay" để phát beat tức thì mà không rời khỏi app.',
-  'Đổi Tông hát 1 chạm ngay dưới khung phát (Chuẩn / Tone Nam / Tone Nữ / Song ca / Remix) để tự tìm & chuyển sang bản beat phù hợp nhất.',
-  'Thêm danh sách "Bản beat khác" & "Hàng chờ hát" tự động chuyển bài kế tiếp, cùng liên kết Chính sách bảo mật & Hỗ trợ chuẩn App Store.',
+  'Khắc phục triệt để lỗi đơ ~5 giây khi vừa vào màn hình chính trên Android: bỏ cửa sổ Modal chặn cảm ứng ở Splash, tối ưu sắp xếp tiếng Việt siêu nhanh và chia nhỏ ghi SQLite mượt 60fps.',
+  'Nhúng trực tiếp trình phát Karaoke YouTube chính chủ ngay trong vKara: bấm "Hát Karaoke ngay" để phát beat tức thì, đổi Tông 1 chạm ngay dưới video và chọn "Bản beat khác".',
+  'Thêm "Hàng chờ hát" tự động chuyển bài kế tiếp và hoàn thiện trang Chính sách bảo mật & Hỗ trợ chuẩn App Store.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_EN: string[] = [
-  'Embedded official YouTube Karaoke Player directly inside vKara: tap "Sing Karaoke Now" to play karaoke beats smoothly without leaving the app.',
-  '1-tap singing key switcher right under the video (Standard / Male Key / Female Key / Duet / Remix) automatically updates matching karaoke beats.',
-  'Added "Other beats" picker, auto-advancing "Up next" karaoke queue, plus App Store-ready Privacy Policy & Support links.',
+  'Fixed the ~5-second Android startup freeze: removed touch-blocking Modal overlay on launch, accelerated Vietnamese sorting, and chunked SQLite writes for instant 60fps responsiveness.',
+  'Embedded official YouTube Karaoke Player directly inside vKara with 1-tap singing key beat switching and "Other beats" picker.',
+  'Added auto-advancing "Up next" karaoke queue plus App Store-ready Privacy Policy & Support links.',
 ];
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';
@@ -434,11 +434,21 @@ export async function syncSongCatalog(): Promise<CatalogSyncResult> {
       if (song.lyricCues.length === 0 && existing.lyricCues.length > 0) {
         preservedCuesCount += 1;
       }
-      toUpsert.push({
-        ...song,
-        id: existing.id, // Reuse existing ID so we don't duplicate saved songs
-        lyricCues: mergedCues,
-      });
+
+      const unchanged =
+        existing.title.trim() === song.title.trim() &&
+        (existing.originalTitle?.trim() || '') ===
+          (song.originalTitle?.trim() || '') &&
+        existing.artists.join('|') === song.artists.join('|') &&
+        existing.lyricCues.join('\n') === mergedCues.join('\n');
+
+      if (!unchanged) {
+        toUpsert.push({
+          ...song,
+          id: existing.id, // Reuse existing ID so we don't duplicate saved songs
+          lyricCues: mergedCues,
+        });
+      }
     } else {
       addedCount += 1;
       toUpsert.push(song);

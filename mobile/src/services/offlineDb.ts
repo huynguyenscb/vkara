@@ -27,6 +27,34 @@ interface SqliteSongRow {
 }
 
 const WEB_CATALOG_STORAGE_KEY = 'tim_karaoke_web_catalog_v1';
+const UPSERT_CHUNK_SIZE = 40;
+
+const VI_COLLATOR =
+  typeof Intl !== 'undefined' && typeof Intl.Collator === 'function'
+    ? new Intl.Collator('vi', { sensitivity: 'base', numeric: true })
+    : null;
+
+const VI_COLLATOR_EXACT =
+  typeof Intl !== 'undefined' && typeof Intl.Collator === 'function'
+    ? new Intl.Collator('vi')
+    : null;
+
+export function compareVietnameseFast(a: string, b: string): number {
+  const ta = a.trim();
+  const tb = b.trim();
+  if (VI_COLLATOR) {
+    const cmp = VI_COLLATOR.compare(ta, tb);
+    if (cmp !== 0) return cmp;
+    return VI_COLLATOR_EXACT ? VI_COLLATOR_EXACT.compare(ta, tb) : ta < tb ? -1 : ta > tb ? 1 : 0;
+  }
+  const na = normalizeVietnamese(ta);
+  const nb = normalizeVietnamese(tb);
+  return na < nb ? -1 : na > nb ? 1 : ta < tb ? -1 : ta > tb ? 1 : 0;
+}
+
+function yieldToUiFrame(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 16));
+}
 
 class OfflineSongDatabase {
   private sqliteDb: SQLite.SQLiteDatabase | null = null;
@@ -43,10 +71,7 @@ class OfflineSongDatabase {
 
   private recordsToCatalogResults(records: SongSeedRecord[]): SongSearchResult[] {
     const sorted = [...records].sort((a, b) =>
-      a.title.trim().localeCompare(b.title.trim(), 'vi', {
-        sensitivity: 'base',
-        numeric: true,
-      })
+      compareVietnameseFast(a.title, b.title)
     );
 
     return sorted.map((r) => ({
@@ -220,49 +245,69 @@ class OfflineSongDatabase {
     const db = this.sqliteDb;
     if (!db) throw new Error('SQLite database not initialized');
 
-    await db.withTransactionAsync(async () => {
-      for (const song of songs) {
-        const sanitizedCues = song.lyricCues
-          .map((c) => c.trim())
-          .filter(Boolean)
-          .slice(0, 8);
-        const updatedAt = song.updatedAt || new Date().toISOString();
+    const insertSongStmt = await db.prepareAsync(
+      `INSERT INTO songs (id, title, original_title, artists_json, category, lyric_cues_json, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         title = excluded.title,
+         original_title = excluded.original_title,
+         artists_json = excluded.artists_json,
+         category = excluded.category,
+         lyric_cues_json = excluded.lyric_cues_json,
+         updated_at = excluded.updated_at`
+    );
+    const deleteFtsStmt = await db.prepareAsync(
+      'DELETE FROM songs_fts WHERE song_id = ?'
+    );
+    const insertFtsStmt = await db.prepareAsync(
+      `INSERT INTO songs_fts (song_id, title_norm, original_title_norm, artists_norm, cues_norm)
+       VALUES (?, ?, ?, ?, ?)`
+    );
 
-        await db.runAsync(
-          `INSERT INTO songs (id, title, original_title, artists_json, category, lyric_cues_json, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(id) DO UPDATE SET
-             title = excluded.title,
-             original_title = excluded.original_title,
-             artists_json = excluded.artists_json,
-             category = excluded.category,
-             lyric_cues_json = excluded.lyric_cues_json,
-             updated_at = excluded.updated_at`,
-          [
-            song.id,
-            song.title.trim(),
-            song.originalTitle?.trim() || null,
-            JSON.stringify(song.artists),
-            song.category,
-            JSON.stringify(sanitizedCues),
-            updatedAt,
-          ]
-        );
+    try {
+      for (let start = 0; start < songs.length; start += UPSERT_CHUNK_SIZE) {
+        const chunk = songs.slice(start, start + UPSERT_CHUNK_SIZE);
+        await db.withTransactionAsync(async () => {
+          for (const song of chunk) {
+            const sanitizedCues = song.lyricCues
+              .map((c) => c.trim())
+              .filter(Boolean)
+              .slice(0, 8);
+            const updatedAt = song.updatedAt || new Date().toISOString();
 
-        await db.runAsync('DELETE FROM songs_fts WHERE song_id = ?', [song.id]);
-        await db.runAsync(
-          `INSERT INTO songs_fts (song_id, title_norm, original_title_norm, artists_norm, cues_norm)
-           VALUES (?, ?, ?, ?, ?)`,
-          [
-            song.id,
-            normalizeVietnamese(song.title),
-            normalizeVietnamese(song.originalTitle ?? ''),
-            normalizeVietnamese(song.artists.join(' ')),
-            normalizeVietnamese(sanitizedCues.join(' ')),
-          ]
-        );
+            await insertSongStmt.executeAsync([
+              song.id,
+              song.title.trim(),
+              song.originalTitle?.trim() || null,
+              JSON.stringify(song.artists),
+              song.category,
+              JSON.stringify(sanitizedCues),
+              updatedAt,
+            ]);
+
+            await deleteFtsStmt.executeAsync([song.id]);
+            await insertFtsStmt.executeAsync([
+              song.id,
+              normalizeVietnamese(song.title),
+              normalizeVietnamese(song.originalTitle ?? ''),
+              normalizeVietnamese(song.artists.join(' ')),
+              normalizeVietnamese(sanitizedCues.join(' ')),
+            ]);
+          }
+        });
+
+        // Yield between chunks so Android UI touches & animations stay 60fps responsive
+        if (start + UPSERT_CHUNK_SIZE < songs.length) {
+          await yieldToUiFrame();
+        }
       }
-    });
+    } finally {
+      await Promise.allSettled([
+        insertSongStmt.finalizeAsync(),
+        deleteFtsStmt.finalizeAsync(),
+        insertFtsStmt.finalizeAsync(),
+      ]);
+    }
 
     this.invalidateCaches();
     return songs.length;
@@ -379,7 +424,7 @@ class OfflineSongDatabase {
       const aHasLyrics = a.matchedSnippet ? 1 : 0;
       const bHasLyrics = b.matchedSnippet ? 1 : 0;
       if (bHasLyrics !== aHasLyrics) return bHasLyrics - aHasLyrics;
-      return a.title.localeCompare(b.title, 'vi');
+      return compareVietnameseFast(a.title, b.title);
     });
     return scored.slice(0, limit);
   }

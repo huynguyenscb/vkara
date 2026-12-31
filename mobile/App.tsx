@@ -140,13 +140,33 @@ function getPaginationItems(
   ];
 }
 
+const APP_VI_COLLATOR =
+  typeof Intl !== 'undefined' && typeof Intl.Collator === 'function'
+    ? new Intl.Collator('vi', { sensitivity: 'base', numeric: true })
+    : null;
+
+const APP_VI_COLLATOR_EXACT =
+  typeof Intl !== 'undefined' && typeof Intl.Collator === 'function'
+    ? new Intl.Collator('vi')
+    : null;
+
 function compareVietnameseTitles(a: string, b: string): number {
-  const cmp = a.trim().localeCompare(b.trim(), 'vi', {
-    sensitivity: 'base',
-    numeric: true,
-  });
-  if (cmp !== 0) return cmp;
-  return a.trim().localeCompare(b.trim(), 'vi');
+  const ta = a.trim();
+  const tb = b.trim();
+  if (APP_VI_COLLATOR) {
+    const cmp = APP_VI_COLLATOR.compare(ta, tb);
+    if (cmp !== 0) return cmp;
+    return APP_VI_COLLATOR_EXACT
+      ? APP_VI_COLLATOR_EXACT.compare(ta, tb)
+      : ta < tb
+      ? -1
+      : ta > tb
+      ? 1
+      : 0;
+  }
+  const na = normalizeVietnamese(ta);
+  const nb = normalizeVietnamese(tb);
+  return na < nb ? -1 : na > nb ? 1 : 0;
 }
 
 function KaraokeSearchScreen() {
@@ -335,7 +355,8 @@ function KaraokeSearchScreen() {
       })();
     }, 380);
 
-    // 2. Check connectivity, app updates & silent 24h catalog auto-sync in the background
+    // 2. Check connectivity & app updates promptly, then defer heavy 24h catalog auto-sync
+    let catalogSyncTimer: ReturnType<typeof setTimeout> | null = null;
     netTimer = setTimeout(() => {
       void (async () => {
         const connected = await checkInternetConnectivity();
@@ -354,40 +375,47 @@ function KaraokeSearchScreen() {
           // Ignore silent startup check failures
         }
 
-        // Silent background catalog auto-sync once every 24h (only downloads JSON when version.json changed)
-        try {
-          const [storedSyncedAt, storedCatVer] = await Promise.all([
-            loadLastSyncedAt(),
-            loadLastGithubCatalogVersion(),
-          ]);
-          if (!mounted) return;
-          const lastSyncMs = storedSyncedAt ? Date.parse(storedSyncedAt) : NaN;
-          const isStale =
-            !Number.isFinite(lastSyncMs) ||
-            Date.now() - lastSyncMs >= AUTO_CATALOG_SYNC_INTERVAL_MS;
-          if (!isStale) return;
+        // Defer silent 24h catalog auto-sync until user is already smoothly interacting
+        catalogSyncTimer = setTimeout(() => {
+          void (async () => {
+            try {
+              const [storedSyncedAt, storedCatVer] = await Promise.all([
+                loadLastSyncedAt(),
+                loadLastGithubCatalogVersion(),
+              ]);
+              if (!mounted) return;
+              const lastSyncMs = storedSyncedAt
+                ? Date.parse(storedSyncedAt)
+                : NaN;
+              const isStale =
+                !Number.isFinite(lastSyncMs) ||
+                Date.now() - lastSyncMs >= AUTO_CATALOG_SYNC_INTERVAL_MS;
+              if (!isStale) return;
 
-          const syncCheck = await syncSongCatalogIfNewer(storedCatVer);
-          if (!mounted) return;
-          setLastSyncedAt(syncCheck.checkedAt);
-          await saveLastSyncedAt(syncCheck.checkedAt);
-          if (syncCheck.catalogVersion) {
-            setLastCatalogVersion(syncCheck.catalogVersion);
-            await saveLastGithubCatalogVersion(syncCheck.catalogVersion);
-          }
-          if (syncCheck.updated) {
-            await refreshStatsAndSuggestions('all');
-          }
-        } catch {
-          // Ignore silent background catalog sync failures
-        }
+              const syncCheck = await syncSongCatalogIfNewer(storedCatVer);
+              if (!mounted) return;
+              setLastSyncedAt(syncCheck.checkedAt);
+              await saveLastSyncedAt(syncCheck.checkedAt);
+              if (syncCheck.catalogVersion) {
+                setLastCatalogVersion(syncCheck.catalogVersion);
+                await saveLastGithubCatalogVersion(syncCheck.catalogVersion);
+              }
+              if (syncCheck.updated) {
+                await refreshStatsAndSuggestions('all');
+              }
+            } catch {
+              // Ignore silent background catalog sync failures
+            }
+          })();
+        }, 2800);
       })();
-    }, 980);
+    }, 900);
 
     return () => {
       mounted = false;
       clearTimeout(localTimer);
       if (netTimer) clearTimeout(netTimer);
+      if (catalogSyncTimer) clearTimeout(catalogSyncTimer);
     };
   }, [refreshStatsAndSuggestions]);
 
