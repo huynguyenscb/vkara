@@ -124,6 +124,11 @@ export interface Translations {
   themeDark: string;
   aboutUpdateSectionTitle: string;
   aboutUpdateSectionSub: string;
+  aboutLibrarySectionTitle: string;
+  aboutLibrarySectionSub: string;
+  aboutSyncLibraryBtn: string;
+  aboutSyncingLibrary: string;
+  aboutLibraryUpToDate: string;
   aboutCurrentVersion: string;
   aboutCatalogVersion: string;
   aboutCatalogDefault: string;
@@ -137,6 +142,7 @@ export interface Translations {
   aboutOpenInstaller: (ver: string) => string;
   aboutUpdateNowTo: (ver: string) => string;
   aboutUpdateOnPlay: (ver: string) => string;
+  aboutUpdateOnAppStore: string;
   aboutInstallerLaunched: (ver: string) => string;
   aboutManualBrowser: string;
   aboutCheckUpdating: string;
@@ -191,7 +197,7 @@ const VI: Translations = {
   resultsCount: (n) => `${n} bài hát phù hợp`,
   emptySearchTitle: 'Chưa tìm thấy bài phù hợp',
   emptySearchHint:
-    'Thử nhập ngắn hơn 3–5 chữ rõ nhất trong điệp khúc, hoặc bấm mục Offline phía trên để cập nhật thêm bài mới.',
+    'Thử nhập ngắn hơn 3–5 chữ rõ nhất trong điệp khúc, hoặc kiểm tra kết nối mạng để mở rộng tìm kiếm.',
 
   filterAll: 'Tất cả',
   filterVn: 'Nhạc Việt',
@@ -218,18 +224,18 @@ const VI: Translations = {
   top100BalladTitle: 'Nhạc trữ tình',
 
   historyRecent: 'Gần đây',
-  historyFavorites: 'Hay hát',
+  historyFavorites: 'Tủ bài',
   historyClear: 'Xóa tất cả',
   historyRecentHint: (max) =>
-    `Bấm biểu tượng trái tim để lưu bài vào mục Hay hát. Danh sách gần đây tự động giữ tối đa ${max} bài mới nhất để tiết kiệm bộ nhớ.`,
+    `Bấm biểu tượng đánh dấu hoặc "Lưu tủ bài" khi mở bài để lưu vào Tủ bài. Danh sách gần đây tự động giữ tối đa ${max} bài mới nhất.`,
   historyFavHint:
-    'Các bài hát bạn đã thả tim hay hát sẽ luôn được lưu sẵn trên máy để mở nhanh kể cả khi mất mạng.',
+    'Những bài hát bạn đã lưu vào Tủ bài sẽ luôn sẵn sàng trên máy để mở hát nhanh kể cả khi mất mạng.',
   historyEmptyRecentTitle: 'Chưa có lịch sử gần đây',
   historyEmptyRecentSub:
     'Khi bạn chọn xem hoặc mở hát bất kỳ bài nào ở mục Tìm kiếm, bài hát sẽ xuất hiện tại đây để mở lại nhanh.',
-  historyEmptyFavTitle: 'Chưa có bài hát hay hát',
+  historyEmptyFavTitle: 'Tủ bài của bạn đang trống',
   historyEmptyFavSub:
-    'Bấm biểu tượng trái tim bên cạnh bài hát ở mục Gần đây để thêm những bài tủ của bạn vào danh sách này.',
+    'Bấm "Lưu tủ bài" khi mở bài hát hoặc chạm biểu tượng đánh dấu ở mục Gần đây để thêm bài tủ vào danh sách này.',
   historySearchPrefix: 'Tìm',
   historyPlays: (n) => `${n} lần hát`,
   historyViews: (n) => `${n} lượt xem`,
@@ -276,8 +282,8 @@ const VI: Translations = {
   syncErrorFallback: 'Không thể cập nhật kho bài hát. Vui lòng kiểm tra Internet.',
   updateServerErrorFallback: 'Không thể kết nối máy chủ cập nhật. Vui lòng kiểm tra Internet.',
 
-  historyAddFavLabel: 'Thêm vào danh sách hay hát',
-  historyRemoveFavLabel: 'Bỏ khỏi danh sách hay hát',
+  historyAddFavLabel: 'Lưu vào tủ bài',
+  historyRemoveFavLabel: 'Bỏ khỏi tủ bài',
   historyRemoveItemLabel: 'Xóa khỏi danh sách',
   variousArtistsLabel: 'Nhiều ca sĩ',
   unknownArtistLabel: 'Chưa rõ ca sĩ',
@@ -292,6 +298,12 @@ const VI: Translations = {
   aboutUpdateSectionTitle: 'Cập nhật ứng dụng',
   aboutUpdateSectionSub:
     'Kiểm tra phiên bản mới và đồng bộ kho bài hát trực tiếp trên ứng dụng. Yêu cầu thiết bị có kết nối Internet.',
+  aboutLibrarySectionTitle: 'Kho bài hát',
+  aboutLibrarySectionSub:
+    'Đồng bộ danh sách bài hát và lời gợi ý mới nhất về máy để tra cứu nhanh kể cả khi không có mạng.',
+  aboutSyncLibraryBtn: 'Cập nhật kho bài hát mới',
+  aboutSyncingLibrary: 'Đang đồng bộ kho bài hát...',
+  aboutLibraryUpToDate: 'Kho bài hát trên ứng dụng đã được cập nhật mới nhất!',
   aboutCurrentVersion: 'Phiên bản hiện tại',
   aboutCatalogVersion: 'Bản kho bài hát',
   aboutCatalogDefault: 'Mặc định',
@@ -305,6 +317,7 @@ const VI: Translations = {
   aboutOpenInstaller: (ver) => `Mở trình cài đặt v${ver}`,
   aboutUpdateNowTo: (ver) => `Cập nhật ngay lên v${ver}`,
   aboutUpdateOnPlay: (ver) => `Cập nhật v${ver} trên Google Play`,
+  aboutUpdateOnAppStore: 'Mở App Store',
   aboutInstallerLaunched: (ver) =>
     `Đã mở trình cài đặt Android cho v${ver}. Nếu máy yêu cầu, hãy bật "Cho phép từ nguồn này" cho vKara rồi bấm cài đặt lại.`,
   aboutManualBrowser: 'Hoặc mở trình duyệt để tải thủ công',
@@ -356,7 +369,7 @@ const EN: Translations = {
   statusOnline: 'Online',
   statusOffline: 'Offline',
   langBadge: 'EN',
-  langFlag: '🇬🇧',
+  langFlag: '🇺🇸',
   langSwitchLabel: 'Switch to Vietnamese',
 
   searchPlaceholder: 'Type lyrics, song title, or tap mic...',
@@ -372,7 +385,7 @@ const EN: Translations = {
   resultsCount: (n) => `${n} matching songs`,
   emptySearchTitle: 'No matching songs found',
   emptySearchHint:
-    'Try 3–5 clear words from the chorus, or tap Offline above to sync more songs.',
+    'Try 3–5 clear words from the chorus, or check your Internet connection to expand search.',
 
   filterAll: 'All',
   filterVn: 'Vietnamese',
@@ -399,18 +412,18 @@ const EN: Translations = {
   top100BalladTitle: 'Bolero / Ballad',
 
   historyRecent: 'Recent',
-  historyFavorites: 'Favorites',
+  historyFavorites: 'My Songs',
   historyClear: 'Clear all',
   historyRecentHint: (max) =>
-    `Tap the heart icon to pin songs to Favorites. Recent history automatically keeps up to ${max} latest songs.`,
+    `Tap "Save song" or the bookmark icon to keep songs in My Songs. Recent history keeps up to ${max} latest songs.`,
   historyFavHint:
-    'Your hearted favorite songs are saved locally for instant offline access.',
+    'Songs saved to My Songs stay ready on your device for instant offline access.',
   historyEmptyRecentTitle: 'No recent history yet',
   historyEmptyRecentSub:
     'Songs you view or sing from Search will appear here for quick replay.',
-  historyEmptyFavTitle: 'No favorite songs yet',
+  historyEmptyFavTitle: 'No saved songs yet',
   historyEmptyFavSub:
-    'Tap the heart icon next to any recent song to add it to your Favorites list.',
+    'Tap "Save song" when viewing a track or tap the bookmark icon in Recent to add it to My Songs.',
   historySearchPrefix: 'Search',
   historyPlays: (n) => `${n} ${n === 1 ? 'play' : 'plays'}`,
   historyViews: (n) => `${n} ${n === 1 ? 'view' : 'views'}`,
@@ -457,15 +470,15 @@ const EN: Translations = {
   syncErrorFallback: 'Could not update song library. Please check your Internet connection.',
   updateServerErrorFallback: 'Could not reach update server. Please check your Internet connection.',
 
-  historyAddFavLabel: 'Add to Favorites',
-  historyRemoveFavLabel: 'Remove from Favorites',
+  historyAddFavLabel: 'Save to My Songs',
+  historyRemoveFavLabel: 'Remove from My Songs',
   historyRemoveItemLabel: 'Remove from list',
   variousArtistsLabel: 'Various Artists',
   unknownArtistLabel: 'Unknown Artist',
 
   aboutVersion: (ver) => `Version ${ver}`,
   aboutDesc:
-    'Fast karaoke song finder by lyrics & voice, with smart matching and seamless in-app updates.',
+    'Fast karaoke song finder by lyrics & voice, with smart matching and seamless in-app library sync.',
   themeSectionTitle: 'Appearance',
   themeSystem: 'System',
   themeLight: 'Light',
@@ -473,6 +486,12 @@ const EN: Translations = {
   aboutUpdateSectionTitle: 'App & Library Updates',
   aboutUpdateSectionSub:
     'Check for new app versions and sync the song library directly. Requires an Internet connection.',
+  aboutLibrarySectionTitle: 'Song Library',
+  aboutLibrarySectionSub:
+    'Sync the latest karaoke catalog and lyric hints to your device for fast offline lookup.',
+  aboutSyncLibraryBtn: 'Update Song Library',
+  aboutSyncingLibrary: 'Syncing song library...',
+  aboutLibraryUpToDate: 'Your song library is completely up to date!',
   aboutCurrentVersion: 'Current version',
   aboutCatalogVersion: 'Catalog version',
   aboutCatalogDefault: 'Bundled',
@@ -486,6 +505,7 @@ const EN: Translations = {
   aboutOpenInstaller: (ver) => `Open installer v${ver}`,
   aboutUpdateNowTo: (ver) => `Update now to v${ver}`,
   aboutUpdateOnPlay: (ver) => `Update v${ver} on Google Play`,
+  aboutUpdateOnAppStore: 'Update on App Store',
   aboutInstallerLaunched: (ver) =>
     `Android installer opened for v${ver}. If prompted, enable "Allow from this source" for vKara and install again.`,
   aboutManualBrowser: 'Or open browser to download manually',
@@ -526,16 +546,38 @@ const EN: Translations = {
   fbDone: 'Done',
 };
 
+/**
+ * Strips Vietnamese tone marks/diacritics while preserving original capitalization
+ * and punctuation (e.g. "Cô Hàng Xóm" -> "Co Hang Xom", "Sơn Tùng M-TP" -> "Son Tung M-TP").
+ */
+export function stripVietnameseDiacriticsKeepCase(input: string): string {
+  if (!input) return '';
+  return input
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+/**
+ * Formats any Vietnamese song title, lyric cue, or text for display:
+ * - In Vietnamese mode ('vi'): returns the original accented text untouched.
+ * - In English mode ('en'): strips Vietnamese diacritics while preserving casing.
+ */
+export function formatDisplayText(input: string, t?: Translations): string {
+  if (!input) return '';
+  if (!t || t.lang !== 'en') return input;
+  return stripVietnameseDiacriticsKeepCase(input);
+}
+
 export function formatArtistsDisplay(artists: string[], t?: Translations): string {
   if (!t || t.lang !== 'en') return artists.join(' • ');
   return artists
-    .map((a) =>
-      a === 'Nhiều ca sĩ'
-        ? t.variousArtistsLabel
-        : a === 'Chưa rõ ca sĩ'
-        ? t.unknownArtistLabel
-        : a
-    )
+    .map((a) => {
+      if (a === 'Nhiều ca sĩ') return t.variousArtistsLabel;
+      if (a === 'Chưa rõ ca sĩ') return t.unknownArtistLabel;
+      return stripVietnameseDiacriticsKeepCase(a);
+    })
     .join(' • ');
 }
 

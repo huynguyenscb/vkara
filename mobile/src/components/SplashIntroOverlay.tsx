@@ -478,7 +478,7 @@ export function SplashIntroOverlay({
               DEVELOPED BY
             </Text>
             <Text style={[styles.creditName, { color: palette.creditName }]}>
-              HUY NGUYỄN
+              {language === 'en' ? 'HUY NGUYEN' : 'HUY NGUYỄN'}
             </Text>
           </View>
         </Animated.View>

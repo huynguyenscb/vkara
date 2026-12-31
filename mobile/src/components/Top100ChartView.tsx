@@ -12,7 +12,7 @@ import {
   type Top100Entry,
   top100EntryToSong,
 } from '../data/top100Vn';
-import type { Translations } from '../i18n/translations';
+import { formatDisplayText, type Translations } from '../i18n/translations';
 import {
   loadCachedTop100,
   refreshTop100IfStale,
@@ -163,13 +163,13 @@ export function Top100ChartView({
                 style={[styles.songTitle, { color: theme.textPrimary }]}
                 numberOfLines={2}
               >
-                {item.title}
+                {formatDisplayText(item.title, t)}
               </Text>
               <Text
                 style={[styles.artistText, { color: theme.textSecondary }]}
                 numberOfLines={1}
               >
-                {item.artist}
+                {formatDisplayText(item.artist, t)}
               </Text>
             </View>
           </Pressable>

@@ -1,18 +1,26 @@
+import { Platform } from 'react-native';
 import type { SongCategory, SongSeedRecord } from '../types/song';
 import { normalizeVietnamese } from '../utils/vietnameseSearch';
 import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.30';
+export const CURRENT_APP_VERSION = '1.1.31';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
 export const CURRENT_VERSION_HIGHLIGHTS: string[] = [
-  'Chuyển lại chữ ký mở app Phương án 1 (Flagship System: SF Pro / Roboto) siêu nhẹ, nét dấu tiếng Việt.',
-  'Tăng tốc khởi động Android đáng kể: bỏ sort đồng bộ 803 bài trên frame đầu tiên (nạp mượt trong nền).',
-  'Rút gọn thời gian chuyển cảnh mở app từ 1.5s xuống 0.95s, thoát fade mượt hơn (280ms).',
-  'Giữ nguyên dịch tiếng Anh 100% (137/137 khóa), BXH Top 100 VN và kho 803 bài hát offline.',
+  'Khóa cố định thanh trạng thái Online/Offline gọn gàng, gộp toàn bộ đồng bộ về mục Tác giả.',
+  'Đổi tab "Hay hát" thành "Tủ bài" và đồng bộ trực tiếp với nút "Lưu tủ bài" khi mở bài hát.',
+  'Đổi cờ ngôn ngữ sang cờ Hoa Kỳ (US) và tự động bỏ dấu toàn bộ tên bài, ca sĩ, lời gợi ý khi dùng tiếng Anh.',
+  'Tối ưu riêng cho iOS: tự kiểm tra bản mới trên App Store ngầm và mở thẳng trang App Store khi có bản cập nhật.',
+];
+
+export const CURRENT_VERSION_HIGHLIGHTS_EN: string[] = [
+  'Locked Online/Offline status pill cleanly and unified syncing inside the About tab.',
+  'Renamed Favorites to My Songs and synced it directly with the Save Song button.',
+  'Switched the English toggle to the US flag and automatically removed Vietnamese diacritics across song titles, artists, and lyric hints in English mode.',
+  'Optimized iOS updates with silent App Store version checks that open the App Store directly when an update is live.',
 ];
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';
@@ -20,6 +28,10 @@ export const VKARA_RELEASES_URL =
   'https://github.com/huynguyenscb/vkara/releases';
 export const CATALOG_GITHUB_REPO =
   'https://github.com/huynguyenscb/kho-bai-hat-karaoke-cap-nhat';
+
+const IOS_BUNDLE_ID = 'com.vkara.app';
+const IOS_APP_STORE_LOOKUP_VN = `https://itunes.apple.com/lookup?bundleId=${IOS_BUNDLE_ID}&country=vn`;
+const IOS_APP_STORE_LOOKUP_GLOBAL = `https://itunes.apple.com/lookup?bundleId=${IOS_BUNDLE_ID}`;
 
 const CATALOG_VERSION_URL =
   'https://raw.githubusercontent.com/huynguyenscb/kho-bai-hat-karaoke-cap-nhat/main/version.json';
@@ -253,8 +265,81 @@ function sanitizeUpdateSummary(raw?: string | null): string | null {
   return summary.length > 150 ? `${summary.slice(0, 147).trimEnd()}...` : summary;
 }
 
+interface ItunesLookupResponse {
+  resultCount?: number;
+  results?: {
+    version?: string;
+    trackViewUrl?: string;
+    trackId?: number;
+    trackName?: string;
+    releaseNotes?: string;
+  }[];
+}
+
+async function checkIosAppStoreRelease(
+  checkedAt: string
+): Promise<AppReleaseCheckResult> {
+  const emptyResult: AppReleaseCheckResult = {
+    checkedAt,
+    latestAppVersion: null,
+    hasNewAppRelease: false,
+    releaseUrl: '',
+    releaseName: null,
+    releaseNotes: null,
+    apkDownloadUrl: null,
+    apkAssetName: null,
+    apkAssetSize: null,
+  };
+
+  try {
+    let payload = await fetchJsonWithTimeout<ItunesLookupResponse>(
+      IOS_APP_STORE_LOOKUP_VN,
+      8000
+    );
+    if (!payload?.results?.length) {
+      payload = await fetchJsonWithTimeout<ItunesLookupResponse>(
+        IOS_APP_STORE_LOOKUP_GLOBAL,
+        8000
+      );
+    }
+
+    const app = payload?.results?.[0];
+    if (!app?.version) return emptyResult;
+
+    const latestAppVersion = String(app.version).replace(/^v/i, '').trim();
+    const hasNewAppRelease =
+      compareVersions(latestAppVersion, CURRENT_APP_VERSION) > 0;
+    const storeUrl =
+      app.trackViewUrl ||
+      (app.trackId ? `https://apps.apple.com/app/id${app.trackId}` : '');
+
+    if (!storeUrl) return emptyResult;
+
+    return {
+      checkedAt,
+      latestAppVersion,
+      hasNewAppRelease,
+      releaseUrl: storeUrl,
+      releaseName: app.trackName ?? 'vKara',
+      releaseNotes: sanitizeUpdateSummary(app.releaseNotes),
+      releaseHighlights: parseReleaseHighlights(app.releaseNotes),
+      apkDownloadUrl: null,
+      apkAssetName: null,
+      apkAssetSize: null,
+    };
+  } catch {
+    return emptyResult;
+  }
+}
+
 export async function checkAppReleaseUpdate(): Promise<AppReleaseCheckResult> {
   const checkedAt = new Date().toISOString();
+
+  // On iOS, check Apple App Store silently — never point iOS users to external APK/GitHub releases
+  if (Platform.OS === 'ios') {
+    return checkIosAppStoreRelease(checkedAt);
+  }
+
   let release: GitHubReleaseResponse;
   try {
     release = await fetchJsonWithTimeout<GitHubReleaseResponse>(
@@ -419,19 +504,22 @@ export async function syncSongCatalogIfNewer(
 export async function updateAppAndCatalogFromGitHub(): Promise<GitHubUpdateResult> {
   let appResult: AppReleaseCheckResult = {
     checkedAt: new Date().toISOString(),
-    latestAppVersion: null,
+    latestAppVersion: CURRENT_APP_VERSION,
     hasNewAppRelease: false,
-    releaseUrl: VKARA_RELEASES_URL,
+    releaseUrl: Platform.OS === 'ios' ? '' : VKARA_RELEASES_URL,
     releaseName: null,
     releaseNotes: null,
     apkDownloadUrl: null,
     apkAssetName: null,
     apkAssetSize: null,
   };
-  try {
-    appResult = await checkAppReleaseUpdate();
-  } catch {
-    // Non-fatal when combined; syncSongCatalog below will surface connectivity issues
+
+  if (Platform.OS !== 'ios') {
+    try {
+      appResult = await checkAppReleaseUpdate();
+    } catch {
+      // Non-fatal when combined; syncSongCatalog below will surface connectivity issues
+    }
   }
 
   const catalogResult = await syncSongCatalog();

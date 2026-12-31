@@ -1,7 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { formatArtistsDisplay, type Translations } from '../i18n/translations';
+import {
+  formatArtistsDisplay,
+  formatDisplayText,
+  type Translations,
+} from '../i18n/translations';
 import type { AppTheme } from '../theme/colors';
 import type { SongSearchResult } from '../types/song';
 import { HighlightedSnippet } from './HighlightedSnippet';
@@ -59,7 +63,7 @@ export function SongResultRow({
             style={[styles.title, { color: theme.textPrimary }]}
             numberOfLines={1}
           >
-            {song.title}
+            {formatDisplayText(song.title, t)}
           </Text>
 
           {song.category === 'foreign_vn' && (
@@ -81,7 +85,7 @@ export function SongResultRow({
         {!!song.matchedSnippet && (
           <View style={styles.snippetWrap}>
             <HighlightedSnippet
-              snippet={song.matchedSnippet}
+              snippet={formatDisplayText(song.matchedSnippet, t)}
               query={query}
               theme={theme}
               numberOfLines={1}

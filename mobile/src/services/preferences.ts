@@ -261,6 +261,21 @@ export function mergeSongHistoryEntry(
   return pruneSongHistory([created, ...prev]);
 }
 
+export function getSongIdentityKey(song: Pick<SongSearchResult, 'title' | 'category'>): string {
+  return `${song.category}__${normalizeVietnamese(song.title)}`;
+}
+
+export function songMatchesHistoryItem(
+  item: SongHistoryItem,
+  song: Pick<SongSearchResult, 'id' | 'title' | 'category'>
+): boolean {
+  return (
+    item.id === song.id ||
+    item.song.id === song.id ||
+    getSongIdentityKey(item.song) === getSongIdentityKey(song)
+  );
+}
+
 export function toggleFavoriteHistoryItem(
   prev: SongHistoryItem[],
   id: string
@@ -276,6 +291,89 @@ export function toggleFavoriteHistoryItem(
     };
   });
   return pruneSongHistory(next);
+}
+
+export function toggleSavedSongInHistory(
+  prev: SongHistoryItem[],
+  song: SongSearchResult
+): { next: SongHistoryItem[]; isNowSaved: boolean } {
+  const now = new Date().toISOString();
+  const existingIndex = prev.findIndex((item) =>
+    songMatchesHistoryItem(item, song)
+  );
+
+  if (existingIndex !== -1) {
+    const existing = prev[existingIndex];
+    const nextSaved = !existing.isFavorite;
+    const updated: SongHistoryItem = {
+      ...existing,
+      song: {
+        ...existing.song,
+        ...song,
+        matchedSnippet: song.matchedSnippet || existing.song.matchedSnippet,
+      },
+      isFavorite: nextSaved,
+      favoritedAt: nextSaved ? now : undefined,
+    };
+    const next = prev.map((item, idx) =>
+      idx === existingIndex ? updated : item
+    );
+    return { next: pruneSongHistory(next), isNowSaved: nextSaved };
+  }
+
+  const created: SongHistoryItem = {
+    id: song.id,
+    song,
+    viewCount: 1,
+    singCount: 0,
+    lastQuery: '',
+    lastViewedAt: now,
+    isFavorite: true,
+    favoritedAt: now,
+    inRecent: false,
+  };
+  return { next: pruneSongHistory([created, ...prev]), isNowSaved: true };
+}
+
+export function migrateLegacySavedSongsIntoHistory(
+  history: SongHistoryItem[],
+  legacySaved: SongSearchResult[]
+): { merged: SongHistoryItem[]; changed: boolean } {
+  if (!legacySaved || legacySaved.length === 0) {
+    return { merged: history, changed: false };
+  }
+  const now = new Date().toISOString();
+  let next = [...history];
+  let changed = false;
+
+  for (const song of legacySaved) {
+    const idx = next.findIndex((item) => songMatchesHistoryItem(item, song));
+    if (idx !== -1) {
+      if (!next[idx].isFavorite) {
+        next[idx] = {
+          ...next[idx],
+          isFavorite: true,
+          favoritedAt: next[idx].favoritedAt || now,
+        };
+        changed = true;
+      }
+    } else {
+      next.push({
+        id: song.id,
+        song,
+        viewCount: 1,
+        singCount: 0,
+        lastQuery: '',
+        lastViewedAt: now,
+        isFavorite: true,
+        favoritedAt: now,
+        inRecent: false,
+      });
+      changed = true;
+    }
+  }
+
+  return { merged: changed ? pruneSongHistory(next) : history, changed };
 }
 
 export function removeHistoryItemFromMode(

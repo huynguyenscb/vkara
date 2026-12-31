@@ -14,7 +14,11 @@ import {
   Text,
   View,
 } from 'react-native';
-import { formatArtistsDisplay, type Translations } from '../i18n/translations';
+import {
+  formatArtistsDisplay,
+  formatDisplayText,
+  type Translations,
+} from '../i18n/translations';
 import {
   checkBraveInstalled,
   openBraveAppOnly,
@@ -305,12 +309,12 @@ export function KaraokeDetailSheet({
 
           {/* Song Title, Optional Original Title & Famous Artists */}
           <Text style={[styles.title, { color: theme.textPrimary }]}>
-            {song.title}
+            {formatDisplayText(song.title, t)}
           </Text>
 
           {!!song.originalTitle && (
             <Text style={[styles.originalTitle, { color: theme.textSecondary }]}>
-              {t?.detailOriginalTitle ?? 'Tên gốc'}: {song.originalTitle}
+              {t?.detailOriginalTitle ?? 'Tên gốc'}: {formatDisplayText(song.originalTitle, t)}
             </Text>
           )}
 
@@ -345,7 +349,7 @@ export function KaraokeDetailSheet({
                 </Text>
               </View>
               <HighlightedSnippet
-                snippet={song.matchedSnippet}
+                snippet={formatDisplayText(song.matchedSnippet, t)}
                 query={query}
                 theme={theme}
                 numberOfLines={2}

@@ -7,6 +7,7 @@ import {
   AppState,
   Image,
   Keyboard,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -22,12 +23,14 @@ import { FeedbackModal } from './src/components/FeedbackModal';
 import { FlagIcon } from './src/components/FlagIcon';
 import { type HistoryMode, HistoryTab } from './src/components/HistoryTab';
 import { KaraokeDetailSheet } from './src/components/KaraokeDetailSheet';
-import { SavedSongsModal } from './src/components/SavedSongsModal';
 import { SongResultRow } from './src/components/SongResultRow';
 import { SplashIntroOverlay } from './src/components/SplashIntroOverlay';
-import { SyncSheetModal } from './src/components/SyncSheetModal';
 import { Top100ChartView } from './src/components/Top100ChartView';
-import { type AppLanguage, getTranslations } from './src/i18n/translations';
+import {
+  type AppLanguage,
+  formatDisplayText,
+  getTranslations,
+} from './src/i18n/translations';
 import { searchOnlineSongs } from './src/services/apiClient';
 import { contributeSongToSharedCatalog } from './src/services/catalogContributor';
 import { flushPendingFeedback } from './src/services/feedbackService';
@@ -43,6 +46,7 @@ import { checkInternetConnectivity } from './src/services/networkStatus';
 import { offlineDb } from './src/services/offlineDb';
 import {
   clearHistoryByMode,
+  getSongIdentityKey,
   loadApiBaseUrl,
   loadAppLanguage,
   loadDismissedUpdateVersion,
@@ -53,7 +57,7 @@ import {
   loadSongHistory,
   loadThemePreference,
   mergeSongHistoryEntry,
-  persistSavedSongs,
+  migrateLegacySavedSongsIntoHistory,
   persistSongHistory,
   removeHistoryItemFromMode,
   saveAppLanguage,
@@ -64,6 +68,7 @@ import {
   saveThemePreference,
   type ThemePreference,
   toggleFavoriteHistoryItem,
+  toggleSavedSongInHistory,
 } from './src/services/preferences';
 import { useVoiceSearch } from './src/hooks/useVoiceSearch';
 import { searchSongsSilentlyOnline } from './src/services/silentOnlineSearch';
@@ -152,7 +157,6 @@ function KaraokeSearchScreen() {
   const [todayPicks, setTodayPicks] = useState<SongSearchResult[]>([]);
   const [showTodayPicks, setShowTodayPicks] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
-  const [savedSongs, setSavedSongs] = useState<SongSearchResult[]>([]);
   const [stats, setStats] = useState<OfflineCatalogStats>({
     total: 0,
     vn: 0,
@@ -163,15 +167,10 @@ function KaraokeSearchScreen() {
   const [isOnline, setIsOnline] = useState(false);
   const [searchingMore, setSearchingMore] = useState(false);
   const [selectedSong, setSelectedSong] = useState<SongSearchResult | null>(null);
-  const [savedModalOpen, setSavedModalOpen] = useState(false);
-  const [syncModalOpen, setSyncModalOpen] = useState(false);
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
 
   const [apiBaseUrl, setApiBaseUrl] = useState('');
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
-  const [syncingCatalog, setSyncingCatalog] = useState(false);
-  const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<'search' | 'history' | 'about'>(
     'search'
@@ -219,9 +218,27 @@ function KaraokeSearchScreen() {
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const mainScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
-  const savedIds = useMemo(
-    () => new Set(savedSongs.map((s) => s.id)),
-    [savedSongs]
+  const savedLibraryIndex = useMemo(() => {
+    const ids = new Set<string>();
+    const keys = new Set<string>();
+    for (const item of songHistory) {
+      if (!item.isFavorite) continue;
+      ids.add(item.id);
+      ids.add(item.song.id);
+      keys.add(getSongIdentityKey(item.song));
+    }
+    return { ids, keys };
+  }, [songHistory]);
+
+  const isSongSavedInLibrary = useCallback(
+    (song: SongSearchResult | null): boolean => {
+      if (!song) return false;
+      return (
+        savedLibraryIndex.ids.has(song.id) ||
+        savedLibraryIndex.keys.has(getSongIdentityKey(song))
+      );
+    },
+    [savedLibraryIndex]
   );
 
   const refreshNetworkStatus = useCallback(async () => {
@@ -267,7 +284,7 @@ function KaraokeSearchScreen() {
         await offlineDb.init();
         const [
           recent,
-          saved,
+          legacySaved,
           historyItems,
           url,
           syncedAt,
@@ -283,9 +300,13 @@ function KaraokeSearchScreen() {
           loadDismissedUpdateVersion(),
         ]);
         if (!mounted) return;
+        const { merged: unifiedHistory, changed } =
+          migrateLegacySavedSongsIntoHistory(historyItems, legacySaved);
+        if (changed) {
+          void persistSongHistory(unifiedHistory);
+        }
         setRecentSearches(recent);
-        setSavedSongs(saved);
-        setSongHistory(historyItems);
+        setSongHistory(unifiedHistory);
         setApiBaseUrl(url);
         setLastSyncedAt(syncedAt);
         setLastCatalogVersion(ghCatVer);
@@ -736,53 +757,17 @@ function KaraokeSearchScreen() {
   }, []);
 
   const handleToggleSaveSong = (song: SongSearchResult) => {
-    setSavedSongs((prev) => {
-      const exists = prev.some((s) => s.id === song.id);
-      const next = exists
-        ? prev.filter((s) => s.id !== song.id)
-        : [song, ...prev];
-      void persistSavedSongs(next);
-      return next;
-    });
-  };
-
-  const handleRemoveSaved = (songId: string) => {
-    setSavedSongs((prev) => {
-      const next = prev.filter((s) => s.id !== songId);
-      void persistSavedSongs(next);
-      return next;
-    });
-  };
-
-  const handleSyncCatalog = async () => {
-    setSyncingCatalog(true);
-    setCatalogError(null);
-    setSyncMessage(null);
-    try {
-      const result = await syncSongCatalog();
-      setIsOnline(true);
-      setLastSyncedAt(result.syncedAt);
-      await saveLastSyncedAt(result.syncedAt);
-      if (result.catalogVersion) {
-        setLastCatalogVersion(result.catalogVersion);
-        await saveLastGithubCatalogVersion(result.catalogVersion);
+    setSongHistory((prev) => {
+      const { next, isNowSaved } = toggleSavedSongInHistory(prev, song);
+      void persistSongHistory(next);
+      if (isNowSaved) {
+        // Ensure songs saved to Tủ bài are cached offline for instant no-internet access
+        void offlineDb
+          .saveLearnedSongOffline(song, query.trim())
+          .catch(() => {});
       }
-      await refreshStatsAndSuggestions(category);
-      setSyncMessage(
-        result.addedCount > 0
-          ? t.syncUpdatedMsg
-          : t.syncAlreadyLatestMsg
-      );
-    } catch (err) {
-      void refreshNetworkStatus();
-      const msg =
-        err instanceof Error
-          ? err.message
-          : t.syncErrorFallback;
-      setCatalogError(msg);
-    } finally {
-      setSyncingCatalog(false);
-    }
+      return next;
+    });
   };
 
   const handleUnifiedUpdate = async () => {
@@ -792,7 +777,9 @@ function KaraokeSearchScreen() {
       const result = await updateAppAndCatalogFromGitHub();
       setIsOnline(true);
       setGithubUpdateResult(result);
-      setAvailableAppUpdate(result.hasNewAppRelease ? result : null);
+      if (Platform.OS !== 'ios') {
+        setAvailableAppUpdate(result.hasNewAppRelease ? result : null);
+      }
       setLastSyncedAt(result.checkedAt);
       await saveLastSyncedAt(result.checkedAt);
       if (result.catalogVersion) {
@@ -828,8 +815,8 @@ function KaraokeSearchScreen() {
     }
   };
 
-  const handleOpenAvailableUpdate = () => {
-    if (availableAppUpdate) {
+  const handleOpenAboutTab = () => {
+    if (Platform.OS !== 'ios' && availableAppUpdate) {
       setGithubUpdateError(null);
       setGithubUpdateResult((prev) =>
         prev && prev.latestAppVersion === availableAppUpdate.latestAppVersion
@@ -846,6 +833,16 @@ function KaraokeSearchScreen() {
     setActiveTab('about');
   };
 
+  const handlePressUpdateBannerNow = () => {
+    if (Platform.OS === 'ios') {
+      if (availableAppUpdate?.releaseUrl) {
+        void Linking.openURL(availableAppUpdate.releaseUrl);
+      }
+      return;
+    }
+    handleOpenAboutTab();
+  };
+
   const handleDismissUpdateBanner = () => {
     const version = availableAppUpdate?.latestAppVersion;
     if (!version) return;
@@ -854,7 +851,9 @@ function KaraokeSearchScreen() {
   };
 
   const hasPendingAppUpdate = Boolean(
-    availableAppUpdate?.hasNewAppRelease && availableAppUpdate.latestAppVersion
+    availableAppUpdate?.hasNewAppRelease &&
+      availableAppUpdate.latestAppVersion &&
+      (Platform.OS !== 'ios' || Boolean(availableAppUpdate.releaseUrl))
   );
   const showUpdateNoticeBanner =
     hasPendingAppUpdate &&
@@ -908,19 +907,15 @@ function KaraokeSearchScreen() {
         </View>
 
         <View style={styles.topActions}>
-          <Pressable
-            onPress={() => {
-              setSyncMessage(null);
-              setCatalogError(null);
-              void refreshNetworkStatus();
-              setSyncModalOpen(true);
-            }}
-            style={({ pressed }) => [
+          {/* Static non-interactive Online/Offline status indicator */}
+          <View
+            accessible
+            accessibilityLabel={isOnline ? t.statusOnline : t.statusOffline}
+            style={[
               styles.offlinePill,
               {
                 backgroundColor: theme.surface,
                 borderColor: theme.cardBorder,
-                opacity: pressed ? 0.75 : 1,
               },
             ]}
           >
@@ -935,7 +930,7 @@ function KaraokeSearchScreen() {
             <Text style={[styles.offlineText, { color: theme.textPrimary }]}>
               {isOnline ? t.statusOnline : t.statusOffline}
             </Text>
-          </Pressable>
+          </View>
 
           <Pressable
             onPress={handleToggleLanguage}
@@ -976,7 +971,6 @@ function KaraokeSearchScreen() {
           theme={theme}
           t={t}
           history={songHistory}
-          savedIds={savedIds}
           onSelectSong={handleSelectSong}
           onToggleFavorite={handleToggleFavoriteHistory}
           onRemoveItem={handleRemoveHistoryItem}
@@ -1017,7 +1011,7 @@ function KaraokeSearchScreen() {
                       ]}
                       numberOfLines={1}
                     >
-                      {availableAppUpdate.releaseNotes}
+                      {formatDisplayText(availableAppUpdate.releaseNotes, t)}
                     </Text>
                   )}
                 </View>
@@ -1043,7 +1037,7 @@ function KaraokeSearchScreen() {
                   </Text>
                 </Pressable>
                 <Pressable
-                  onPress={handleOpenAvailableUpdate}
+                  onPress={handlePressUpdateBannerNow}
                   style={({ pressed }) => [
                     styles.updateNoticeNowBtn,
                     {
@@ -1058,7 +1052,7 @@ function KaraokeSearchScreen() {
                       { color: theme.accentTextOnFill },
                     ]}
                   >
-                    {t.updateNow}
+                    {Platform.OS === 'ios' ? t.aboutUpdateOnAppStore : t.updateNow}
                   </Text>
                 </Pressable>
               </View>
@@ -1397,7 +1391,7 @@ function KaraokeSearchScreen() {
                       theme={theme}
                       t={t}
                       isLast={idx === results.length - 1}
-                      isSaved={savedIds.has(song.id)}
+                      isSaved={isSongSavedInLibrary(song)}
                       onPress={handleSelectSong}
                     />
                   ))}
@@ -1493,7 +1487,7 @@ function KaraokeSearchScreen() {
                           { color: theme.pillText },
                         ]}
                       >
-                        {term}
+                        {formatDisplayText(term, t)}
                       </Text>
                     </Pressable>
                   ))}
@@ -1578,7 +1572,7 @@ function KaraokeSearchScreen() {
                         theme={theme}
                         t={t}
                         isLast={idx === todayPicks.length - 1}
-                        isSaved={savedIds.has(song.id)}
+                        isSaved={isSongSavedInLibrary(song)}
                         onPress={handleSelectSong}
                       />
                     ))}
@@ -1680,8 +1674,9 @@ function KaraokeSearchScreen() {
                       song={song}
                       query=""
                       theme={theme}
+                      t={t}
                       isLast={idx === pagedFamiliarSongs.length - 1}
-                      isSaved={savedIds.has(song.id)}
+                      isSaved={isSongSavedInLibrary(song)}
                       onPress={handleSelectSong}
                     />
                   ))}
@@ -1872,7 +1867,7 @@ function KaraokeSearchScreen() {
         </Pressable>
 
         <Pressable
-          onPress={handleOpenAvailableUpdate}
+          onPress={handleOpenAboutTab}
           style={[
             styles.bottomTabBtn,
             activeTab === 'about' && {
@@ -1890,7 +1885,7 @@ function KaraokeSearchScreen() {
               size={21}
               color={activeTab === 'about' ? theme.accent : theme.textTertiary}
             />
-            {hasPendingAppUpdate && (
+            {Platform.OS !== 'ios' && hasPendingAppUpdate && (
               <View
                 style={[
                   styles.updateBadgeDot,
@@ -1909,7 +1904,11 @@ function KaraokeSearchScreen() {
             ]}
             numberOfLines={1}
           >
-            {language === 'en' ? t.tabAbout : 'Tác giả & Cập nhật'}
+            {Platform.OS === 'ios'
+              ? t.headerAbout
+              : language === 'en'
+              ? t.tabAbout
+              : 'Tác giả & Cập nhật'}
           </Text>
         </Pressable>
       </View>
@@ -1920,33 +1919,10 @@ function KaraokeSearchScreen() {
         query={trimmedQuery}
         theme={theme}
         t={t}
-        isSaved={selectedSong ? savedIds.has(selectedSong.id) : false}
+        isSaved={isSongSavedInLibrary(selectedSong)}
         onClose={() => setSelectedSong(null)}
         onToggleSave={handleToggleSaveSong}
         onSingSong={handleSingSong}
-      />
-
-      <SavedSongsModal
-        visible={savedModalOpen}
-        songs={savedSongs}
-        theme={theme}
-        onClose={() => setSavedModalOpen(false)}
-        onSelectSong={(song) => setSelectedSong(song)}
-        onRemoveSong={handleRemoveSaved}
-      />
-
-      <SyncSheetModal
-        visible={syncModalOpen}
-        theme={theme}
-        t={t}
-        stats={stats}
-        isOnline={isOnline}
-        lastSyncedAt={lastSyncedAt}
-        syncing={syncingCatalog}
-        syncMessage={syncMessage}
-        syncError={catalogError}
-        onClose={() => setSyncModalOpen(false)}
-        onTriggerSync={() => void handleSyncCatalog()}
       />
 
       <FeedbackModal

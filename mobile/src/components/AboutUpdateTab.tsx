@@ -12,7 +12,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import type { Translations } from '../i18n/translations';
+import { formatDisplayText, type Translations } from '../i18n/translations';
 import {
   type ApkDownloadProgress,
   downloadAndroidApk,
@@ -23,6 +23,7 @@ import {
   APP_CREATED_DATE,
   CURRENT_APP_VERSION,
   CURRENT_VERSION_HIGHLIGHTS,
+  CURRENT_VERSION_HIGHLIGHTS_EN,
   type GitHubUpdateResult,
 } from '../services/githubUpdater';
 import type { ThemePreference } from '../services/preferences';
@@ -253,7 +254,7 @@ export function AboutUpdateTab({
           adjustsFontSizeToFit
           minimumFontScale={0.85}
         >
-          {APP_AUTHOR} • {t?.lang === 'en' ? 'Dec 2026' : APP_CREATED_DATE}
+          {formatDisplayText(APP_AUTHOR, t)} • {t?.lang === 'en' ? 'Dec 2026' : APP_CREATED_DATE}
         </Text>
 
         <Text style={[styles.heroDesc, { color: theme.textSecondary }]}>
@@ -355,7 +356,7 @@ export function AboutUpdateTab({
         </View>
       </View>
 
-      {/* Update Card */}
+      {/* Update / Song Library Card (iOS: Library sync only — app updates handled silently via App Store banner) */}
       <View
         style={[
           styles.card,
@@ -375,18 +376,23 @@ export function AboutUpdateTab({
             ]}
           >
             <Ionicons
-              name="cloud-download-outline"
+              name={Platform.OS === 'ios' ? 'musical-notes-outline' : 'cloud-download-outline'}
               size={18}
               color={theme.iconBubbleIcon}
             />
           </View>
           <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-            {t?.aboutUpdateSectionTitle ?? 'Cập nhật ứng dụng'}
+            {Platform.OS === 'ios'
+              ? t?.aboutLibrarySectionTitle ?? 'Kho bài hát'
+              : t?.aboutUpdateSectionTitle ?? 'Cập nhật ứng dụng'}
           </Text>
         </View>
 
         <Text style={[styles.descText, { color: theme.textSecondary }]}>
-          {t ? (
+          {Platform.OS === 'ios' ? (
+            t?.aboutLibrarySectionSub ??
+            'Đồng bộ danh sách bài hát và lời gợi ý mới nhất về máy để tra cứu nhanh kể cả khi không có mạng.'
+          ) : t ? (
             t.aboutUpdateSectionSub
           ) : (
             <>
@@ -433,7 +439,7 @@ export function AboutUpdateTab({
           </View>
         </View>
 
-        {!!lastResult?.hasNewAppRelease && !errorMessage ? (
+        {Platform.OS !== 'ios' && !!lastResult?.hasNewAppRelease && !errorMessage ? (
           <View
             style={[
               styles.unifiedUpdateBox,
@@ -492,7 +498,7 @@ export function AboutUpdateTab({
                 style={[styles.notesText, { color: theme.textSecondary }]}
                 numberOfLines={4}
               >
-                {lastResult.releaseNotes}
+                {formatDisplayText(lastResult.releaseNotes, t)}
               </Text>
             )}
 
@@ -753,7 +759,11 @@ export function AboutUpdateTab({
                   { color: theme.accentTextOnFill },
                 ]}
               >
-                {updating
+                {Platform.OS === 'ios'
+                  ? updating
+                    ? t?.aboutSyncingLibrary ?? 'Đang đồng bộ kho bài hát...'
+                    : t?.aboutSyncLibraryBtn ?? 'Cập nhật kho bài hát mới'
+                  : updating
                   ? t?.aboutCheckUpdating ?? 'Đang kiểm tra & cập nhật...'
                   : t?.aboutCheckUpdateBtn ?? 'Cập nhật ứng dụng và kho bài hát mới'}
               </Text>
@@ -772,16 +782,18 @@ export function AboutUpdateTab({
                   color={theme.youtubeRed}
                 />
                 <Text style={[styles.statusText, { color: theme.youtubeRed }]}>
-                  {errorMessage}
+                  {formatDisplayText(errorMessage, t)}
                 </Text>
               </View>
             )}
 
-            {!!lastResult && !lastResult.hasNewAppRelease && !errorMessage && (() => {
+            {!!lastResult && (Platform.OS === 'ios' || !lastResult.hasNewAppRelease) && !errorMessage && (() => {
               const highlights =
-                lastResult.latestAppVersion === CURRENT_APP_VERSION &&
-                lastResult.releaseHighlights &&
-                lastResult.releaseHighlights.length > 0
+                t?.lang === 'en'
+                  ? CURRENT_VERSION_HIGHLIGHTS_EN
+                  : lastResult.latestAppVersion === CURRENT_APP_VERSION &&
+                    lastResult.releaseHighlights &&
+                    lastResult.releaseHighlights.length > 0
                   ? lastResult.releaseHighlights
                   : CURRENT_VERSION_HIGHLIGHTS;
 
@@ -799,7 +811,10 @@ export function AboutUpdateTab({
                       color={theme.success}
                     />
                     <Text style={[styles.statusText, { color: theme.success }]}>
-                      {t
+                      {Platform.OS === 'ios'
+                        ? t?.aboutLibraryUpToDate ??
+                          'Kho bài hát trên ứng dụng đã được cập nhật mới nhất!'
+                        : t
                         ? t.aboutAllUpToDate(CURRENT_APP_VERSION)
                         : `Phiên bản hiện tại v${CURRENT_APP_VERSION} và kho bài hát trên ứng dụng này đã được cập nhật lên phiên bản mới nhất!`}
                     </Text>
@@ -857,7 +872,7 @@ export function AboutUpdateTab({
                                 { color: theme.textSecondary },
                               ]}
                             >
-                              {item}
+                              {formatDisplayText(item, t)}
                             </Text>
                           </View>
                         ))}

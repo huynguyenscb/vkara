@@ -30,94 +30,60 @@ export function FlagIcon({ language, width = 24 }: FlagIconProps) {
     );
   }
 
-  // United Kingdom Union Jack
-  const diagHWhite = Math.max(2.6, height * 0.22);
-  const diagHRed = Math.max(1.2, height * 0.09);
-  const diagW = width * 1.35;
-  const crossVWhite = Math.max(4.5, width * 0.24);
-  const crossHWhite = Math.max(4.5, height * 0.3);
-  const crossVRed = Math.max(2.4, width * 0.13);
-  const crossHRed = Math.max(2.4, height * 0.17);
+  // United States Stars & Stripes (crisp 7-stripe mobile-optimized proportions)
+  const stripeCount = 7;
+  const stripeH = height / stripeCount;
+  const cantonW = Math.round(width * 0.46);
+  const cantonH = Math.ceil(stripeH * 4);
+  const dotSize = Math.max(1.4, Math.round(width * 0.075 * 10) / 10);
 
   return (
     <View
       style={[
         styles.flagWrap,
-        { width, height, borderRadius, backgroundColor: '#012169' },
+        { width, height, borderRadius, backgroundColor: '#FFFFFF' },
       ]}
     >
-      {/* White diagonals */}
+      {/* Alternating red & white stripes */}
+      <View style={styles.stripesCol}>
+        {Array.from({ length: stripeCount }).map((_, idx) => (
+          <View
+            key={`us-stripe-${idx}`}
+            style={{
+              flex: 1,
+              width: '100%',
+              backgroundColor: idx % 2 === 0 ? '#B22234' : '#FFFFFF',
+            }}
+          />
+        ))}
+      </View>
+
+      {/* Navy blue canton with crisp white stars */}
       <View
         style={[
-          styles.absCenter,
+          styles.usCanton,
           {
-            width: diagW,
-            height: diagHWhite,
-            backgroundColor: '#FFFFFF',
-            transform: [{ rotate: '32deg' }],
+            width: cantonW,
+            height: cantonH,
+            backgroundColor: '#3C3B6E',
           },
         ]}
-      />
-      <View
-        style={[
-          styles.absCenter,
-          {
-            width: diagW,
-            height: diagHWhite,
-            backgroundColor: '#FFFFFF',
-            transform: [{ rotate: '-32deg' }],
-          },
-        ]}
-      />
-      {/* Red diagonals */}
-      <View
-        style={[
-          styles.absCenter,
-          {
-            width: diagW,
-            height: diagHRed,
-            backgroundColor: '#C8102E',
-            transform: [{ rotate: '32deg' }],
-          },
-        ]}
-      />
-      <View
-        style={[
-          styles.absCenter,
-          {
-            width: diagW,
-            height: diagHRed,
-            backgroundColor: '#C8102E',
-            transform: [{ rotate: '-32deg' }],
-          },
-        ]}
-      />
-      {/* White center cross */}
-      <View
-        style={[
-          styles.absCenter,
-          { width: crossVWhite, height, backgroundColor: '#FFFFFF' },
-        ]}
-      />
-      <View
-        style={[
-          styles.absCenter,
-          { width, height: crossHWhite, backgroundColor: '#FFFFFF' },
-        ]}
-      />
-      {/* Red center cross */}
-      <View
-        style={[
-          styles.absCenter,
-          { width: crossVRed, height, backgroundColor: '#C8102E' },
-        ]}
-      />
-      <View
-        style={[
-          styles.absCenter,
-          { width, height: crossHRed, backgroundColor: '#C8102E' },
-        ]}
-      />
+      >
+        <View style={styles.starRow}>
+          <View style={[styles.starDot, { width: dotSize, height: dotSize, borderRadius: dotSize }]} />
+          <View style={[styles.starDot, { width: dotSize, height: dotSize, borderRadius: dotSize }]} />
+          <View style={[styles.starDot, { width: dotSize, height: dotSize, borderRadius: dotSize }]} />
+        </View>
+        <View style={[styles.starRow, styles.starRowMid]}>
+          <View style={[styles.starDot, { width: dotSize, height: dotSize, borderRadius: dotSize }]} />
+          <View style={[styles.starDot, { width: dotSize, height: dotSize, borderRadius: dotSize }]} />
+        </View>
+        <View style={styles.starRow}>
+          <View style={[styles.starDot, { width: dotSize, height: dotSize, borderRadius: dotSize }]} />
+          <View style={[styles.starDot, { width: dotSize, height: dotSize, borderRadius: dotSize }]} />
+          <View style={[styles.starDot, { width: dotSize, height: dotSize, borderRadius: dotSize }]} />
+        </View>
+      </View>
     </View>
   );
 }
@@ -129,7 +95,31 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     position: 'relative',
   },
-  absCenter: {
+  stripesCol: {
     position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'column',
+  },
+  usCanton: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    paddingHorizontal: 1.5,
+    paddingVertical: 1.2,
+    justifyContent: 'space-between',
+  },
+  starRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  starRowMid: {
+    justifyContent: 'space-evenly',
+  },
+  starDot: {
+    backgroundColor: '#FFFFFF',
   },
 });

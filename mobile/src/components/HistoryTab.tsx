@@ -9,7 +9,11 @@ import {
   Text,
   View,
 } from 'react-native';
-import { formatArtistsDisplay, type Translations } from '../i18n/translations';
+import {
+  formatArtistsDisplay,
+  formatDisplayText,
+  type Translations,
+} from '../i18n/translations';
 import { MAX_RECENT_HISTORY_ITEMS } from '../services/preferences';
 import type { AppTheme } from '../theme/colors';
 import type { SongHistoryItem, SongSearchResult } from '../types/song';
@@ -20,7 +24,6 @@ interface HistoryTabProps {
   theme: AppTheme;
   t?: Translations;
   history: SongHistoryItem[];
-  savedIds: Set<string>;
   onSelectSong: (song: SongSearchResult) => void;
   onToggleFavorite: (id: string) => void;
   onRemoveItem: (id: string, mode: HistoryMode) => void;
@@ -53,7 +56,6 @@ export function HistoryTab({
   theme,
   t,
   history,
-  savedIds,
   onSelectSong,
   onToggleFavorite,
   onRemoveItem,
@@ -83,7 +85,7 @@ export function HistoryTab({
 
   const visibleItems = mode === 'recent' ? recentItems : favoriteItems;
 
-  const handleHeartPress = (id: string) => {
+  const handleBookmarkPress = (id: string) => {
     if (Platform.OS !== 'web') {
       void Haptics.selectionAsync().catch(() => {});
     }
@@ -165,8 +167,8 @@ export function HistoryTab({
               ]}
             >
               {favoriteItems.length > 0
-                ? `${t?.historyFavorites ?? 'Hay hát'} (${favoriteItems.length})`
-                : t?.historyFavorites ?? 'Hay hát'}
+                ? `${t?.historyFavorites ?? 'Tủ bài'} (${favoriteItems.length})`
+                : t?.historyFavorites ?? 'Tủ bài'}
             </Text>
           </Pressable>
         </View>
@@ -188,10 +190,10 @@ export function HistoryTab({
         {mode === 'recent'
           ? t
             ? t.historyRecentHint(MAX_RECENT_HISTORY_ITEMS)
-            : `Bấm biểu tượng trái tim để lưu bài vào mục Hay hát. Danh sách gần đây tự động giữ tối đa ${MAX_RECENT_HISTORY_ITEMS} bài mới nhất để tiết kiệm bộ nhớ.`
+            : `Bấm biểu tượng đánh dấu hoặc "Lưu tủ bài" khi mở bài để lưu vào Tủ bài. Danh sách gần đây tự động giữ tối đa ${MAX_RECENT_HISTORY_ITEMS} bài mới nhất.`
           : t
           ? t.historyFavHint
-          : 'Các bài hát bạn đã thả tim hay hát sẽ luôn được lưu sẵn trên máy để mở nhanh kể cả khi mất mạng.'}
+          : 'Những bài hát bạn đã lưu vào Tủ bài sẽ luôn sẵn sàng trên máy để mở hát nhanh kể cả khi mất mạng.'}
       </Text>
 
       {visibleItems.length === 0 ? (
@@ -211,7 +213,7 @@ export function HistoryTab({
             ]}
           >
             <Ionicons
-              name={mode === 'recent' ? 'time-outline' : 'heart-outline'}
+              name={mode === 'recent' ? 'time-outline' : 'bookmark-outline'}
               size={28}
               color={theme.iconBubbleIcon}
             />
@@ -219,26 +221,26 @@ export function HistoryTab({
           <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
             {mode === 'recent'
               ? t?.historyEmptyRecentTitle ?? 'Chưa có lịch sử gần đây'
-              : t?.historyEmptyFavTitle ?? 'Chưa có bài hát hay hát'}
+              : t?.historyEmptyFavTitle ?? 'Tủ bài của bạn đang trống'}
           </Text>
           <Text style={[styles.emptyDesc, { color: theme.textSecondary }]}>
             {mode === 'recent'
               ? t?.historyEmptyRecentSub ??
                 'Khi bạn chọn xem hoặc mở hát bất kỳ bài nào ở mục Tìm kiếm, bài hát sẽ xuất hiện tại đây để mở lại nhanh.'
               : t?.historyEmptyFavSub ??
-                'Bấm biểu tượng trái tim bên cạnh bài hát ở mục Gần đây để thêm những bài tủ của bạn vào danh sách này.'}
+                'Bấm "Lưu tủ bài" khi mở bài hát hoặc chạm biểu tượng đánh dấu ở mục Gần đây để thêm bài tủ vào danh sách này.'}
           </Text>
         </View>
       ) : (
         <View style={styles.listStack}>
           {visibleItems.map((item) => {
-            const isSaved = savedIds.has(item.song.id);
-            const isFavorite = Boolean(item.isFavorite);
-            const subtitleCue =
+            const isSavedInLibrary = Boolean(item.isFavorite);
+            const rawCue =
               item.song.matchedSnippet ||
               (item.lastQuery
                 ? `${t?.historySearchPrefix ?? 'Tìm'}: "${item.lastQuery}"`
                 : '');
+            const subtitleCue = formatDisplayText(rawCue, t);
             const freqLabel =
               item.singCount > 0
                 ? t
@@ -284,7 +286,7 @@ export function HistoryTab({
                       style={[styles.songTitle, { color: theme.textPrimary }]}
                       numberOfLines={1}
                     >
-                      {item.song.title}
+                      {formatDisplayText(item.song.title, t)}
                     </Text>
                     {item.song.category === 'foreign_vn' && (
                       <View
@@ -364,21 +366,13 @@ export function HistoryTab({
                 </View>
 
                 <View style={styles.rowTrailing}>
-                  {isSaved && (
-                    <Ionicons
-                      name="bookmark"
-                      size={15}
-                      color={theme.accent}
-                      style={styles.savedIcon}
-                    />
-                  )}
                   <Pressable
-                    onPress={() => handleHeartPress(item.id)}
+                    onPress={() => handleBookmarkPress(item.id)}
                     hitSlop={10}
                     accessibilityLabel={
-                      isFavorite
-                        ? t?.historyRemoveFavLabel ?? 'Bỏ khỏi danh sách hay hát'
-                        : t?.historyAddFavLabel ?? 'Thêm vào danh sách hay hát'
+                      isSavedInLibrary
+                        ? t?.historyRemoveFavLabel ?? 'Bỏ khỏi tủ bài'
+                        : t?.historyAddFavLabel ?? 'Lưu vào tủ bài'
                     }
                     style={({ pressed }) => [
                       styles.actionIconBtn,
@@ -386,9 +380,9 @@ export function HistoryTab({
                     ]}
                   >
                     <Ionicons
-                      name={isFavorite ? 'heart' : 'heart-outline'}
+                      name={isSavedInLibrary ? 'bookmark' : 'bookmark-outline'}
                       size={20}
-                      color={isFavorite ? theme.youtubeRed : theme.textTertiary}
+                      color={isSavedInLibrary ? theme.accent : theme.textTertiary}
                     />
                   </Pressable>
                   <Pressable
