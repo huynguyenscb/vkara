@@ -5,21 +5,54 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.34';
+export const CURRENT_APP_VERSION = '1.1.35';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
-export const CURRENT_VERSION_HIGHLIGHTS: string[] = [
-  'Khắc phục triệt để lỗi đơ ~5 giây khi vừa vào màn hình chính trên Android: bỏ cửa sổ Modal chặn cảm ứng ở Splash, tối ưu sắp xếp tiếng Việt siêu nhanh và chia nhỏ ghi SQLite mượt 60fps.',
-  'Nhúng trực tiếp trình phát Karaoke YouTube chính chủ ngay trong vKara: bấm "Hát Karaoke ngay" để phát beat tức thì, đổi Tông 1 chạm ngay dưới video và chọn "Bản beat khác".',
-  'Thêm "Hàng chờ hát" tự động chuyển bài kế tiếp và hoàn thiện trang Chính sách bảo mật & Hỗ trợ chuẩn App Store.',
+export const CURRENT_VERSION_HIGHLIGHTS_IOS: string[] = [
+  'Phát Karaoke trực tiếp ngay trong ứng dụng, hỗ trợ chọn nhiều bản beat và đổi tông 1 chạm.',
+  'Thêm danh sách Hàng chờ hát, tự động chuyển sang bài kế tiếp khi hát xong.',
+  'Hoàn thiện giao diện gọn gàng, tối ưu trải nghiệm mượt mà trên iPhone.',
 ];
 
-export const CURRENT_VERSION_HIGHLIGHTS_EN: string[] = [
-  'Fixed the ~5-second Android startup freeze: removed touch-blocking Modal overlay on launch, accelerated Vietnamese sorting, and chunked SQLite writes for instant 60fps responsiveness.',
-  'Embedded official YouTube Karaoke Player directly inside vKara with 1-tap singing key beat switching and "Other beats" picker.',
-  'Added auto-advancing "Up next" karaoke queue plus App Store-ready Privacy Policy & Support links.',
+export const CURRENT_VERSION_HIGHLIGHTS_IOS_EN: string[] = [
+  'Play karaoke directly inside the app with multiple beat options and 1-tap key switching.',
+  'Added an Up Next karaoke queue that automatically plays the next song when one finishes.',
+  'Refined layout and smoother overall experience on iPhone.',
 ];
+
+export const CURRENT_VERSION_HIGHLIGHTS_ANDROID: string[] = [
+  'Phát Karaoke trực tiếp ngay trong ứng dụng, hỗ trợ chọn nhiều bản beat và đổi tông 1 chạm.',
+  'Thêm danh sách Hàng chờ hát, tự động chuyển sang bài kế tiếp khi hát xong.',
+  'Tối ưu tốc độ mở ứng dụng mượt mà hơn và khắc phục lỗi giật đơ trên Android.',
+];
+
+export const CURRENT_VERSION_HIGHLIGHTS_ANDROID_EN: string[] = [
+  'Play karaoke directly inside the app with multiple beat options and 1-tap key switching.',
+  'Added an Up Next karaoke queue that automatically plays the next song when one finishes.',
+  'Improved app startup speed and fixed initial responsiveness lag on Android.',
+];
+
+export const CURRENT_VERSION_HIGHLIGHTS: string[] =
+  Platform.OS === 'ios'
+    ? CURRENT_VERSION_HIGHLIGHTS_IOS
+    : CURRENT_VERSION_HIGHLIGHTS_ANDROID;
+
+export const CURRENT_VERSION_HIGHLIGHTS_EN: string[] =
+  Platform.OS === 'ios'
+    ? CURRENT_VERSION_HIGHLIGHTS_IOS_EN
+    : CURRENT_VERSION_HIGHLIGHTS_ANDROID_EN;
+
+export function getCurrentVersionHighlights(lang: 'vi' | 'en' = 'vi'): string[] {
+  if (Platform.OS === 'ios') {
+    return lang === 'en'
+      ? CURRENT_VERSION_HIGHLIGHTS_IOS_EN
+      : CURRENT_VERSION_HIGHLIGHTS_IOS;
+  }
+  return lang === 'en'
+    ? CURRENT_VERSION_HIGHLIGHTS_ANDROID_EN
+    : CURRENT_VERSION_HIGHLIGHTS_ANDROID;
+}
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';
 export const VKARA_RELEASES_URL =

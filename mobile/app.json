@@ -2,7 +2,7 @@
   "expo": {
     "name": "vKara",
     "slug": "vkara",
-    "version": "1.1.34",
+    "version": "1.1.35",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -14,12 +14,9 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.vkara.app",
-      "buildNumber": "10134",
+      "buildNumber": "10135",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false,
-        "LSApplicationQueriesSchemes": [
-          "brave"
-        ]
+        "ITSAppUsesNonExemptEncryption": false
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -55,7 +52,7 @@
     },
     "android": {
       "package": "com.vkara.app",
-      "versionCode": 10134,
+      "versionCode": 10135,
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],

@@ -50,10 +50,8 @@ export interface KaraokeQueueItem {
   tone: KaraokeToneId;
 }
 
-const IS_APP_STORE_BUILD =
-  Platform.OS === 'ios' &&
-  (process.env.EXPO_PUBLIC_DISTRIBUTION || '').trim().toLowerCase() ===
-    'appstore';
+// Brave integration is Android-only; iOS builds use the official embedded YouTube player cleanly.
+const IS_APP_STORE_BUILD = Platform.OS === 'ios';
 
 const YOUTUBE_EMBED_ORIGIN = 'https://vkara.pages.dev';
 
@@ -122,8 +120,13 @@ function buildYouTubePlayerHtml(initialVideoId: string): string {
       pendingVideoId = clean;
       if (player && playerReady && typeof player.loadVideoById === 'function') {
         try {
-          player.loadVideoById(clean);
-        } catch (err) {}
+          player.loadVideoById({ videoId: clean, startSeconds: 0 });
+          if (typeof player.playVideo === 'function') {
+            player.playVideo();
+          }
+        } catch (err) {
+          try { player.loadVideoById(clean); } catch (e2) {}
+        }
       }
     };
 
@@ -369,29 +372,38 @@ export function KaraokePlayerModal({
     setTimeout(() => setQueueAddedFlash(false), 1400);
   }, [song, tone, onAddToQueue]);
 
-  const handleWebViewMessage = useCallback(
-    (event: WebViewMessageEvent) => {
-      try {
-        const msg = JSON.parse(event.nativeEvent.data) as {
-          type?: string;
-          state?: number;
-          code?: number;
-        };
-        if (msg.type === 'error' && typeof msg.code === 'number') {
-          setEmbedErrorCode(msg.code);
-        } else if (msg.type === 'state' && msg.state === 1) {
-          // Playing cleanly
-          setEmbedErrorCode(null);
-        } else if (msg.type === 'state' && msg.state === 0) {
-          // Video ended: auto-advance to next song in karaoke queue if available
-          onPlayNextInQueue();
+  const onPlayNextInQueueRef = useRef(onPlayNextInQueue);
+  onPlayNextInQueueRef.current = onPlayNextInQueue;
+  const didAutoAdvanceRef = useRef(false);
+
+  useEffect(() => {
+    didAutoAdvanceRef.current = false;
+  }, [song?.id, activeBeat?.videoId]);
+
+  const handleWebViewMessage = useCallback((event: WebViewMessageEvent) => {
+    try {
+      const msg = JSON.parse(event.nativeEvent.data) as {
+        type?: string;
+        state?: number;
+        code?: number;
+      };
+      if (msg.type === 'error' && typeof msg.code === 'number') {
+        setEmbedErrorCode(msg.code);
+      } else if (msg.type === 'state' && msg.state === 1) {
+        // Playing cleanly — arm auto-advance for when this track finishes
+        didAutoAdvanceRef.current = false;
+        setEmbedErrorCode(null);
+      } else if (msg.type === 'state' && msg.state === 0) {
+        // Video ended: auto-advance ONCE to next song in karaoke queue if available
+        if (!didAutoAdvanceRef.current) {
+          didAutoAdvanceRef.current = true;
+          onPlayNextInQueueRef.current();
         }
-      } catch {
-        // Ignore malformed bridge messages
       }
-    },
-    [onPlayNextInQueue]
-  );
+    } catch {
+      // Ignore malformed bridge messages
+    }
+  }, []);
 
   if (!visible || !song) return null;
 
@@ -662,7 +674,7 @@ export function KaraokePlayerModal({
           >
             <Ionicons
               name={isSaved ? 'bookmark' : 'bookmark-outline'}
-              size={17}
+              size={18}
               color={isSaved ? theme.accent : theme.textPrimary}
             />
             <Text
@@ -671,6 +683,9 @@ export function KaraokePlayerModal({
                 { color: isSaved ? theme.accent : theme.textPrimary },
               ]}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.74}
+              maxFontSizeMultiplier={1.15}
             >
               {isSaved ? t.detailSavedSong : t.detailSaveSong}
             </Text>
@@ -690,7 +705,7 @@ export function KaraokePlayerModal({
           >
             <Ionicons
               name={queueAddedFlash ? 'checkmark-circle' : 'add-circle-outline'}
-              size={17}
+              size={18}
               color={queueAddedFlash ? theme.accent : theme.textPrimary}
             />
             <Text
@@ -699,6 +714,9 @@ export function KaraokePlayerModal({
                 { color: queueAddedFlash ? theme.accent : theme.textPrimary },
               ]}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.74}
+              maxFontSizeMultiplier={1.15}
             >
               {queueAddedFlash ? t.playerQueueAdded : t.playerAddQueue}
             </Text>
@@ -716,12 +734,15 @@ export function KaraokePlayerModal({
           >
             <Ionicons
               name="share-social-outline"
-              size={17}
+              size={18}
               color={theme.textPrimary}
             />
             <Text
               style={[styles.actionLabel, { color: theme.textPrimary }]}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.74}
+              maxFontSizeMultiplier={1.15}
             >
               {t.playerShare}
             </Text>
@@ -739,10 +760,13 @@ export function KaraokePlayerModal({
                 },
               ]}
             >
-              <Ionicons name="shield-checkmark" size={17} color="#FFFFFF" />
+              <Ionicons name="shield-checkmark" size={18} color="#FFFFFF" />
               <Text
                 style={[styles.actionLabel, { color: '#FFFFFF' }]}
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.74}
+                maxFontSizeMultiplier={1.15}
               >
                 Brave
               </Text>
@@ -922,84 +946,87 @@ export function KaraokePlayerModal({
             </View>
           ) : (
             queue.map((qItem, idx) => {
-              const isCurrent = qItem.song.id === song.id && qItem.tone === tone;
+              const isCurrent =
+                qItem.song.id === song.id && qItem.tone === tone;
               return (
-                <Pressable
-                  key={qItem.queueId}
-                  onPress={() => {
-                    triggerHaptic();
-                    onSelectQueueItem(qItem);
-                  }}
-                  style={({ pressed }) => [
-                    styles.queueRow,
-                    {
-                      backgroundColor: isCurrent
-                        ? theme.accentSoft
-                        : theme.surface,
-                      borderColor: isCurrent ? theme.accent : theme.cardBorder,
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.queueNum,
+                  <Pressable
+                    key={qItem.queueId}
+                    onPress={() => {
+                      triggerHaptic();
+                      onSelectQueueItem(qItem);
+                    }}
+                    style={({ pressed }) => [
+                      styles.queueRow,
                       {
                         backgroundColor: isCurrent
-                          ? theme.accent
-                          : theme.surfaceSecondary,
+                          ? theme.accentSoft
+                          : theme.surface,
+                        borderColor: isCurrent ? theme.accent : theme.cardBorder,
+                        opacity: pressed ? 0.8 : 1,
                       },
                     ]}
                   >
-                    <Text
+                    <View
                       style={[
-                        styles.queueNumText,
-                        { color: isCurrent ? '#FFFFFF' : theme.textSecondary },
+                        styles.queueNum,
+                        {
+                          backgroundColor: isCurrent
+                            ? theme.accent
+                            : theme.surfaceSecondary,
+                        },
                       ]}
                     >
-                      {idx + 1}
-                    </Text>
-                  </View>
+                      <Text
+                        style={[
+                          styles.queueNumText,
+                          { color: isCurrent ? '#FFFFFF' : theme.textSecondary },
+                        ]}
+                      >
+                        {idx + 1}
+                      </Text>
+                    </View>
 
-                  <View style={styles.beatInfo}>
-                    <Text
-                      style={[
-                        styles.beatTitle,
-                        { color: isCurrent ? theme.accent : theme.textPrimary },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {formatDisplayText(qItem.song.title, t)}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.beatChannel,
-                        { color: theme.textSecondary },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {formatArtistsDisplay(qItem.song.artists, t)} •{' '}
-                      {t.toneLabels[qItem.tone]}
-                    </Text>
-                  </View>
+                    <View style={styles.beatInfo}>
+                      <Text
+                        style={[
+                          styles.beatTitle,
+                          {
+                            color: isCurrent ? theme.accent : theme.textPrimary,
+                          },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {formatDisplayText(qItem.song.title, t)}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.beatChannel,
+                          { color: theme.textSecondary },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {formatArtistsDisplay(qItem.song.artists, t)} •{' '}
+                        {t.toneLabels[qItem.tone]}
+                      </Text>
+                    </View>
 
-                  <Pressable
-                    onPress={() => {
-                      triggerHaptic();
-                      onRemoveFromQueue(qItem.queueId);
-                    }}
-                    hitSlop={10}
-                    style={styles.removeBtn}
-                  >
-                    <Ionicons
-                      name="close"
-                      size={17}
-                      color={theme.textTertiary}
-                    />
+                    <Pressable
+                      onPress={() => {
+                        triggerHaptic();
+                        onRemoveFromQueue(qItem.queueId);
+                      }}
+                      hitSlop={10}
+                      style={styles.removeBtn}
+                    >
+                      <Ionicons
+                        name="close"
+                        size={17}
+                        color={theme.textTertiary}
+                      />
+                    </Pressable>
                   </Pressable>
-                </Pressable>
-              );
-            })
+                );
+              })
           )}
         </ScrollView>
       </SafeAreaView>
@@ -1171,23 +1198,25 @@ const styles = StyleSheet.create({
   },
   actionsBar: {
     flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 14,
+    gap: 6,
+    paddingHorizontal: 12,
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   actionBtn: {
     flex: 1,
+    minHeight: 52,
     paddingVertical: 8,
-    paddingHorizontal: 6,
-    borderRadius: 12,
+    paddingHorizontal: 4,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    gap: 4,
   },
   actionLabel: {
     fontSize: 11.5,
     fontWeight: '600',
+    textAlign: 'center',
   },
   subTabsRow: {
     flexDirection: 'row',

@@ -21,8 +21,7 @@ import {
   APP_AUTHOR,
   APP_CREATED_DATE,
   CURRENT_APP_VERSION,
-  CURRENT_VERSION_HIGHLIGHTS,
-  CURRENT_VERSION_HIGHLIGHTS_EN,
+  getCurrentVersionHighlights,
   type GitHubUpdateResult,
 } from '../services/githubUpdater';
 import type { AppTheme } from '../theme/colors';
@@ -267,33 +266,34 @@ export function AboutUpdateTab({
             ]}
           >
             <Ionicons
-              name={Platform.OS === 'ios' ? 'musical-notes-outline' : 'cloud-download-outline'}
+              name={Platform.OS === 'ios' ? 'information-circle-outline' : 'cloud-download-outline'}
               size={18}
               color={theme.iconBubbleIcon}
             />
           </View>
           <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
             {Platform.OS === 'ios'
-              ? t?.aboutLibrarySectionTitle ?? 'Kho bài hát'
+              ? t?.lang === 'en'
+                ? 'Version Info'
+                : 'Thông tin phiên bản'
               : t?.aboutUpdateSectionTitle ?? 'Cập nhật ứng dụng'}
           </Text>
         </View>
 
-        <Text style={[styles.descText, { color: theme.textSecondary }]}>
-          {Platform.OS === 'ios' ? (
-            t?.aboutLibrarySectionSub ??
-            'Đồng bộ danh sách bài hát và lời gợi ý mới nhất về máy để tra cứu nhanh kể cả khi không có mạng.'
-          ) : t ? (
-            t.aboutUpdateSectionSub
-          ) : (
-            <>
-              Kiểm tra phiên bản mới và đồng bộ kho bài hát trực tiếp trên ứng dụng.{' '}
-              <Text style={{ fontWeight: '600', color: theme.textPrimary }}>
-                Yêu cầu thiết bị có kết nối Internet.
-              </Text>
-            </>
-          )}
-        </Text>
+        {Platform.OS !== 'ios' && (
+          <Text style={[styles.descText, { color: theme.textSecondary }]}>
+            {t ? (
+              t.aboutUpdateSectionSub
+            ) : (
+              <>
+                Kiểm tra phiên bản mới và đồng bộ kho bài hát trực tiếp trên ứng dụng.{' '}
+                <Text style={{ fontWeight: '600', color: theme.textPrimary }}>
+                  Yêu cầu thiết bị có kết nối Internet.
+                </Text>
+              </>
+            )}
+          </Text>
+        )}
 
         <View
           style={[
@@ -330,7 +330,97 @@ export function AboutUpdateTab({
           </View>
         </View>
 
-        {Platform.OS !== 'ios' && !!lastResult?.hasNewAppRelease && !errorMessage ? (
+        {Platform.OS === 'ios' ? (
+          (() => {
+            const highlights = getCurrentVersionHighlights(
+              t?.lang === 'en' ? 'en' : 'vi'
+            );
+            return (
+              <>
+                <View
+                  style={[
+                    styles.statusBanner,
+                    {
+                      marginTop: 0,
+                      backgroundColor: 'rgba(52, 199, 89, 0.14)',
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name="checkmark-circle-outline"
+                    size={18}
+                    color={theme.success}
+                  />
+                  <Text style={[styles.statusText, { color: theme.success }]}>
+                    {t?.lang === 'en'
+                      ? 'Song library syncs automatically in the background and new app versions are notified via the App Store.'
+                      : 'Kho bài hát tự động đồng bộ nền và ứng dụng sẽ tự thông báo khi có phiên bản mới trên App Store.'}
+                  </Text>
+                </View>
+
+                {highlights.length > 0 && (
+                  <View
+                    style={[
+                      styles.whatsNewCard,
+                      {
+                        backgroundColor: theme.surfaceSecondary,
+                        borderColor: theme.cardBorder,
+                      },
+                    ]}
+                  >
+                    <View style={styles.whatsNewHeader}>
+                      <Ionicons
+                        name="sparkles-outline"
+                        size={15}
+                        color={theme.accent}
+                      />
+                      <Text
+                        style={[
+                          styles.whatsNewTitle,
+                          { color: theme.textPrimary },
+                        ]}
+                      >
+                        {t
+                          ? t.aboutWhatsNewTitle(CURRENT_APP_VERSION)
+                          : `Tính năng mới trong v${CURRENT_APP_VERSION}`}
+                      </Text>
+                    </View>
+                    <View style={styles.whatsNewList}>
+                      {highlights.map((item, idx) => (
+                        <View
+                          key={`ios-highlight-${idx}`}
+                          style={[
+                            styles.whatsNewRow,
+                            idx < highlights.length - 1 && {
+                              borderBottomWidth: StyleSheet.hairlineWidth,
+                              borderBottomColor: theme.separator,
+                              paddingBottom: 8,
+                            },
+                          ]}
+                        >
+                          <View
+                            style={[
+                              styles.whatsNewBullet,
+                              { backgroundColor: theme.accent },
+                            ]}
+                          />
+                          <Text
+                            style={[
+                              styles.whatsNewItemText,
+                              { color: theme.textSecondary },
+                            ]}
+                          >
+                            {formatDisplayText(item, t)}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                )}
+              </>
+            );
+          })()
+        ) : !!lastResult?.hasNewAppRelease && !errorMessage ? (
           <View
             style={[
               styles.unifiedUpdateBox,
@@ -650,11 +740,7 @@ export function AboutUpdateTab({
                   { color: theme.accentTextOnFill },
                 ]}
               >
-                {Platform.OS === 'ios'
-                  ? updating
-                    ? t?.aboutSyncingLibrary ?? 'Đang đồng bộ kho bài hát...'
-                    : t?.aboutSyncLibraryBtn ?? 'Cập nhật kho bài hát mới'
-                  : updating
+                {updating
                   ? t?.aboutCheckUpdating ?? 'Đang kiểm tra & cập nhật...'
                   : t?.aboutCheckUpdateBtn ?? 'Cập nhật ứng dụng và kho bài hát mới'}
               </Text>
@@ -678,15 +764,10 @@ export function AboutUpdateTab({
               </View>
             )}
 
-            {!!lastResult && (Platform.OS === 'ios' || !lastResult.hasNewAppRelease) && !errorMessage && (() => {
-              const highlights =
-                t?.lang === 'en'
-                  ? CURRENT_VERSION_HIGHLIGHTS_EN
-                  : lastResult.latestAppVersion === CURRENT_APP_VERSION &&
-                    lastResult.releaseHighlights &&
-                    lastResult.releaseHighlights.length > 0
-                  ? lastResult.releaseHighlights
-                  : CURRENT_VERSION_HIGHLIGHTS;
+            {!!lastResult && !lastResult.hasNewAppRelease && !errorMessage && (() => {
+              const highlights = getCurrentVersionHighlights(
+                t?.lang === 'en' ? 'en' : 'vi'
+              );
 
               return (
                 <>
@@ -702,10 +783,7 @@ export function AboutUpdateTab({
                       color={theme.success}
                     />
                     <Text style={[styles.statusText, { color: theme.success }]}>
-                      {Platform.OS === 'ios'
-                        ? t?.aboutLibraryUpToDate ??
-                          'Kho bài hát trên ứng dụng đã được cập nhật mới nhất!'
-                        : t
+                      {t
                         ? t.aboutAllUpToDate(CURRENT_APP_VERSION)
                         : `Phiên bản hiện tại v${CURRENT_APP_VERSION} và kho bài hát trên ứng dụng này đã được cập nhật lên phiên bản mới nhất!`}
                     </Text>

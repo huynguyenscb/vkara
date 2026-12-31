@@ -36,10 +36,8 @@ import type { SongSearchResult } from '../types/song';
 import { HighlightedSnippet } from './HighlightedSnippet';
 
 const BRAVE_INSTALL_AUTO_OPEN_WINDOW_MS = 10 * 60 * 1000;
-const IS_APP_STORE_BUILD =
-  Platform.OS === 'ios' &&
-  (process.env.EXPO_PUBLIC_DISTRIBUTION || '').trim().toLowerCase() ===
-    'appstore';
+// Brave integration is Android-only; iOS builds use the official embedded YouTube player cleanly.
+const IS_APP_STORE_BUILD = Platform.OS === 'ios';
 
 function getToneQuerySuffix(tone: KaraokeToneId): string {
   return (
@@ -545,13 +543,14 @@ export function KaraokeDetailSheet({
                 styles.secondaryButton,
                 {
                   backgroundColor: theme.surfaceSecondary,
+                  borderColor: theme.cardBorder,
                   opacity: pressed ? 0.78 : 1,
                 },
               ]}
             >
               <Ionicons
                 name={copied ? 'checkmark-circle' : 'copy-outline'}
-                size={17}
+                size={19}
                 color={copied ? theme.success : theme.textPrimary}
               />
               <Text
@@ -560,6 +559,8 @@ export function KaraokeDetailSheet({
                   { color: copied ? theme.success : theme.textPrimary },
                 ]}
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
               >
                 {copied
                   ? t?.detailCopied ?? 'Đã copy'
@@ -576,13 +577,14 @@ export function KaraokeDetailSheet({
                     backgroundColor: queuedFlash
                       ? theme.accentSoft
                       : theme.surfaceSecondary,
+                    borderColor: queuedFlash ? theme.accent : theme.cardBorder,
                     opacity: pressed ? 0.78 : 1,
                   },
                 ]}
               >
                 <Ionicons
                   name={queuedFlash ? 'checkmark-circle' : 'list-outline'}
-                  size={17}
+                  size={19}
                   color={queuedFlash ? theme.accent : theme.textPrimary}
                 />
                 <Text
@@ -591,10 +593,12 @@ export function KaraokeDetailSheet({
                     { color: queuedFlash ? theme.accent : theme.textPrimary },
                   ]}
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
                 >
                   {queuedFlash
                     ? t?.detailAddedQueue ?? 'Đã thêm'
-                    : t?.detailAddQueue ?? 'Hàng chờ'}
+                    : t?.playerAddQueue ?? 'Vào hàng chờ'}
                 </Text>
               </Pressable>
             )}
@@ -607,13 +611,14 @@ export function KaraokeDetailSheet({
                   backgroundColor: isSaved
                     ? theme.accentSoft
                     : theme.surfaceSecondary,
+                  borderColor: isSaved ? theme.accent : theme.cardBorder,
                   opacity: pressed ? 0.78 : 1,
                 },
               ]}
             >
               <Ionicons
                 name={isSaved ? 'bookmark' : 'bookmark-outline'}
-                size={17}
+                size={19}
                 color={isSaved ? theme.accent : theme.textPrimary}
               />
               <Text
@@ -622,6 +627,8 @@ export function KaraokeDetailSheet({
                   { color: isSaved ? theme.accent : theme.textPrimary },
                 ]}
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
               >
                 {isSaved
                   ? t?.detailSavedSong ?? 'Đã lưu tủ bài'
@@ -829,17 +836,19 @@ const styles = StyleSheet.create({
   },
   secondaryButton: {
     flex: 1,
-    height: 46,
+    minHeight: 56,
     borderRadius: 15,
-    flexDirection: 'row',
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingHorizontal: 7,
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 8,
   },
   secondaryButtonText: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '600',
-    flexShrink: 1,
+    textAlign: 'center',
   },
 });
