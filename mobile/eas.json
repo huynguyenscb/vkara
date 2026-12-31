@@ -19,14 +19,17 @@
     },
     "production": {
       "autoIncrement": true,
-      "env": {
-        "EXPO_PUBLIC_DISTRIBUTION": "play"
-      },
       "android": {
-        "buildType": "app-bundle"
+        "buildType": "app-bundle",
+        "env": {
+          "EXPO_PUBLIC_DISTRIBUTION": "play"
+        }
       },
       "ios": {
-        "resourceClass": "m-medium"
+        "resourceClass": "m-medium",
+        "env": {
+          "EXPO_PUBLIC_DISTRIBUTION": "appstore"
+        }
       }
     }
   },

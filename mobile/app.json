@@ -12,11 +12,44 @@
       "backgroundColor": "#0B0712"
     },
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.vkara.app",
+      "buildNumber": "10132",
       "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
         "LSApplicationQueriesSchemes": [
           "brave"
+        ]
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "E174.1"
+            ]
+          }
         ]
       }
     },
@@ -42,8 +75,8 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "vKara cần quyền sử dụng Micro để chuyển giọng nói của bạn thành chữ tìm bài hát karaoke.",
-          "speechRecognitionPermission": "vKara cần quyền nhận diện giọng nói để tìm nhanh tên bài hát theo lời bạn đọc.",
+          "microphonePermission": "vKara cần quyền Micro để chuyển giọng nói thành chữ tìm bài hát karaoke. / vKara uses the microphone for voice karaoke song search.",
+          "speechRecognitionPermission": "vKara cần quyền nhận diện giọng nói để tìm nhanh bài hát theo lời bạn đọc. / vKara uses speech recognition to find karaoke songs by voice.",
           "androidSpeechServicePackages": [
             "com.google.android.googlequicksearchbox",
             "com.google.android.as"

@@ -36,6 +36,10 @@ import type { SongSearchResult } from '../types/song';
 import { HighlightedSnippet } from './HighlightedSnippet';
 
 const BRAVE_INSTALL_AUTO_OPEN_WINDOW_MS = 10 * 60 * 1000;
+const IS_APP_STORE_BUILD =
+  Platform.OS === 'ios' &&
+  (process.env.EXPO_PUBLIC_DISTRIBUTION || '').trim().toLowerCase() ===
+    'appstore';
 
 function getToneQuerySuffix(tone: KaraokeToneId): string {
   return (
@@ -104,6 +108,7 @@ export function KaraokeDetailSheet({
   }, []);
 
   const refreshBraveStatus = useCallback(async () => {
+    if (IS_APP_STORE_BUILD) return false;
     const installed = await checkBraveInstalled();
     setBraveInstalled(installed);
     return installed;
@@ -118,7 +123,9 @@ export function KaraokeDetailSheet({
     isLaunchingBraveRef.current = false;
     clearAutoOpenTimer();
     if (song) {
-      void refreshBraveStatus();
+      if (!IS_APP_STORE_BUILD) {
+        void refreshBraveStatus();
+      }
       void loadSongTone(song.title).then((savedTone) => {
         if (!active) return;
         setSelectedTone(savedTone);
@@ -134,7 +141,7 @@ export function KaraokeDetailSheet({
   // Automatically detect Brave right after the user returns from CH Play / App Store,
   // and immediately continue opening the current song in Brave if they just went to install it.
   useEffect(() => {
-    if (!song) return;
+    if (!song || IS_APP_STORE_BUILD) return;
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       void (async () => {
@@ -428,7 +435,7 @@ export function KaraokeDetailSheet({
             </ScrollView>
           </View>
 
-          {/* Primary Action 1: Open YouTube Karaoke (with ads) */}
+          {/* Primary Action 1: Open YouTube Karaoke */}
           <Pressable
             onPress={handleOpenYouTubeKaraoke}
             style={({ pressed }) => [
@@ -441,70 +448,74 @@ export function KaraokeDetailSheet({
           >
             <Ionicons name="play" size={18} color="#FFFFFF" />
             <Text style={styles.primaryButtonText} numberOfLines={1}>
-              {t?.detailOpenYoutube ?? 'Mở Karaoke trên YouTube (Có quảng cáo)'}
+              {IS_APP_STORE_BUILD
+                ? t?.detailOpenYoutubeClean ?? 'Mở Karaoke trên YouTube'
+                : t?.detailOpenYoutube ??
+                  'Mở Karaoke trên YouTube (Có quảng cáo)'}
             </Text>
           </Pressable>
 
-          {/* Primary Action 2: Smart Brave Ad-Free Button (Store install if missing -> Direct Brave launch once installed) */}
-          <Pressable
-            onPress={handleBraveAction}
-            style={({ pressed }) => [
-              styles.braveButton,
-              {
-                backgroundColor: braveInstalled
-                  ? '#F2542D'
-                  : theme.isDark
-                  ? 'rgba(242, 84, 45, 0.16)'
-                  : '#FFF3EF',
-                borderColor: braveInstalled
-                  ? '#F2542D'
-                  : theme.isDark
-                  ? 'rgba(242, 84, 45, 0.45)'
-                  : '#FBC7B9',
-                opacity: pressed ? 0.84 : 1,
-              },
-            ]}
-          >
-            <Ionicons
-              name={
-                braveInstalled
-                  ? 'shield-checkmark'
-                  : 'download-outline'
-              }
-              size={18}
-              color={braveInstalled ? '#FFFFFF' : '#E04822'}
-            />
-            <View style={styles.braveTextWrap}>
-              <Text
-                style={[
-                  styles.braveButtonTitle,
-                  { color: braveInstalled ? '#FFFFFF' : '#D9411C' },
-                ]}
-                numberOfLines={1}
-              >
-                {braveInstalled
-                  ? t?.detailOpenBrave ?? 'Mở Karaoke trên Brave (Không quảng cáo)'
-                  : t?.detailInstallBrave ?? 'Cài đặt ứng dụng Brave (Không quảng cáo)'}
-              </Text>
-              <Text
-                style={[
-                  styles.braveButtonSub,
-                  {
-                    color: braveInstalled
-                      ? 'rgba(255,255,255,0.86)'
-                      : theme.textSecondary,
-                  },
-                ]}
-                numberOfLines={1}
-              >
-                {braveInstalled
-                  ? t?.detailOpenBraveSub ?? 'Đã cài trên máy • Bấm để hát ngay không quảng cáo'
-                  : t
-                  ? t.detailInstallBraveSub(storeName)
-                  : `Tải miễn phí trên ${storeName} • Lần sau tự mở thẳng Brave`}
-              </Text>
-            </View>
-          </Pressable>
+          {/* Primary Action 2: Smart Brave Ad-Free Button (shown on Android & sideloaded iOS IPA; hidden on Apple App Store build) */}
+          {!IS_APP_STORE_BUILD && (
+            <Pressable
+              onPress={handleBraveAction}
+              style={({ pressed }) => [
+                styles.braveButton,
+                {
+                  backgroundColor: braveInstalled
+                    ? '#F2542D'
+                    : theme.isDark
+                    ? 'rgba(242, 84, 45, 0.16)'
+                    : '#FFF3EF',
+                  borderColor: braveInstalled
+                    ? '#F2542D'
+                    : theme.isDark
+                    ? 'rgba(242, 84, 45, 0.45)'
+                    : '#FBC7B9',
+                  opacity: pressed ? 0.84 : 1,
+                },
+              ]}
+            >
+              <Ionicons
+                name={braveInstalled ? 'shield-checkmark' : 'download-outline'}
+                size={18}
+                color={braveInstalled ? '#FFFFFF' : '#E04822'}
+              />
+              <View style={styles.braveTextWrap}>
+                <Text
+                  style={[
+                    styles.braveButtonTitle,
+                    { color: braveInstalled ? '#FFFFFF' : '#D9411C' },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {braveInstalled
+                    ? t?.detailOpenBrave ??
+                      'Mở Karaoke trên Brave (Không quảng cáo)'
+                    : t?.detailInstallBrave ??
+                      'Cài đặt ứng dụng Brave (Không quảng cáo)'}
+                </Text>
+                <Text
+                  style={[
+                    styles.braveButtonSub,
+                    {
+                      color: braveInstalled
+                        ? 'rgba(255,255,255,0.86)'
+                        : theme.textSecondary,
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {braveInstalled
+                    ? t?.detailOpenBraveSub ??
+                      'Đã cài trên máy • Bấm để hát ngay không quảng cáo'
+                    : t
+                    ? t.detailInstallBraveSub(storeName)
+                    : `Tải miễn phí trên ${storeName} • Lần sau tự mở thẳng Brave`}
+                </Text>
+              </View>
+            </Pressable>
+          )}
 
           {/* Secondary Actions: Copy Title & Save Karaoke Bookmark */}
           <View style={styles.secondaryRow}>

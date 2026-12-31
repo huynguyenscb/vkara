@@ -1,5 +1,8 @@
 module.exports = ({ config }) => {
-  const isPlayStore = process.env.EXPO_PUBLIC_DISTRIBUTION === 'play';
+  const distributionEnv = (process.env.EXPO_PUBLIC_DISTRIBUTION || '').trim().toLowerCase();
+  const isPlayStore = distributionEnv === 'play';
+  const isAppStore = distributionEnv === 'appstore';
+
   const basePermissions = Array.isArray(config.android?.permissions)
     ? config.android.permissions
     : [];
@@ -24,8 +27,26 @@ module.exports = ({ config }) => {
       )
     : baseBlocked;
 
+  // For Apple App Store builds (EXPO_PUBLIC_DISTRIBUTION=appstore), remove third-party
+  // ad-blocking browser URL schemes from Info.plist so the binary stays strictly compliant.
+  const baseInfoPlist = { ...(config.ios?.infoPlist || {}) };
+  if (isAppStore && Array.isArray(baseInfoPlist.LSApplicationQueriesSchemes)) {
+    const filteredSchemes = baseInfoPlist.LSApplicationQueriesSchemes.filter(
+      (scheme) => String(scheme).toLowerCase() !== 'brave'
+    );
+    if (filteredSchemes.length > 0) {
+      baseInfoPlist.LSApplicationQueriesSchemes = filteredSchemes;
+    } else {
+      delete baseInfoPlist.LSApplicationQueriesSchemes;
+    }
+  }
+
   return {
     ...config,
+    ios: {
+      ...config.ios,
+      infoPlist: baseInfoPlist,
+    },
     android: {
       ...config.android,
       permissions: androidPermissions,
@@ -33,7 +54,7 @@ module.exports = ({ config }) => {
     },
     extra: {
       ...config.extra,
-      distribution: isPlayStore ? 'play' : 'apk',
+      distribution: isAppStore ? 'appstore' : isPlayStore ? 'play' : 'apk',
     },
   };
 };

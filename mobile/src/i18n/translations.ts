@@ -84,6 +84,7 @@ export interface Translations {
   detailToneSaved: string;
   toneLabels: Record<'standard' | 'male' | 'female' | 'duet' | 'remix', string>;
   detailOpenYoutube: string;
+  detailOpenYoutubeClean: string;
   detailOpenBrave: string;
   detailOpenBraveSub: string;
   detailInstallBrave: string;
@@ -151,6 +152,8 @@ export interface Translations {
   aboutWhatsNewTitle: (ver: string) => string;
   aboutApkDownloadFailed: string;
   feedbackBtn: string;
+  aboutPrivacyPolicy: string;
+  aboutSupport: string;
 
   // Feedback Modal
   fbTitle: string;
@@ -257,6 +260,7 @@ const VI: Translations = {
     remix: 'Remix',
   },
   detailOpenYoutube: 'Mở Karaoke trên YouTube (Có quảng cáo)',
+  detailOpenYoutubeClean: 'Mở Karaoke trên YouTube',
   detailOpenBrave: 'Mở Karaoke trên Brave (Không quảng cáo)',
   detailOpenBraveSub: 'Đã cài trên máy • Bấm để hát ngay không quảng cáo',
   detailInstallBrave: 'Cài đặt ứng dụng Brave (Không quảng cáo)',
@@ -328,6 +332,8 @@ const VI: Translations = {
   aboutWhatsNewTitle: (ver) => `Tính năng mới trong v${ver}`,
   aboutApkDownloadFailed: 'Không thể tải và cài đặt gói cập nhật APK.',
   feedbackBtn: 'Gửi đánh giá & góp ý',
+  aboutPrivacyPolicy: 'Chính sách bảo mật',
+  aboutSupport: 'Hỗ trợ',
 
   fbTitle: 'Đánh giá & Góp ý',
   fbSubtitle:
@@ -445,6 +451,7 @@ const EN: Translations = {
     remix: 'Remix',
   },
   detailOpenYoutube: 'Open Karaoke on YouTube (With Ads)',
+  detailOpenYoutubeClean: 'Open Karaoke on YouTube',
   detailOpenBrave: 'Open Karaoke in Brave (Ad-Free)',
   detailOpenBraveSub: 'Installed on device • Tap to sing ad-free now',
   detailInstallBrave: 'Install Brave Browser (Ad-Free)',
@@ -516,6 +523,8 @@ const EN: Translations = {
   aboutWhatsNewTitle: (ver) => `What's new in v${ver}`,
   aboutApkDownloadFailed: 'Could not download or install the APK update.',
   feedbackBtn: 'Send Feedback & Rating',
+  aboutPrivacyPolicy: 'Privacy Policy',
+  aboutSupport: 'Support',
 
   fbTitle: 'Feedback & Rating',
   fbSubtitle:

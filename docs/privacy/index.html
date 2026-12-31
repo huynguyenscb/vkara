@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>vKara — Privacy Policy / Chính sách bảo mật</title>
+  <meta name="description" content="Official Privacy Policy for vKara karaoke song finder app on iOS and Android." />
+  <meta name="theme-color" content="#FDFBFF" />
+  <link rel="icon" type="image/png" href="../assets/vkara-icon.png" />
+  <style>
+    :root,
+    [data-theme="light"] {
+      --bg: #FDFBFF;
+      --surface: #FFFFFF;
+      --surface-soft: #F7F2FA;
+      --border: rgba(31, 20, 48, 0.09);
+      --text: #1B1228;
+      --text-sec: #5B4E70;
+      --text-muted: #7F7294;
+      --accent: #DB2777;
+      --accent-soft: rgba(219, 39, 119, 0.09);
+      --shadow: 0 10px 28px rgba(27, 18, 40, 0.06);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0B0712;
+      --surface: #150E22;
+      --surface-soft: #1D1430;
+      --border: rgba(244, 114, 182, 0.16);
+      --text: #F9F5FF;
+      --text-sec: #C6B7DC;
+      --text-muted: #9382AD;
+      --accent: #EC4899;
+      --accent-soft: rgba(236, 72, 153, 0.15);
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sec);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-sec);
+      font-size: 0.8rem;
+      font-weight: 600;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 26px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+      margin-bottom: 8px;
+    }
+
+    .meta {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .summary-item {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .summary-item strong {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .summary-item span {
+      font-size: 0.78rem;
+      color: var(--text-sec);
+      line-height: 1.45;
+      display: block;
+    }
+
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 26px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    h2 {
+      font-size: 1.08rem;
+      font-weight: 750;
+      letter-spacing: -0.015em;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+
+    p {
+      font-size: 0.93rem;
+      color: var(--text-sec);
+      margin-bottom: 10px;
+    }
+
+    p:last-child { margin-bottom: 0; }
+
+    ul {
+      margin: 8px 0 10px 20px;
+      color: var(--text-sec);
+      font-size: 0.92rem;
+    }
+
+    li { margin-bottom: 6px; }
+    li strong { color: var(--text); }
+
+    a.link {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    a.link:hover { text-decoration: underline; }
+
+    .footer {
+      text-align: center;
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.84rem;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .lang-block { display: none; }
+    .lang-block.active { display: block; }
+
+    @media (max-width: 640px) {
+      .summary-grid { grid-template-columns: 1fr; }
+      .hero-card, .section-card { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="../" class="brand">
+        <img src="../assets/vkara-icon.png" alt="vKara" />
+        <span>vKara</span>
+      </a>
+      <div class="controls">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" id="btn-vi">Tiếng Việt</button>
+          <button type="button" class="lang-btn" id="btn-en">English</button>
+        </div>
+        <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle theme">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- VIETNAMESE VERSION -->
+    <div id="content-vi" class="lang-block">
+      <section class="hero-card">
+        <div class="pill">Chính sách quyền riêng tư</div>
+        <h1>Chính sách bảo mật ứng dụng vKara</h1>
+        <p class="meta">Có hiệu lực từ: 31/12/2026 • Áp dụng cho vKara (iOS &amp; Android) • Tác giả: Huy Nguyễn</p>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <strong>Không cần tài khoản</strong>
+            <span>Mở ứng dụng và tìm bài hát karaoke ngay, không yêu cầu đăng nhập.</span>
+          </div>
+          <div class="summary-item">
+            <strong>Không theo dõi (No Tracking)</strong>
+            <span>Không thu thập ID quảng cáo, không theo dõi xuyên ứng dụng hay bán dữ liệu.</span>
+          </div>
+          <div class="summary-item">
+            <strong>Lưu trữ trên thiết bị</strong>
+            <span>Tủ bài hát, lịch sử hát và tông nhạc yêu thích được lưu cục bộ trên máy bạn.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-card">
+        <h2>1. Thông tin chúng tôi không thu thập</h2>
+        <p>vKara được thiết kế với tiêu chí tôn trọng tối đa quyền riêng tư của người dùng. Chúng tôi <strong>không</strong> thu thập tên thật, địa chỉ, số điện thoại, danh bạ, vị trí GPS, ảnh/video, thông tin thanh toán hay mã định danh quảng cáo (IDFA/AAID).</p>
+      </section>
+
+      <section class="section-card">
+        <h2>2. Quyền Micro và Nhận diện giọng nói</h2>
+        <p>vKara chỉ yêu cầu quyền truy cập <strong>Micro</strong> và <strong>Nhận diện giọng nói (Speech Recognition)</strong> khi bạn chủ động chạm vào nút Micro trên thanh tìm kiếm.</p>
+        <ul>
+          <li>Giọng nói chỉ được xử lý tức thời thông qua dịch vụ nhận diện giọng nói của hệ điều hành (Apple Speech / Android Speech) để chuyển thành văn bản tìm bài hát karaoke.</li>
+          <li>vKara <strong>không</strong> ghi âm, không lưu trữ tệp âm thanh và không gửi tệp ghi âm của bạn lên máy chủ của chúng tôi.</li>
+          <li>Bạn có thể tắt hoặc thu hồi quyền này bất cứ lúc nào trong phần Cài đặt của điện thoại.</li>
+        </ul>
+      </section>
+
+      <section class="section-card">
+        <h2>3. Dữ liệu lưu cục bộ trên thiết bị</h2>
+        <p>Các dữ liệu cá nhân hóa sau đây chỉ được lưu trực tiếp trong bộ nhớ ứng dụng trên thiết bị của bạn và không đồng bộ lên tài khoản cá nhân:</p>
+        <ul>
+          <li>Danh sách bài hát đã lưu (<strong>Tủ bài</strong>) và lịch sử xem/hát gần đây.</li>
+          <li>Tông hát karaoke đã chọn cho từng bài (Chuẩn, Tone Nam, Tone Nữ, Song ca, Remix).</li>
+          <li>Tùy chọn giao diện (Tự động / Sáng / Tối) và ngôn ngữ (Tiếng Việt / English).</li>
+          <li>Bản sao kho bài hát offline để tra cứu nhanh khi không có Internet.</li>
+        </ul>
+      </section>
+
+      <section class="section-card">
+        <h2>4. Kết nối Internet, Kho bài hát và Góp ý tự nguyện</h2>
+        <ul>
+          <li><strong>Đồng bộ kho bài hát:</strong> Khi có kết nối mạng, ứng dụng tải danh mục tên bài hát, ca sĩ và câu lời gợi ý công khai mới nhất về máy. Khi bạn mở một bài hát mới tìm được trực tuyến, thông tin bài hát công khai (tên bài, ca sĩ — hoàn toàn không kèm danh tính người dùng) có thể được đối chiếu để làm phong phú kho bài hát chung.</li>
+          <li><strong>Đánh giá &amp; Góp ý (tùy chọn):</strong> Chỉ khi bạn chủ động gửi biểu mẫu Góp ý trong ứng dụng, nội dung bạn nhập (số sao, lời nhắn, tên hiển thị không bắt buộc, phiên bản ứng dụng và hệ điều hành) mới được chuyển tới email hỗ trợ của tác giả để tiếp nhận và cải thiện sản phẩm.</li>
+        </ul>
+      </section>
+
+      <section class="section-card">
+        <h2>5. Liên kết dịch vụ bên thứ ba</h2>
+        <p>Khi bạn chọn mở hát Karaoke trên YouTube, ứng dụng sẽ mở liên kết tìm kiếm trực tiếp sang YouTube. Việc sử dụng YouTube tuân theo Chính sách quyền riêng tư và Điều khoản dịch vụ của Google / YouTube.</p>
+      </section>
+
+      <section class="section-card">
+        <h2>6. Quyền riêng tư trẻ em &amp; Xóa dữ liệu</h2>
+        <p>vKara không chủ ý thu thập dữ liệu cá nhân của trẻ em dưới 13 tuổi. Vì dữ liệu sử dụng được lưu cục bộ trên máy, bạn có thể xóa toàn bộ dữ liệu bất kỳ lúc nào bằng cách xóa lịch sử trong ứng dụng hoặc gỡ cài đặt vKara.</p>
+      </section>
+
+      <section class="section-card">
+        <h2>7. Liên hệ</h2>
+        <p>Nếu bạn có câu hỏi về Chính sách bảo mật này, vui lòng liên hệ tác giả qua email: <a class="link" href="mailto:vkara.support@gmail.com">vkara.support@gmail.com</a> hoặc truy cập trang <a class="link" href="../support/">Hỗ trợ vKara</a>.</p>
+      </section>
+    </div>
+
+    <!-- ENGLISH VERSION -->
+    <div id="content-en" class="lang-block">
+      <section class="hero-card">
+        <div class="pill">Privacy Policy</div>
+        <h1>vKara Privacy Policy</h1>
+        <p class="meta">Effective Date: December 31, 2026 • Applies to vKara (iOS &amp; Android) • Developer: Huy Nguyen</p>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <strong>No Account Required</strong>
+            <span>Start finding karaoke songs immediately without creating an account or signing in.</span>
+          </div>
+          <div class="summary-item">
+            <strong>Zero User Tracking</strong>
+            <span>No ad identifiers, no cross-app tracking, and no selling of personal data.</span>
+          </div>
+          <div class="summary-item">
+            <strong>On-Device Storage</strong>
+            <span>Your saved songbook, history, and singing key preferences stay locally on your device.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-card">
+        <h2>1. Information We Do Not Collect</h2>
+        <p>vKara is built with privacy first. We do <strong>not</strong> require user registration and do <strong>not</strong> collect personally identifiable information such as legal name, physical address, phone number, contacts, precise GPS location, photos, payment details, or advertising identifiers (IDFA/AAID).</p>
+      </section>
+
+      <section class="section-card">
+        <h2>2. Microphone &amp; Speech Recognition</h2>
+        <p>vKara requests access to your <strong>Microphone</strong> and <strong>Speech Recognition</strong> only when you explicitly tap the microphone button to search by voice.</p>
+        <ul>
+          <li>Spoken audio is processed in real time using your operating system's native speech recognition service (Apple Speech on iOS / Android Speech Services on Android) solely to transcribe lyrics or song titles into search text.</li>
+          <li>vKara does <strong>not</strong> record, save, or upload raw audio recordings to any developer server.</li>
+          <li>You can disable or revoke these permissions anytime in your device Settings.</li>
+        </ul>
+      </section>
+
+      <section class="section-card">
+        <h2>3. Local On-Device Data</h2>
+        <p>Your personal preferences are stored exclusively on your device's local storage:</p>
+        <ul>
+          <li>Saved karaoke songs (<strong>My Songs</strong>) and recent song history.</li>
+          <li>Per-song singing key preferences (Standard, Male Key, Female Key, Duet, Remix).</li>
+          <li>App appearance (Auto / Light / Dark) and display language (Vietnamese / English).</li>
+          <li>Local offline karaoke catalog cache for instant search without an Internet connection.</li>
+        </ul>
+      </section>
+
+      <section class="section-card">
+        <h2>4. Network Requests, Catalog Sync &amp; Optional Feedback</h2>
+        <ul>
+          <li><strong>Song Library Sync:</strong> When connected to the Internet, vKara downloads updated public song metadata (titles, artist names, short lyric cues). When you open a newly discovered public song from online search, non-personal public song metadata (title and artist only — never tied to your device or identity) may be used to enrich the shared catalog.</li>
+          <li><strong>Optional In-App Feedback:</strong> Only if you voluntarily submit the in-app Feedback form, the content you enter (star rating, feedback message, optional display name, app version, and OS platform) is forwarded to the developer's support email so we can improve the app.</li>
+        </ul>
+      </section>
+
+      <section class="section-card">
+        <h2>5. Third-Party Links</h2>
+        <p>When you choose to open a karaoke song on YouTube, vKara hands off the search query to YouTube. Your interaction with YouTube is governed by Google / YouTube's own Privacy Policy and Terms of Service.</p>
+      </section>
+
+      <section class="section-card">
+        <h2>6. Children's Privacy &amp; Data Deletion</h2>
+        <p>vKara does not knowingly collect personal information from children under 13. Because all app preferences and history are stored locally on your device, you can clear your data at any time inside the app or by uninstalling vKara.</p>
+      </section>
+
+      <section class="section-card">
+        <h2>7. Contact Us</h2>
+        <p>If you have any questions about this Privacy Policy, please contact the developer at <a class="link" href="mailto:vkara.support@gmail.com">vkara.support@gmail.com</a> or visit our <a class="link" href="../support/">vKara Support page</a>.</p>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <div class="footer-links">
+        <a class="link" href="../">Home</a>
+        <a class="link" href="./">Privacy Policy</a>
+        <a class="link" href="../support/">Support</a>
+      </div>
+      <p>© 2026 vKara • Huy Nguyen</p>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const btnVi = document.getElementById('btn-vi');
+      const btnEn = document.getElementById('btn-en');
+      const contentVi = document.getElementById('content-vi');
+      const contentEn = document.getElementById('content-en');
+      const themeBtn = document.getElementById('theme-toggle');
+
+      function setLang(lang) {
+        const isVi = lang === 'vi';
+        document.documentElement.lang = isVi ? 'vi' : 'en';
+        contentVi.classList.toggle('active', isVi);
+        contentEn.classList.toggle('active', !isVi);
+        btnVi.classList.toggle('active', isVi);
+        btnEn.classList.toggle('active', !isVi);
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const qLang = params.get('lang');
+      const browserLang = (navigator.language || '').toLowerCase();
+      const initialLang = qLang === 'vi' || qLang === 'en'
+        ? qLang
+        : browserLang.startsWith('vi') ? 'vi' : 'en';
+      setLang(initialLang);
+
+      btnVi.addEventListener('click', () => setLang('vi'));
+      btnEn.addEventListener('click', () => setLang('en'));
+
+      let theme = 'light';
+      themeBtn.addEventListener('click', () => {
+        theme = theme === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+      });
+    })();
+  </script>
+</body>
+</html>

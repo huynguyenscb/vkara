@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { CURRENT_APP_VERSION } from './githubUpdater';
 
 const FEEDBACK_EMAIL_ENDPOINT =
-  'https://formsubmit.co/ajax/huynguyenscb.tcnh@gmail.com';
+  'https://formsubmit.co/ajax/vkara.support@gmail.com';
 const FEEDBACK_EMAIL_SUBJECT =
   'Đánh giá nhận xét người dùng về ứng dụng vKara';
 const PENDING_FEEDBACK_KEY = '@vkara/pending_feedback_v1';

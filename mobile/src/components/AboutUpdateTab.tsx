@@ -807,9 +807,50 @@ export function AboutUpdateTab({
         />
       </Pressable>
 
+      {/* Legal & Support Links (Required for App Store & Play Store compliance) */}
+      <View style={styles.legalLinksRow}>
+        <Pressable
+          onPress={() => openUrl('https://vkara.pages.dev/privacy/')}
+          hitSlop={8}
+          style={({ pressed }) => [
+            styles.legalLinkBtn,
+            { opacity: pressed ? 0.65 : 1 },
+          ]}
+        >
+          <Ionicons
+            name="shield-checkmark-outline"
+            size={14}
+            color={theme.textSecondary}
+          />
+          <Text style={[styles.legalLinkText, { color: theme.textSecondary }]}>
+            {t?.aboutPrivacyPolicy ?? 'Chính sách bảo mật'}
+          </Text>
+        </Pressable>
+
+        <Text style={[styles.legalDot, { color: theme.textTertiary }]}>•</Text>
+
+        <Pressable
+          onPress={() => openUrl('https://vkara.pages.dev/support/')}
+          hitSlop={8}
+          style={({ pressed }) => [
+            styles.legalLinkBtn,
+            { opacity: pressed ? 0.65 : 1 },
+          ]}
+        >
+          <Ionicons
+            name="help-circle-outline"
+            size={14}
+            color={theme.textSecondary}
+          />
+          <Text style={[styles.legalLinkText, { color: theme.textSecondary }]}>
+            {t?.aboutSupport ?? 'Hỗ trợ'}
+          </Text>
+        </Pressable>
+      </View>
+
       <Text style={[styles.copyrightFooter, { color: theme.textTertiary }]}>
         {t?.lang === 'en'
-          ? `© Dec 2026 ${APP_AUTHOR}. All rights reserved.`
+          ? `© Dec 2026 ${formatDisplayText(APP_AUTHOR, t)}. All rights reserved.`
           : `© ${APP_CREATED_DATE} ${APP_AUTHOR}. Bản quyền thuộc về tác giả.`}
       </Text>
     </ScrollView>
@@ -1193,9 +1234,30 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
+  legalLinksRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    marginTop: 4,
+  },
+  legalLinkBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+  },
+  legalLinkText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  legalDot: {
+    fontSize: 12.5,
+  },
   copyrightFooter: {
     textAlign: 'center',
     fontSize: 12.5,
-    marginTop: 2,
+    marginTop: 0,
   },
 });
