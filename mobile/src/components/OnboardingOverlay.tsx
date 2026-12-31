@@ -662,18 +662,41 @@ export function OnboardingOverlay({
                   </Text>
                 </View>
 
-                <Text
-                  style={[
-                    styles.slideTitle,
-                    {
-                      color: theme.textPrimary,
-                      fontSize: isCompact ? 22 : 25,
-                      lineHeight: isCompact ? 29 : 33,
-                    },
-                  ]}
-                >
-                  {slide.title}
-                </Text>
+                {slide.title.includes('\n') ? (
+                  <View style={styles.slideTitleLinesWrap}>
+                    {slide.title.split('\n').map((line, lineIdx) => (
+                      <Text
+                        key={`title-line-${idx}-${lineIdx}`}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.82}
+                        style={[
+                          styles.slideTitle,
+                          {
+                            color: theme.textPrimary,
+                            fontSize: isCompact || screenWidth < 375 ? 20.5 : 23,
+                            lineHeight: isCompact || screenWidth < 375 ? 28 : 31,
+                          },
+                        ]}
+                      >
+                        {line}
+                      </Text>
+                    ))}
+                  </View>
+                ) : (
+                  <Text
+                    style={[
+                      styles.slideTitle,
+                      {
+                        color: theme.textPrimary,
+                        fontSize: isCompact ? 22 : 24.5,
+                        lineHeight: isCompact ? 29 : 32,
+                      },
+                    ]}
+                  >
+                    {slide.title}
+                  </Text>
+                )}
 
                 <Text
                   style={[
@@ -1191,6 +1214,10 @@ const styles = StyleSheet.create({
   stepPillText: {
     fontSize: 13,
     fontWeight: '800',
+  },
+  slideTitleLinesWrap: {
+    width: '100%',
+    alignItems: 'center',
   },
   slideTitle: {
     fontWeight: '800',

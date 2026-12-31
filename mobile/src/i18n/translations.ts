@@ -424,15 +424,15 @@ const VI: Translations = {
   onboardingPickThemeHint: 'Chạm để thử giao diện ngay:',
   onboardingSlides: [
     {
-      title: 'Đi hát karaoke với bạn bè nhưng quên tên bài hát?',
+      title: 'Đi hát karaoke với bạn bè\nnhưng quên tên bài hát?',
       desc: 'Chỉ cần gõ vài chữ không dấu trong điệp khúc hoặc chạm Micro đọc lời hát — vKara tìm ngay đúng tên bài và ca sĩ cho bạn.',
     },
     {
-      title: 'Hát karaoke trực tiếp trên ứng dụng chỉ với 1 chạm',
+      title: 'Hát karaoke trực tiếp trên ứng dụng\nchỉ với 1 chạm',
       desc: 'Phát beat trực tiếp ngay trong vKara, dễ dàng chọn nhiều bản beat khác nhau và đổi tông hát (Nam / Nữ / Song ca / Remix) tức thì.',
     },
     {
-      title: 'Hàng chờ và tự chuyển bài như tại quán Karaoke',
+      title: 'Hàng chờ và tự chuyển bài\nnhư tại quán Karaoke',
       desc: 'Thêm sẵn nhiều bài vào Hàng chờ để tự động chuyển sang bài kế tiếp khi hát xong, đồng thời lưu Tủ bài yêu thích dùng cả khi mất mạng.',
     },
     {
