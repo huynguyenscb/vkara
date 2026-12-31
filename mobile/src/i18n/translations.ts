@@ -292,7 +292,7 @@ const VI: Translations = {
   aboutDesc:
     'Ứng dụng tìm tên bài hát karaoke nhanh theo lời bài hát, hỗ trợ tra cứu thông minh và đồng bộ trực tiếp trên ứng dụng.',
   themeSectionTitle: 'Giao diện',
-  themeSystem: 'Mặc định',
+  themeSystem: 'Tự động',
   themeLight: 'Sáng',
   themeDark: 'Tối',
   aboutUpdateSectionTitle: 'Cập nhật ứng dụng',
@@ -479,8 +479,8 @@ const EN: Translations = {
   aboutVersion: (ver) => `Version ${ver}`,
   aboutDesc:
     'Fast karaoke song finder by lyrics & voice, with smart matching and seamless in-app library sync.',
-  themeSectionTitle: 'Appearance',
-  themeSystem: 'System',
+  themeSectionTitle: 'Theme',
+  themeSystem: 'Auto',
   themeLight: 'Light',
   themeDark: 'Dark',
   aboutUpdateSectionTitle: 'App & Library Updates',

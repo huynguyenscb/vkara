@@ -5,22 +5,20 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.31';
+export const CURRENT_APP_VERSION = '1.1.32';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
 export const CURRENT_VERSION_HIGHLIGHTS: string[] = [
-  'Khóa cố định thanh trạng thái Online/Offline gọn gàng, gộp toàn bộ đồng bộ về mục Tác giả.',
-  'Đổi tab "Hay hát" thành "Tủ bài" và đồng bộ trực tiếp với nút "Lưu tủ bài" khi mở bài hát.',
-  'Đổi cờ ngôn ngữ sang cờ Hoa Kỳ (US) và tự động bỏ dấu toàn bộ tên bài, ca sĩ, lời gợi ý khi dùng tiếng Anh.',
-  'Tối ưu riêng cho iOS: tự kiểm tra bản mới trên App Store ngầm và mở thẳng trang App Store khi có bản cập nhật.',
+  'Khôi phục màn hình chuyển cảnh mở app tối giản cổ điển: 2 vòng tròn chớp hồng Rose Pink căn đúng tâm logo trên cả nền Sáng & Midnight Rose, 3 chấm nhảy đặt gọn dưới tên tác giả.',
+  'Đưa thanh chọn giao diện mảnh (Tự động / Sáng / Tối) lên ngay đầu trang tiện đổi 1 chạm ở mọi màn hình, bỏ khối Giao diện lớn bên tab Tác giả.',
+  'Giữ nguyên toàn bộ nâng cấp Tủ bài, cờ Mỹ (US), tiếng Anh không dấu 100% và luồng cập nhật chuẩn App Store trên iOS.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_EN: string[] = [
-  'Locked Online/Offline status pill cleanly and unified syncing inside the About tab.',
-  'Renamed Favorites to My Songs and synced it directly with the Save Song button.',
-  'Switched the English toggle to the US flag and automatically removed Vietnamese diacritics across song titles, artists, and lyric hints in English mode.',
-  'Optimized iOS updates with silent App Store version checks that open the App Store directly when an update is live.',
+  'Restored the classic minimalist launch transition: 2 circular Rose Pink pulsing rings dead-centered on the vKara icon across both Light & Midnight Rose themes, with 3 bouncing dots neatly beneath the author credit.',
+  'Moved the slim theme switcher ribbon (Auto / Light / Dark) to the top of the app for instant 1-tap switching from any tab and streamlined the About screen.',
+  'Includes unified My Songs tab, US flag toggle, 100% diacritic-free English display, and silent App Store update checks on iOS.',
 ];
 
 export const VKARA_GITHUB_REPO = 'https://github.com/huynguyenscb/vkara';

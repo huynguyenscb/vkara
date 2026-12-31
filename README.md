@@ -1,7 +1,7 @@
 # vKara — Ứng dụng tra cứu bài hát Karaoke theo lời & giọng nói
 
 > **Trang tải ứng dụng chính thức:** [https://vkara.pages.dev](https://vkara.pages.dev)  
-> **Phiên bản mới nhất:** `v1.1.31` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
+> **Phiên bản mới nhất:** `v1.1.32` (`Android` & `iOS`) • **Tác giả:** Huy Nguyễn (`Designed in Dec 2026`)
 
 ---
 
@@ -9,6 +9,7 @@
 
 | Phiên bản | Ngày | Cập nhật nổi bật |
 | :--- | :--- | :--- |
+| **`v1.1.32`** | 31/12/2026 | Khôi phục màn hình chuyển cảnh mở app tối giản cổ điển: **2 vòng tròn chớp cùng tone hồng Rose Pink (`#EC4899`) căn đúng tâm logo vKara** trên cả nền Sáng (`Pearl Studio`) & nền Tối (`Midnight Rose`), đưa **3 chấm nhảy xuống ngay dưới chữ ký `DEVELOPED BY / HUY NGUYỄN`**; đồng thời thu gọn thanh chọn giao diện thành **dải mảnh ở đầu trang (`Tự động` / `Sáng` / `Tối`)** dùng nhanh 1 chạm trên mọi tab và làm gọn tab **Tác giả**. |
 | **`v1.1.31`** | 31/12/2026 | Khoá cứng thanh trạng thái `Online / Offline` gọn gàng (dồn cập nhật về mục Tác giả); đổi tab **"Hay hát"** thành **"Tủ bài"** và liên kết trực tiếp với nút **"Lưu tủ bài"** khi mở bài hát; chuẩn hoá riêng **iOS App Store** (bỏ nút cập nhật app, tự kiểm tra bản mới ngầm trên App Store và bấm thông báo nhảy thẳng sang trang tải vKara trên App Store); đổi lá cờ chuyển ngôn ngữ sang **cờ Mỹ (US)** và tự động bỏ dấu tiếng Việt toàn bộ tên bài hát, ca sĩ, lời gợi ý khi bật tiếng Anh (vẫn giữ gốc có dấu khi mở tìm YouTube/Brave). |
 | **`v1.1.30`** | 31/12/2026 | Tăng tốc khởi động & chuyển cảnh mượt trên Android: chuyển lại **Phương án 1 (`Flagship System`: `SF Pro / Roboto`)** siêu nhẹ (`DEVELOPED BY / HUY NGUYỄN`), rút ngắn thời gian màn intro (`1.5s → 0.95s`, fade `280ms`), và bỏ sắp xếp `localeCompare('vi')` đồng bộ cho 803 bài ngay frame đầu tiên để hết khựng lúc mở app. |
 | **`v1.1.29`** | 31/12/2026 | Hoàn thiện dịch **tiếng Anh 100% toàn bộ giao diện (`137/137` khóa VI ↔ EN)**: màn mở bài YouTube/Brave, chọn tông hát (`Standard / Male Key / Female Key / Duet / Remix`), cảnh báo cài Brave, thông báo & lỗi Micro, hộp đồng bộ kho, Lịch sử, Góp ý, Tác giả & Cập nhật, nhãn `Various Artists` / `Unknown Artist` — giữ nguyên tên bài hát, ca sĩ thật, lời gợi ý và tên tác giả. |

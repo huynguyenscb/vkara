@@ -89,6 +89,15 @@ const FILTER_OPTIONS: { key: FilterCategory; label: string }[] = [
   { key: 'foreign_vn', label: 'Nhạc ngoại lời Việt' },
 ];
 
+const THEME_RIBBON_OPTIONS: {
+  key: ThemePreference;
+  icon: 'phone-portrait-outline' | 'sunny-outline' | 'moon-outline';
+}[] = [
+  { key: 'system', icon: 'phone-portrait-outline' },
+  { key: 'light', icon: 'sunny-outline' },
+  { key: 'dark', icon: 'moon-outline' },
+];
+
 const FAMILIAR_PAGE_SIZE = 20;
 const FAMILIAR_MAX_PAGES = 6;
 const FAMILIAR_MAX_ITEMS = FAMILIAR_PAGE_SIZE * FAMILIAR_MAX_PAGES;
@@ -950,12 +959,83 @@ function KaraokeSearchScreen() {
         </View>
       </View>
 
+      {/* Slim Top Theme Ribbon: Tự động | Sáng | Tối */}
+      <View style={styles.themeRibbonRow}>
+        <Text
+          style={[styles.themeRibbonLabel, { color: theme.textSecondary }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
+        >
+          {t.themeSectionTitle} •{' '}
+          <Text style={{ color: theme.accent, fontWeight: '700' }}>
+            {theme.isDark ? 'Midnight Rose' : 'Pearl Studio'}
+          </Text>
+        </Text>
+
+        <View
+          style={[
+            styles.themeRibbonTrack,
+            {
+              backgroundColor: theme.surfaceSecondary,
+              borderColor: theme.cardBorder,
+            },
+          ]}
+        >
+          {THEME_RIBBON_OPTIONS.map((opt) => {
+            const active = themePreference === opt.key;
+            const optLabel =
+              opt.key === 'system'
+                ? t.themeSystem
+                : opt.key === 'light'
+                ? t.themeLight
+                : t.themeDark;
+            return (
+              <Pressable
+                key={opt.key}
+                onPress={() => {
+                  if (Platform.OS !== 'web') {
+                    void Haptics.selectionAsync().catch(() => {});
+                  }
+                  handleChangeThemePreference(opt.key);
+                }}
+                hitSlop={4}
+                style={({ pressed }) => [
+                  styles.themeRibbonBtn,
+                  active && { backgroundColor: theme.accent },
+                  pressed && !active && { opacity: 0.72 },
+                ]}
+              >
+                <Ionicons
+                  name={opt.icon}
+                  size={12}
+                  color={
+                    active ? theme.accentTextOnFill : theme.textSecondary
+                  }
+                />
+                <Text
+                  style={[
+                    styles.themeRibbonBtnText,
+                    {
+                      color: active
+                        ? theme.accentTextOnFill
+                        : theme.textPrimary,
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {optLabel}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
       {activeTab === 'about' ? (
         <AboutUpdateTab
           theme={theme}
           t={t}
-          themePreference={themePreference}
-          onChangeThemePreference={handleChangeThemePreference}
           stats={stats}
           updating={githubUpdating}
           lastResult={githubUpdateResult}
@@ -2041,6 +2121,41 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  themeRibbonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 9,
+    gap: 8,
+  },
+  themeRibbonLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  themeRibbonTrack: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 999,
+    borderWidth: 1,
+    padding: 2.5,
+    gap: 2,
+    flexShrink: 0,
+  },
+  themeRibbonBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3.5,
+    paddingHorizontal: 8.5,
+    height: 26,
+    borderRadius: 999,
+  },
+  themeRibbonBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   top100BannerBtn: {
     marginTop: 8,
