@@ -14,6 +14,7 @@ const KEYS = {
   THEME_PREFERENCE: 'vkara_theme_preference_v1',
   APP_LANGUAGE: 'vkara_app_language_v1',
   SONG_TONE_MAP: 'vkara_song_tone_map_v1',
+  ONBOARDING_SEEN: 'vkara_onboarding_seen_v1',
 };
 
 const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL || '';
@@ -525,4 +526,26 @@ export async function saveSongTone(
     // ignore storage errors
   }
 }
+
+export async function loadOnboardingSeen(): Promise<boolean> {
+  try {
+    const raw = await AsyncStorage.getItem(KEYS.ONBOARDING_SEEN);
+    return raw === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function saveOnboardingSeen(seen = true): Promise<void> {
+  try {
+    if (seen) {
+      await AsyncStorage.setItem(KEYS.ONBOARDING_SEEN, '1');
+    } else {
+      await AsyncStorage.removeItem(KEYS.ONBOARDING_SEEN);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 

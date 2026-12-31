@@ -27,6 +27,7 @@ import {
   KaraokePlayerModal,
   type KaraokeQueueItem,
 } from './src/components/KaraokePlayerModal';
+import { OnboardingOverlay } from './src/components/OnboardingOverlay';
 import { SongResultRow } from './src/components/SongResultRow';
 import { SplashIntroOverlay } from './src/components/SplashIntroOverlay';
 import { Top100ChartView } from './src/components/Top100ChartView';
@@ -57,6 +58,7 @@ import {
   loadDismissedUpdateVersion,
   loadLastGithubCatalogVersion,
   loadLastSyncedAt,
+  loadOnboardingSeen,
   loadRecentSearches,
   loadSavedSongs,
   loadSongHistory,
@@ -69,6 +71,7 @@ import {
   saveDismissedUpdateVersion,
   saveLastGithubCatalogVersion,
   saveLastSyncedAt,
+  saveOnboardingSeen,
   saveRecentSearches,
   saveThemePreference,
   type ThemePreference,
@@ -231,9 +234,15 @@ function KaraokeSearchScreen() {
     string | null
   >(null);
   const [showSplashIntro, setShowSplashIntro] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
   const handleSplashFinish = useCallback(() => {
     setShowSplashIntro(false);
+  }, []);
+
+  const handleFinishOnboarding = useCallback(() => {
+    setShowOnboarding(false);
+    void saveOnboardingSeen(true);
   }, []);
 
   const handleChangeThemePreference = useCallback((mode: ThemePreference) => {
@@ -300,7 +309,7 @@ function KaraokeSearchScreen() {
     []
   );
 
-  // Load saved light/dark/system preference & language immediately while splash plays
+  // Load saved light/dark/system preference, language & first-launch onboarding flag while splash plays
   useEffect(() => {
     let active = true;
     void loadThemePreference().then((savedMode) => {
@@ -308,6 +317,9 @@ function KaraokeSearchScreen() {
     });
     void loadAppLanguage().then((savedLang) => {
       if (active) setLanguage(savedLang);
+    });
+    void loadOnboardingSeen().then((seen) => {
+      if (active && !seen) setShowOnboarding(true);
     });
     return () => {
       active = false;
@@ -785,8 +797,21 @@ function KaraokeSearchScreen() {
           (item) => getSongIdentityKey(item.song) === currentKey
         )
       : -1;
-    const nextIdx = currentIdx >= 0 ? currentIdx + 1 : 0;
-    const nextItem = karaokeQueue[nextIdx];
+
+    // Automatically remove the finished song from the queue
+    const remaining =
+      currentIdx >= 0
+        ? karaokeQueue.filter((_, idx) => idx !== currentIdx)
+        : karaokeQueue;
+
+    if (currentIdx >= 0) {
+      setKaraokeQueue(remaining);
+    }
+
+    const nextItem =
+      currentIdx >= 0
+        ? remaining[currentIdx] ?? remaining[0]
+        : remaining[0];
     if (nextItem) {
       setPlayerSession({ song: nextItem.song, tone: nextItem.tone });
     }
@@ -1156,6 +1181,7 @@ function KaraokeSearchScreen() {
           onPressUpdate={() => void handleUnifiedUpdate()}
           onSilentSyncCatalog={() => void handleSilentCatalogSync()}
           onOpenFeedback={() => setFeedbackModalOpen(true)}
+          onReplayOnboarding={() => setShowOnboarding(true)}
         />
       ) : activeTab === 'history' ? (
         <HistoryTab
@@ -2148,6 +2174,15 @@ function KaraokeSearchScreen() {
         onClose={() => setFeedbackModalOpen(false)}
       />
     </SafeAreaView>
+
+      <OnboardingOverlay
+        visible={showOnboarding}
+        theme={theme}
+        themePreference={themePreference}
+        t={t}
+        onChangeTheme={handleChangeThemePreference}
+        onFinish={handleFinishOnboarding}
+      />
 
       <SplashIntroOverlay
         visible={showSplashIntro}

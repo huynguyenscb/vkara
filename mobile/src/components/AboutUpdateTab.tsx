@@ -44,6 +44,7 @@ interface AboutUpdateTabProps {
   onPressUpdate: () => void;
   onSilentSyncCatalog?: () => void;
   onOpenFeedback: () => void;
+  onReplayOnboarding?: () => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -66,6 +67,7 @@ export function AboutUpdateTab({
   onPressUpdate,
   onSilentSyncCatalog,
   onOpenFeedback,
+  onReplayOnboarding,
 }: AboutUpdateTabProps) {
   const [downloadingApk, setDownloadingApk] = useState(false);
   const [downloadProgress, setDownloadProgress] =
@@ -884,6 +886,38 @@ export function AboutUpdateTab({
           color={theme.textTertiary}
         />
       </Pressable>
+
+      {/* Replay 4-Step Walkthrough Guide */}
+      {!!onReplayOnboarding && (
+        <Pressable
+          onPress={onReplayOnboarding}
+          style={({ pressed }) => [
+            styles.feedbackCard,
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.cardBorder,
+              opacity: pressed ? 0.78 : 1,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.feedbackIconBubble,
+              { backgroundColor: theme.accentSoft },
+            ]}
+          >
+            <Ionicons name="sparkles" size={16} color={theme.accent} />
+          </View>
+          <Text style={[styles.feedbackTitle, { color: theme.textPrimary }]}>
+            {t?.aboutReplayGuide ?? 'Xem lại hướng dẫn sử dụng'}
+          </Text>
+          <Ionicons
+            name="chevron-forward"
+            size={16}
+            color={theme.textTertiary}
+          />
+        </Pressable>
+      )}
 
       {/* Legal & Support Links (Required for App Store & Play Store compliance) */}
       <View style={styles.legalLinksRow}>

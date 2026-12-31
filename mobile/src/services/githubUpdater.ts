@@ -5,32 +5,32 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.35';
+export const CURRENT_APP_VERSION = '1.1.36';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
 export const CURRENT_VERSION_HIGHLIGHTS_IOS: string[] = [
-  'Phát Karaoke trực tiếp ngay trong ứng dụng, hỗ trợ chọn nhiều bản beat và đổi tông 1 chạm.',
-  'Thêm danh sách Hàng chờ hát, tự động chuyển sang bài kế tiếp khi hát xong.',
-  'Hoàn thiện giao diện gọn gàng, tối ưu trải nghiệm mượt mà trên iPhone.',
+  'Thêm màn hình hướng dẫn 4 bước trực quan cho người dùng mới, cho phép chọn giao diện yêu thích ngay từ đầu.',
+  'Hàng chờ hát tự động chuyển sang bài kế tiếp và tự xóa gọn bài đã phát xong.',
+  'Phát Karaoke trực tiếp ngay trong ứng dụng với nhiều bản beat và đổi tông 1 chạm.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_IOS_EN: string[] = [
+  'Added a 4-step swipeable welcome guide with live theme selection for new users.',
+  'Karaoke queue automatically plays the next song and clears finished tracks.',
   'Play karaoke directly inside the app with multiple beat options and 1-tap key switching.',
-  'Added an Up Next karaoke queue that automatically plays the next song when one finishes.',
-  'Refined layout and smoother overall experience on iPhone.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_ANDROID: string[] = [
-  'Phát Karaoke trực tiếp ngay trong ứng dụng, hỗ trợ chọn nhiều bản beat và đổi tông 1 chạm.',
-  'Thêm danh sách Hàng chờ hát, tự động chuyển sang bài kế tiếp khi hát xong.',
-  'Tối ưu tốc độ mở ứng dụng mượt mà hơn và khắc phục lỗi giật đơ trên Android.',
+  'Thêm màn hình hướng dẫn 4 bước trực quan cho người dùng mới, cho phép chọn giao diện yêu thích ngay từ đầu.',
+  'Hàng chờ hát tự động chuyển sang bài kế tiếp và tự xóa gọn bài đã phát xong.',
+  'Phát Karaoke trực tiếp ngay trong ứng dụng và tối ưu tốc độ mở app mượt mà hơn trên Android.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_ANDROID_EN: string[] = [
-  'Play karaoke directly inside the app with multiple beat options and 1-tap key switching.',
-  'Added an Up Next karaoke queue that automatically plays the next song when one finishes.',
-  'Improved app startup speed and fixed initial responsiveness lag on Android.',
+  'Added a 4-step swipeable welcome guide with live theme selection for new users.',
+  'Karaoke queue automatically plays the next song and clears finished tracks.',
+  'In-app karaoke playback with faster, smoother startup performance on Android.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS: string[] =

@@ -192,6 +192,15 @@ export interface Translations {
   playerTabQueue: (n: number) => string;
   playerQueueEmptyTitle: string;
   playerQueueEmptySub: string;
+
+  // First-Launch 4-Step Onboarding Walkthrough
+  aboutReplayGuide: string;
+  onboardingSkip: string;
+  onboardingNext: string;
+  onboardingStart: string;
+  onboardingStepLabel: (step: number, total: number) => string;
+  onboardingPickThemeHint: string;
+  onboardingSlides: Array<{ title: string; desc: string }>;
 }
 
 const VI: Translations = {
@@ -406,6 +415,31 @@ const VI: Translations = {
   playerQueueEmptyTitle: 'Hàng chờ hát đang trống',
   playerQueueEmptySub:
     'Bấm "Vào hàng chờ" ở bất kỳ bài hát nào để xếp danh sách hát nối tiếp nhau.',
+
+  aboutReplayGuide: 'Xem lại hướng dẫn sử dụng',
+  onboardingSkip: 'Bỏ qua',
+  onboardingNext: 'Tiếp tục',
+  onboardingStart: 'Bắt đầu hát ngay',
+  onboardingStepLabel: (step, total) => `Bước ${step} / ${total}`,
+  onboardingPickThemeHint: 'Chạm để thử giao diện ngay:',
+  onboardingSlides: [
+    {
+      title: 'Đi hát karaoke với bạn bè nhưng quên tên bài hát?',
+      desc: 'Chỉ cần gõ vài chữ không dấu trong điệp khúc hoặc chạm Micro đọc lời hát — vKara tìm ngay đúng tên bài và ca sĩ cho bạn.',
+    },
+    {
+      title: 'Hát karaoke trực tiếp trên ứng dụng chỉ với 1 chạm',
+      desc: 'Phát beat trực tiếp ngay trong vKara, dễ dàng chọn nhiều bản beat khác nhau và đổi tông hát (Nam / Nữ / Song ca / Remix) tức thì.',
+    },
+    {
+      title: 'Hàng chờ và tự chuyển bài như tại quán Karaoke',
+      desc: 'Thêm sẵn nhiều bài vào Hàng chờ để tự động chuyển sang bài kế tiếp khi hát xong, đồng thời lưu Tủ bài yêu thích dùng cả khi mất mạng.',
+    },
+    {
+      title: 'Chọn phong cách mà bạn yêu thích',
+      desc: 'Chuyển mượt giữa Pearl Studio (Sáng), Midnight Rose (Tối) hoặc Tự động theo máy — sẵn sàng tỏa sáng!',
+    },
+  ],
 };
 
 const EN: Translations = {
@@ -620,6 +654,31 @@ const EN: Translations = {
   playerQueueEmptyTitle: 'Your karaoke queue is empty',
   playerQueueEmptySub:
     'Tap "Add queue" on any song to line up tracks back-to-back.',
+
+  aboutReplayGuide: 'View App Walkthrough',
+  onboardingSkip: 'Skip',
+  onboardingNext: 'Continue',
+  onboardingStart: 'Start Singing',
+  onboardingStepLabel: (step, total) => `Step ${step} / ${total}`,
+  onboardingPickThemeHint: 'Tap to preview your theme:',
+  onboardingSlides: [
+    {
+      title: 'Out for karaoke with friends and forgot the song title?',
+      desc: 'Just type a few lyric words or tap the microphone to speak — vKara instantly finds the exact song and artist for you.',
+    },
+    {
+      title: 'Sing karaoke right in the app with just 1 tap',
+      desc: 'Play karaoke beats directly inside vKara, switch between multiple beat versions, and pick Male / Female / Duet / Remix keys in 1 tap.',
+    },
+    {
+      title: 'Karaoke queue & auto-next just like a KTV room',
+      desc: 'Line up tracks in Up Next so the next song plays automatically when one finishes, and save favorite songs offline in My Songs.',
+    },
+    {
+      title: 'Choose the style you love',
+      desc: 'Switch seamlessly between Pearl Studio (Light), Midnight Rose (Dark), or Auto — ready to shine anytime!',
+    },
+  ],
 };
 
 /**
