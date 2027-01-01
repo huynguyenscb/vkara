@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>vKara — Support / Hỗ trợ người dùng</title>
   <meta name="description" content="Official Support & FAQ page for vKara karaoke song finder app on iOS and Android." />
-  <meta name="theme-color" content="#FDFBFF" />
+  <meta name="theme-color" id="page-theme-color" content="#FDFBFF" />
   <link rel="icon" type="image/png" href="../assets/vkara-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root,
     [data-theme="light"] {
@@ -36,7 +39,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+    html { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
     body {
       background: var(--bg);
       color: var(--text);
@@ -259,7 +262,10 @@
           <button type="button" class="lang-btn" id="btn-vi">Tiếng Việt</button>
           <button type="button" class="lang-btn" id="btn-en">English</button>
         </div>
-        <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle theme">🌙</button>
+        <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle theme">
+          <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;color:#F9A8D4;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;color:#DB2777;"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg>
+        </button>
       </div>
     </div>
   </header>
@@ -298,8 +304,23 @@
         </div>
 
         <div class="faq-item">
-          <div class="faq-q">5. Làm sao cập nhật thêm bài hát mới vào kho offline?</div>
-          <div class="faq-a">Mở tab <strong>Tác giả</strong> và bấm <strong>Cập nhật kho bài hát mới</strong> khi điện thoại có kết nối Internet.</div>
+          <div class="faq-q">5. Làm sao xem BXH Top 100 bài hát VN hay nhất?</div>
+          <div class="faq-a">Ngay bên dưới tab <strong>Tất cả</strong> trên màn hình tìm kiếm, chạm nút <strong>BXH top 100 bài hát VN hay nhất</strong> để mở bảng 2 cột (<em>Nhạc trẻ</em> &amp; <em>Nhạc trữ tình</em>, phân trang 20 bài/trang). Danh sách luôn được cập nhật liên tục để bạn chọn nhanh khi chưa nhớ ra tên bài.</div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-q">6. Hàng chờ KTV, nút ↑ Ưu tiên và Phát lại (1) dùng thế nào?</div>
+          <div class="faq-a">Khi hát trực tiếp trong ứng dụng, bạn có thể bấm <strong>Vào hàng chờ</strong> để tự chuyển bài kế tiếp mượt mà như ngoài quán. Trong tab hàng chờ, chạm <strong>↑ Ưu tiên</strong> để đẩy bài lên đầu danh sách tiếp theo, hoặc bật <strong>Phát lại → Phát lại (1)</strong> để lặp liên tục bài đang tập hát.</div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-q">7. Làm sao đổi ngôn ngữ Việt – Anh và giao diện Sáng / Tối?</div>
+          <div class="faq-a">Chạm biểu tượng <strong>lá cờ (VN / EN)</strong> ở thanh trên cùng để chuyển đổi ngay toàn bộ giao diện tiếng Việt hoặc tiếng Anh, và chạm nút giao diện để chọn giữa <strong>Pearl Studio (Sáng)</strong>, <strong>Midnight Rose (Tối)</strong> hoặc <strong>Tự động</strong>.</div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-q">8. Làm sao cập nhật thêm bài hát mới vào kho offline?</div>
+          <div class="faq-a">Mở tab <strong>Tác giả &amp; Cập nhật</strong> và bấm <strong>Cập nhật kho bài hát mới</strong> khi điện thoại có kết nối Internet.</div>
         </div>
       </section>
     </div>
@@ -337,8 +358,23 @@
         </div>
 
         <div class="faq-item">
-          <div class="faq-q">5. How do I sync the latest karaoke song catalog?</div>
-          <div class="faq-a">Open the <strong>About</strong> tab and tap <strong>Update Song Library</strong> while connected to the Internet.</div>
+          <div class="faq-q">5. Where can I find the Top 100 Vietnamese Songs chart?</div>
+          <div class="faq-a">Right below the <strong>All</strong> tab on the Search screen, tap <strong>Top 100 Vietnamese Songs</strong> to view two side-by-side columns (<em>Pop / Youth</em> &amp; <em>Ballad / Bolero</em>, 20 songs per page). The chart is refreshed continuously so you can discover songs even when you forget the title.</div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-q">6. How do the KTV Queue, ↑ Top priority button, and Repeat (1) work?</div>
+          <div class="faq-a">While singing directly inside vKara, tap <strong>Add to queue</strong> to auto-advance smoothly to the next track. Inside the queue tab, tap <strong>↑ Top</strong> to move any song straight to #1 up next, or toggle <strong>Repeat → Repeat (1)</strong> to loop the current song continuously for practice.</div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-q">7. How do I switch language (VN / EN) and Light / Dark theme?</div>
+          <div class="faq-a">Tap the <strong>flag button</strong> at the top of the app to toggle instantly between Vietnamese and English, and switch between <strong>Pearl Studio (Light)</strong>, <strong>Midnight Rose (Dark)</strong>, or <strong>Auto</strong> anytime.</div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-q">8. How do I sync the latest karaoke song catalog?</div>
+          <div class="faq-a">Open the <strong>About &amp; Updates</strong> tab and tap <strong>Update Song Library</strong> while connected to the Internet.</div>
         </div>
       </section>
     </div>
@@ -349,7 +385,7 @@
         <a class="link" href="../privacy/">Privacy Policy</a>
         <a class="link" href="./">Support</a>
       </div>
-      <p>© 2026 vKara • Huy Nguyen</p>
+      <p>© 2026–2027 vKara • Huy Nguyễn</p>
     </footer>
   </main>
 
@@ -382,10 +418,15 @@
       btnEn.addEventListener('click', () => setLang('en'));
 
       let theme = 'light';
+      const metaColor = document.getElementById('page-theme-color');
+      const iconMoon = document.getElementById('theme-icon-moon');
+      const iconSun = document.getElementById('theme-icon-sun');
       themeBtn.addEventListener('click', () => {
         theme = theme === 'light' ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', theme);
-        themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+        if (metaColor) metaColor.setAttribute('content', theme === 'dark' ? '#0B0712' : '#FDFBFF');
+        if (iconMoon) iconMoon.style.display = theme === 'dark' ? 'block' : 'none';
+        if (iconSun) iconSun.style.display = theme === 'dark' ? 'none' : 'block';
       });
     })();
   </script>

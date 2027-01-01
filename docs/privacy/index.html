@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>vKara — Privacy Policy / Chính sách bảo mật</title>
   <meta name="description" content="Official Privacy Policy for vKara karaoke song finder app on iOS and Android." />
-  <meta name="theme-color" content="#FDFBFF" />
+  <meta name="theme-color" id="page-theme-color" content="#FDFBFF" />
   <link rel="icon" type="image/png" href="../assets/vkara-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root,
     [data-theme="light"] {
@@ -36,7 +39,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+    html { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
     body {
       background: var(--bg);
       color: var(--text);
@@ -275,7 +278,10 @@
           <button type="button" class="lang-btn" id="btn-vi">Tiếng Việt</button>
           <button type="button" class="lang-btn" id="btn-en">English</button>
         </div>
-        <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle theme">🌙</button>
+        <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle theme">
+          <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;color:#F9A8D4;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;color:#DB2777;"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg>
+        </button>
       </div>
     </div>
   </header>
@@ -286,7 +292,7 @@
       <section class="hero-card">
         <div class="pill">Chính sách quyền riêng tư</div>
         <h1>Chính sách bảo mật ứng dụng vKara</h1>
-        <p class="meta">Có hiệu lực từ: 31/12/2026 • Áp dụng cho vKara (iOS &amp; Android) • Tác giả: Huy Nguyễn</p>
+        <p class="meta">Có hiệu lực từ: 01/01/2027 • Áp dụng cho vKara (iOS &amp; Android) • Tác giả: Huy Nguyễn</p>
         <div class="summary-grid">
           <div class="summary-item">
             <strong>Không cần tài khoản</strong>
@@ -323,23 +329,23 @@
         <p>Các dữ liệu cá nhân hóa sau đây chỉ được lưu trực tiếp trong bộ nhớ ứng dụng trên thiết bị của bạn và không đồng bộ lên tài khoản cá nhân:</p>
         <ul>
           <li>Danh sách bài hát đã lưu (<strong>Tủ bài</strong>) và lịch sử xem/hát gần đây.</li>
-          <li>Tông hát karaoke đã chọn cho từng bài (Chuẩn, Tone Nam, Tone Nữ, Song ca, Remix).</li>
-          <li>Tùy chọn giao diện (Tự động / Sáng / Tối) và ngôn ngữ (Tiếng Việt / English).</li>
-          <li>Bản sao kho bài hát offline để tra cứu nhanh khi không có Internet.</li>
+          <li>Tông hát karaoke đã chọn cho từng bài (Chuẩn, Tone Nam, Tone Nữ, Song ca, Remix) và hàng chờ phát lại tạm thời trên máy.</li>
+          <li>Tùy chọn giao diện (Tự động / Pearl Studio Sáng / Midnight Rose Tối) và ngôn ngữ (Tiếng Việt / English).</li>
+          <li>Bản sao kho bài hát offline và bộ đệm BXH Top 100 VN để tra cứu nhanh.</li>
         </ul>
       </section>
 
       <section class="section-card">
-        <h2>4. Kết nối Internet, Kho bài hát và Góp ý tự nguyện</h2>
+        <h2>4. Kết nối Internet, Kho bài hát, BXH Top 100 và Góp ý tự nguyện</h2>
         <ul>
-          <li><strong>Đồng bộ kho bài hát:</strong> Khi có kết nối mạng, ứng dụng tải danh mục tên bài hát, ca sĩ và câu lời gợi ý công khai mới nhất về máy. Khi bạn mở một bài hát mới tìm được trực tuyến, thông tin bài hát công khai (tên bài, ca sĩ — hoàn toàn không kèm danh tính người dùng) có thể được đối chiếu để làm phong phú kho bài hát chung.</li>
+          <li><strong>Đồng bộ kho bài hát &amp; BXH Top 100 VN:</strong> Khi có kết nối mạng, ứng dụng tải danh mục tên bài hát, ca sĩ, câu lời gợi ý và bảng xếp hạng Top 100 bài hát VN công khai mới nhất. Khi bạn mở một bài hát mới tìm được trực tuyến, thông tin bài hát công khai (tên bài, ca sĩ — hoàn toàn không kèm danh tính người dùng) có thể được đối chiếu để làm phong phú kho bài hát chung.</li>
           <li><strong>Đánh giá &amp; Góp ý (tùy chọn):</strong> Chỉ khi bạn chủ động gửi biểu mẫu Góp ý trong ứng dụng, nội dung bạn nhập (số sao, lời nhắn, tên hiển thị không bắt buộc, phiên bản ứng dụng và hệ điều hành) mới được chuyển tới email hỗ trợ của tác giả để tiếp nhận và cải thiện sản phẩm.</li>
         </ul>
       </section>
 
       <section class="section-card">
-        <h2>5. Liên kết dịch vụ bên thứ ba</h2>
-        <p>Khi bạn chọn mở hát Karaoke trên YouTube, ứng dụng sẽ mở liên kết tìm kiếm trực tiếp sang YouTube. Việc sử dụng YouTube tuân theo Chính sách quyền riêng tư và Điều khoản dịch vụ của Google / YouTube.</p>
+        <h2>5. Trình phát nhúng &amp; Liên kết dịch vụ bên thứ ba</h2>
+        <p>Khi bạn hát Karaoke trực tiếp trong ứng dụng (thông qua trình phát nhúng chính thức của YouTube) hoặc chọn mở liên kết sang YouTube / Brave, việc phát video tuân theo Chính sách quyền riêng tư và Điều khoản dịch vụ của Google / YouTube.</p>
       </section>
 
       <section class="section-card">
@@ -358,7 +364,7 @@
       <section class="hero-card">
         <div class="pill">Privacy Policy</div>
         <h1>vKara Privacy Policy</h1>
-        <p class="meta">Effective Date: December 31, 2026 • Applies to vKara (iOS &amp; Android) • Developer: Huy Nguyen</p>
+        <p class="meta">Effective Date: January 1, 2027 • Applies to vKara (iOS &amp; Android) • Developer: Huy Nguyen</p>
         <div class="summary-grid">
           <div class="summary-item">
             <strong>No Account Required</strong>
@@ -395,23 +401,23 @@
         <p>Your personal preferences are stored exclusively on your device's local storage:</p>
         <ul>
           <li>Saved karaoke songs (<strong>My Songs</strong>) and recent song history.</li>
-          <li>Per-song singing key preferences (Standard, Male Key, Female Key, Duet, Remix).</li>
-          <li>App appearance (Auto / Light / Dark) and display language (Vietnamese / English).</li>
-          <li>Local offline karaoke catalog cache for instant search without an Internet connection.</li>
+          <li>Per-song singing key preferences (Standard, Male Key, Female Key, Duet, Remix) and your temporary local playback queue.</li>
+          <li>App appearance (Auto / Pearl Studio Light / Midnight Rose Dark) and display language (Vietnamese / English).</li>
+          <li>Local offline karaoke catalog cache and Top 100 VN chart cache for fast lookup.</li>
         </ul>
       </section>
 
       <section class="section-card">
-        <h2>4. Network Requests, Catalog Sync &amp; Optional Feedback</h2>
+        <h2>4. Network Requests, Catalog Sync, Top 100 Chart &amp; Optional Feedback</h2>
         <ul>
-          <li><strong>Song Library Sync:</strong> When connected to the Internet, vKara downloads updated public song metadata (titles, artist names, short lyric cues). When you open a newly discovered public song from online search, non-personal public song metadata (title and artist only — never tied to your device or identity) may be used to enrich the shared catalog.</li>
+          <li><strong>Song Library Sync &amp; Top 100 VN Chart:</strong> When connected to the Internet, vKara downloads updated public song metadata (titles, artist names, short lyric cues) and the public Top 100 Vietnamese chart rankings. When you open a newly discovered public song from online search, non-personal public song metadata (title and artist only — never tied to your device or identity) may be used to enrich the shared catalog.</li>
           <li><strong>Optional In-App Feedback:</strong> Only if you voluntarily submit the in-app Feedback form, the content you enter (star rating, feedback message, optional display name, app version, and OS platform) is forwarded to the developer's support email so we can improve the app.</li>
         </ul>
       </section>
 
       <section class="section-card">
-        <h2>5. Third-Party Links</h2>
-        <p>When you choose to open a karaoke song on YouTube, vKara hands off the search query to YouTube. Your interaction with YouTube is governed by Google / YouTube's own Privacy Policy and Terms of Service.</p>
+        <h2>5. Embedded Player &amp; Third-Party Links</h2>
+        <p>When you sing Karaoke directly inside vKara (via the official embedded YouTube player) or open a search handoff link in YouTube / Brave, video playback is governed by Google / YouTube's own Privacy Policy and Terms of Service.</p>
       </section>
 
       <section class="section-card">
@@ -431,7 +437,7 @@
         <a class="link" href="./">Privacy Policy</a>
         <a class="link" href="../support/">Support</a>
       </div>
-      <p>© 2026 vKara • Huy Nguyen</p>
+      <p>© 2026–2027 vKara • Huy Nguyễn</p>
     </footer>
   </main>
 
@@ -464,10 +470,15 @@
       btnEn.addEventListener('click', () => setLang('en'));
 
       let theme = 'light';
+      const metaColor = document.getElementById('page-theme-color');
+      const iconMoon = document.getElementById('theme-icon-moon');
+      const iconSun = document.getElementById('theme-icon-sun');
       themeBtn.addEventListener('click', () => {
         theme = theme === 'light' ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', theme);
-        themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+        if (metaColor) metaColor.setAttribute('content', theme === 'dark' ? '#0B0712' : '#FDFBFF');
+        if (iconMoon) iconMoon.style.display = theme === 'dark' ? 'block' : 'none';
+        if (iconSun) iconSun.style.display = theme === 'dark' ? 'none' : 'block';
       });
     })();
   </script>

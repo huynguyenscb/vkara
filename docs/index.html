@@ -766,6 +766,165 @@
       white-space: nowrap;
     }
 
+    .demo-top100-strip {
+      display: flex;
+      margin-bottom: 7px;
+    }
+
+    .demo-top100-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(236, 72, 153, 0.14) 100%);
+      color: var(--phone-text);
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 5.5px 10px;
+      border-radius: 999px;
+      transition: all 0.16s ease;
+    }
+
+    .demo-top100-btn.active {
+      background: linear-gradient(135deg, #EC4899 0%, #D946EF 100%);
+      border-color: transparent;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .demo-top100-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .demo-top100-col {
+      background: var(--phone-card);
+      border: 1px solid var(--phone-border);
+      border-radius: 12px;
+      padding: 7px 6px;
+      min-width: 0;
+    }
+
+    .demo-top100-col-title {
+      font-size: 0.59rem;
+      font-weight: 800;
+      text-align: center;
+      padding-bottom: 4px;
+      margin-bottom: 4px;
+      border-bottom: 1px solid var(--phone-border);
+      color: var(--accent);
+    }
+
+    .demo-top100-col-title.ballad {
+      color: #A855F7;
+    }
+
+    .demo-top100-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 3.5px 2px;
+      border-bottom: 1px dashed var(--phone-border);
+    }
+
+    .demo-top100-item:last-child { border-bottom: none; }
+
+    .demo-top100-rank {
+      font-size: 0.56rem;
+      font-weight: 800;
+      color: var(--accent);
+      min-width: 14px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .demo-top100-rank.ballad { color: #A855F7; }
+
+    .demo-top100-meta { min-width: 0; flex: 1; }
+
+    .demo-top100-song {
+      font-size: 0.59rem;
+      font-weight: 700;
+      color: var(--phone-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    .demo-top100-artist {
+      font-size: 0.53rem;
+      color: var(--phone-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .demo-top100-pager {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .demo-page-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 1px solid var(--phone-border);
+      background: var(--phone-card);
+      color: var(--phone-sub);
+      font-size: 0.6rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .demo-page-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .demo-ktv-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 7px;
+      padding: 5px 8px;
+      border-radius: 10px;
+      background: var(--phone-pill);
+      border: 1px solid var(--phone-border);
+      font-size: 0.58rem;
+      font-weight: 700;
+      color: var(--phone-sub);
+    }
+
+    .demo-ktv-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--phone-card);
+      border: 1px solid var(--phone-border);
+      color: var(--phone-text);
+      font-size: 0.56rem;
+      font-weight: 700;
+    }
+
+    .demo-ktv-pill.on {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
     .demo-tabbar {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1350,13 +1509,13 @@
         <div>
           <div class="hero-badge">
             <span class="hero-badge-dot"></span>
-            <span>Midnight Rose Edition • v1.1.40</span>
+            <span>v1.1.40 • Midnight Rose &amp; Pearl Studio</span>
           </div>
           <h1 class="hero-title">
             Gõ vài chữ hoặc đọc giọng nói. <span class="hero-title-accent">Tìm đúng bài Karaoke tức thì</span>
           </h1>
           <p class="hero-desc">
-            Gõ vài chữ lời hát không dấu hoặc chạm Micro đọc tiếng Việt để tìm chuẩn tên bài, chọn tông 1 chạm (Nam / Nữ / Song ca / Remix) có nhớ tông riêng và mở hát Karaoke mượt mà tức thì.
+            Gõ lời không dấu hoặc đọc tiếng Việt để tìm chuẩn tên bài, xem <strong>BXH Top 100 VN</strong> cập nhật liên tục, chọn tông 1 chạm có nhớ tông và hát trực tiếp trong ứng dụng với <strong>hàng chờ KTV</strong> (↑ Ưu tiên &amp; Phát lại).
           </p>
 
           <div class="hero-actions">
@@ -1375,16 +1534,16 @@
 
           <div class="hero-metrics">
             <div>
-              <div class="metric-val">Giọng nói</div>
-              <div class="metric-lbl">Đọc tiếng Việt tự nhập</div>
+              <div class="metric-val">Top 100 VN</div>
+              <div class="metric-lbl">2 cột cập nhật liên tục</div>
             </div>
             <div>
-              <div class="metric-val">Chọn tông</div>
-              <div class="metric-lbl">1 chạm &amp; nhớ theo bài</div>
+              <div class="metric-val">Hát 1 chạm</div>
+              <div class="metric-lbl">Trực tiếp ngay trong app</div>
             </div>
             <div>
-              <div class="metric-val">Hôm nay hát gì?</div>
-              <div class="metric-lbl">Gợi ý mới từ toàn kho</div>
+              <div class="metric-val">Hàng chờ KTV</div>
+              <div class="metric-lbl">↑ Ưu tiên &amp; Phát lại (1)</div>
             </div>
           </div>
         </div>
@@ -1399,9 +1558,17 @@
                   <img src="./assets/vkara-icon.png" alt="vKara" />
                   <span>vKara</span>
                 </div>
-                <div class="app-status-pill">
-                  <span class="status-dot"></span>
-                  <span>Online</span>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <span class="app-status-pill" title="Chuyển nhanh Việt / Anh" style="padding:4px 7px;display:inline-flex;align-items:center;">
+                    <svg width="15" height="10" viewBox="0 0 30 20" aria-label="Tiếng Việt" style="border-radius:2px;display:block;">
+                      <rect width="30" height="20" fill="#DA251D" />
+                      <polygon points="15,4 16.47,8.53 21.24,8.53 17.38,11.33 18.85,15.86 15,13.06 11.15,15.86 12.62,11.33 8.76,8.53 13.53,8.53" fill="#FFDE00" />
+                    </svg>
+                  </span>
+                  <div class="app-status-pill">
+                    <span class="status-dot"></span>
+                    <span>Online</span>
+                  </div>
                 </div>
               </div>
 
@@ -1441,7 +1608,11 @@
                 <button type="button" class="demo-filter-pill" data-cat="foreign_vn">Nhạc ngoại lời Việt</button>
               </div>
 
-              <div class="demo-today-bar">
+              <div class="demo-top100-strip">
+                <button type="button" class="demo-top100-btn" id="demo-top100-btn">🏆 BXH Top 100 bài hát VN hay nhất</button>
+              </div>
+
+              <div class="demo-today-bar" id="demo-today-bar">
                 <span class="demo-today-label">✨ Hôm nay hát gì?</span>
                 <button type="button" class="demo-shuffle-btn" id="demo-shuffle-btn">🔀 Đổi gợi ý</button>
               </div>
@@ -1455,6 +1626,14 @@
               </div>
 
               <div class="demo-results" id="demo-results"></div>
+
+              <div class="demo-ktv-bar" id="demo-ktv-bar" aria-label="Tính năng trình phát Karaoke">
+                <span>Hàng chờ KTV</span>
+                <div style="display:flex;gap:4px;">
+                  <button type="button" class="demo-ktv-pill" id="demo-repeat-btn">🔁 Phát lại</button>
+                  <span class="demo-ktv-pill">↑ Ưu tiên</span>
+                </div>
+              </div>
 
               <div class="demo-tabbar" aria-hidden="true">
                 <span class="active-tab">Tìm kiếm</span>
@@ -1474,26 +1653,11 @@
           <p class="section-eyebrow">Tính năng nổi bật</p>
           <h2 class="section-title">Tối giản, chuẩn xác cho mọi buổi hát Karaoke</h2>
           <p class="section-sub">
-            Tìm nhanh đúng bài bạn nhớ bằng gõ chữ không dấu hoặc giọng nói tiếng Việt, chọn tông 1 chạm, đổi gợi ý bài hay và mở hát Karaoke tức thì.
+            Tìm nhanh đúng bài bạn nhớ bằng lời không dấu hoặc giọng nói, xem BXH Top 100 VN cập nhật liên tục, hát trực tiếp trong ứng dụng cùng hàng chờ KTV chuyên nghiệp.
           </p>
         </div>
 
         <div class="features-grid">
-          <article class="feature-card">
-            <div class="feature-head-row">
-              <div class="feature-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-              </div>
-              <h3 class="feature-title">Tìm theo lời không dấu</h3>
-            </div>
-            <p class="feature-desc">
-              Gõ 3–5 chữ bất kỳ trong điệp khúc, bộ lọc chính xác trả ngay tên bài hát chính, ca sĩ và câu lời khớp chuẩn xác.
-            </p>
-          </article>
-
           <article class="feature-card">
             <div class="feature-head-row">
               <div class="feature-icon" aria-hidden="true">
@@ -1503,10 +1667,61 @@
                   <line x1="12" y1="19" x2="12" y2="22" />
                 </svg>
               </div>
-              <h3 class="feature-title">Tìm bằng giọng nói tiếng Việt</h3>
+              <h3 class="feature-title">Tìm bằng lời &amp; giọng nói</h3>
             </div>
             <p class="feature-desc">
-              Chạm biểu tượng Micro ngay trong ô tìm kiếm và đọc tên bài hoặc câu hát — tự chuyển giọng nói thành chữ và tìm bài tức thì.
+              Gõ 3–5 chữ bất kỳ (có dấu hoặc không dấu) hoặc chạm Micro đọc câu hát tiếng Việt — trả ngay đúng tên bài, ca sĩ và câu lời khớp.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-head-row">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                  <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                  <path d="M4 22h16" />
+                  <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                  <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                  <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                </svg>
+              </div>
+              <h3 class="feature-title">BXH Top 100 bài hát VN</h3>
+            </div>
+            <p class="feature-desc">
+              Chia 2 cột Nhạc trẻ &amp; Nhạc trữ tình (20 bài/trang, chuyển trang 1, 2, 3...) — luôn được cập nhật liên tục để dễ chọn khi chưa nhớ tên bài.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-head-row">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="6 3 20 12 6 21 6 3" />
+                </svg>
+              </div>
+              <h3 class="feature-title">Hát Karaoke trực tiếp 1 chạm</h3>
+            </div>
+            <p class="feature-desc">
+              Phát Karaoke ngay trong ứng dụng chỉ với 1 chạm, chuyển nhanh giữa các bản beat khác nhau mà không cần thoát ra ngoài.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-head-row">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="8" y1="6" x2="21" y2="6" />
+                  <line x1="8" y1="12" x2="21" y2="12" />
+                  <line x1="8" y1="18" x2="21" y2="18" />
+                  <polyline points="3 6 4 7 6 5" />
+                  <polyline points="3 12 4 13 6 11" />
+                </svg>
+              </div>
+              <h3 class="feature-title">Hàng chờ KTV &amp; Phát lại (1)</h3>
+            </div>
+            <p class="feature-desc">
+              Tự chuyển bài mượt mà như ngoài quán, bấm <strong>↑ Ưu tiên</strong> đưa bài lên đầu danh sách hoặc bật <strong>Phát lại (1)</strong> để tập hát lặp liên tục.
             </p>
           </article>
 
@@ -1519,44 +1734,10 @@
                   <circle cx="18" cy="16" r="3" />
                 </svg>
               </div>
-              <h3 class="feature-title">Chọn Tông 1 chạm &amp; nhớ tông</h3>
+              <h3 class="feature-title">Nhớ tông riêng &amp; Tủ bài Offline</h3>
             </div>
             <p class="feature-desc">
-              Chọn nhanh Chuẩn, Tone Nam, Tone Nữ, Song ca hoặc Remix ngay trên bảng bài hát — tự ghi nhớ tông riêng cho từng bài ở lần hát sau.
-            </p>
-          </article>
-
-          <article class="feature-card">
-            <div class="feature-head-row">
-              <div class="feature-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M16 3h5v5" />
-                  <path d="M4 20 21 3" />
-                  <path d="M21 16v5h-5" />
-                  <path d="M15 15 21 21" />
-                  <path d="M4 4 9 9" />
-                </svg>
-              </div>
-              <h3 class="feature-title">Hôm nay hát gì? &amp; Kho mở rộng</h3>
-            </div>
-            <p class="feature-desc">
-              Bấm Đổi gợi ý để khám phá ngẫu nhiên 5 bài hay từ toàn bộ kho bài hát liên tục tự làm giàu, dùng mượt cả Online lẫn Offline.
-            </p>
-          </article>
-
-          <article class="feature-card">
-            <div class="feature-head-row">
-              <div class="feature-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                  <path d="M3 3v5h5" />
-                  <path d="M12 7v5l3 2" />
-                </svg>
-              </div>
-              <h3 class="feature-title">Lịch sử Gần đây &amp; Tủ bài</h3>
-            </div>
-            <p class="feature-desc">
-              Tự động lưu gọn 25 bài gần đây, lưu nhanh bài hát yêu thích vào Tủ bài riêng để mở hát ngay kể cả khi không có mạng.
+              Chọn nhanh Chuẩn, Nam, Nữ, Song ca hoặc Remix (tự ghi nhớ theo từng bài), lưu 25 bài gần đây và Tủ bài yêu thích dùng mượt cả khi mất mạng.
             </p>
           </article>
 
@@ -1567,10 +1748,10 @@
                   <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
                 </svg>
               </div>
-              <h3 class="feature-title">Midnight Rose &amp; Sáng / Tối</h3>
+              <h3 class="feature-title">2 giao diện &amp; Song ngữ VN / EN</h3>
             </div>
             <p class="feature-desc">
-              Chuyển nhanh giao diện Tự động, Sáng (Pearl Studio) hoặc Tối (Midnight Rose) ngay trên đầu ứng dụng, hỗ trợ song ngữ Việt – Anh.
+              Đổi nhanh <strong>Pearl Studio (Sáng)</strong> / <strong>Midnight Rose (Tối)</strong> đồng bộ cả màn hình mở app, cùng nút lá cờ chuyển ngôn ngữ Việt – Anh tức thì.
             </p>
           </article>
         </div>
@@ -1610,6 +1791,11 @@
               Phiên bản phát hành chính thức trên cửa hàng Google Play dành cho điện thoại Android.
             </p>
 
+            <div class="dl-meta">
+              <span>Trạng thái</span>
+              <strong>Sắp ra mắt</strong>
+            </div>
+
             <div class="status-waiting" role="status">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" />
@@ -1637,6 +1823,11 @@
             <p class="dl-desc">
               Phiên bản dành riêng cho iPhone đang được hoàn thiện để phát hành trên cửa hàng App Store.
             </p>
+
+            <div class="dl-meta">
+              <span>Trạng thái</span>
+              <strong>Sắp ra mắt</strong>
+            </div>
 
             <div class="status-waiting" role="status">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1670,6 +1861,11 @@
             <p class="dl-desc">
               Tải trực tiếp bộ cài Android mới nhất về máy, tự động cập nhật ngay trong ứng dụng.
             </p>
+
+            <div class="dl-meta">
+              <strong id="apk-version-text">v1.1.40</strong>
+              <span id="apk-size-text">75.0 MB</span>
+            </div>
 
             <a
               href="./downloads/vKara-latest.apk"
@@ -1720,7 +1916,7 @@
         </div>
         <div>
           <p class="copyright-main">Bản quyền thuộc về Huy Nguyễn</p>
-          <p class="copyright-sub">© 2026 vKara • Phát triển bởi Huy Nguyễn</p>
+          <p class="copyright-sub">© 2026–2027 vKara • Phát triển bởi Huy Nguyễn</p>
         </div>
       </div>
 
@@ -1886,21 +2082,133 @@
       const voiceTextEl = document.getElementById('demo-voice-text');
       const voiceStopEl = document.getElementById('demo-voice-stop');
       const filtersWrap = document.getElementById('demo-filters');
+      const top100Btn = document.getElementById('demo-top100-btn');
+      const todayBarEl = document.getElementById('demo-today-bar');
       const tonesWrap = document.getElementById('demo-tones');
+      const ktvBarEl = document.getElementById('demo-ktv-bar');
+      const repeatBtnEl = document.getElementById('demo-repeat-btn');
       const shuffleBtn = document.getElementById('demo-shuffle-btn');
       const resultsEl = document.getElementById('demo-results');
 
+      const FALLBACK_TOP100 = {
+        youth: [
+          { rank: 1, title: 'Cắt Đôi Nỗi Sầu', artist: 'Tăng Duy Tân' },
+          { rank: 2, title: 'Tái Sinh', artist: 'Tùng Dương' },
+          { rank: 3, title: 'Ánh Nắng Của Anh', artist: 'Đức Phúc' },
+          { rank: 4, title: 'Hơn Cả Yêu', artist: 'Đức Phúc' },
+          { rank: 5, title: 'Nàng Thơ', artist: 'Hoàng Dũng' },
+          { rank: 6, title: 'Lạc Trôi', artist: 'Sơn Tùng M-TP' }
+        ],
+        ballad: [
+          { rank: 1, title: 'Cô Hàng Xóm', artist: 'Quang Lê' },
+          { rank: 2, title: 'Về Đâu Mái Tóc Người Thương', artist: 'Quang Lê' },
+          { rank: 3, title: 'Duyên Phận', artist: 'Như Quỳnh' },
+          { rank: 4, title: 'Sầu Tím Thiệp Hồng', artist: 'Quang Lê & Lệ Quyên' },
+          { rank: 5, title: 'Đập Vỡ Cây Đàn', artist: 'Quang Lê' },
+          { rank: 6, title: 'Vùng Lá Me Bay', artist: 'Như Quỳnh' }
+        ]
+      };
+
       let activeCategory = 'all';
       let activeTone = 'Chuẩn';
+      let isTop100View = false;
+      let top100Page = 1;
+      let top100Data = FALLBACK_TOP100;
+      let top100Loaded = false;
+      let isRepeatDemoOn = false;
       let shuffledPool = null;
       let isListeningDemo = false;
       let demoPhraseIdx = 0;
       let demoTypingTimer = null;
       let activeRecognition = null;
 
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      async function loadLiveTop100() {
+        if (top100Loaded) return;
+        top100Loaded = true;
+        try {
+          const resp = await fetch('./api/top100', { cache: 'no-store' });
+          if (!resp.ok) return;
+          const json = await resp.json();
+          if (json && Array.isArray(json.youth) && json.youth.length && Array.isArray(json.ballad) && json.ballad.length) {
+            top100Data = { youth: json.youth, ballad: json.ballad };
+            if (isTop100View) renderTop100();
+          }
+        } catch (err) {
+          // Keep curated fallback Top 100 list
+        }
+      }
+
+      function renderTop100() {
+        const perPage = 3;
+        const start = (top100Page - 1) * perPage;
+        const ySlice = top100Data.youth.slice(start, start + perPage);
+        const bSlice = top100Data.ballad.slice(start, start + perPage);
+        const maxPages = Math.min(3, Math.max(1, Math.ceil(Math.max(top100Data.youth.length, top100Data.ballad.length) / perPage)));
+
+        function buildItems(items, isBallad) {
+          return items
+            .map(function (it, idx) {
+              const r = it.rank || (start + idx + 1);
+              return (
+                '<div class="demo-top100-item">' +
+                '<span class="demo-top100-rank' + (isBallad ? ' ballad' : '') + '">' + String(r).padStart(2, '0') + '</span>' +
+                '<div class="demo-top100-meta">' +
+                '<div class="demo-top100-song">' + escapeHtml(it.title) + '</div>' +
+                '<div class="demo-top100-artist">' + escapeHtml(it.artist) + '</div>' +
+                '</div></div>'
+              );
+            })
+            .join('');
+        }
+
+        let pagerHtml = '';
+        for (let p = 1; p <= maxPages; p += 1) {
+          pagerHtml += '<button type="button" class="demo-page-btn' + (p === top100Page ? ' active' : '') + '" data-page="' + p + '">' + p + '</button>';
+        }
+
+        resultsEl.innerHTML =
+          '<div class="demo-top100-cols">' +
+          '<div class="demo-top100-col"><div class="demo-top100-col-title">Nhạc trẻ</div>' + buildItems(ySlice, false) + '</div>' +
+          '<div class="demo-top100-col"><div class="demo-top100-col-title ballad">Nhạc trữ tình</div>' + buildItems(bSlice, true) + '</div>' +
+          '</div>' +
+          '<div class="demo-top100-pager" id="demo-top100-pager">' + pagerHtml + '</div>';
+      }
+
+      function setTop100Mode(on) {
+        isTop100View = on;
+        if (top100Btn) top100Btn.classList.toggle('active', on);
+        if (todayBarEl) todayBarEl.style.display = on ? 'none' : 'flex';
+        if (tonesWrap) tonesWrap.style.display = on ? 'none' : 'flex';
+        if (ktvBarEl) ktvBarEl.style.display = on ? 'none' : 'flex';
+        if (on) {
+          filtersWrap.querySelectorAll('.demo-filter-pill').forEach(function (pill) {
+            pill.classList.remove('active');
+          });
+          renderTop100();
+          loadLiveTop100();
+        }
+      }
+
       function renderDemo(query) {
         const norm = normalizeVi(query);
         clearEl.style.display = query ? 'flex' : 'none';
+        if (isTop100View && !norm) {
+          renderTop100();
+          return;
+        }
+        if (isTop100View && norm) {
+          setTop100Mode(false);
+          activeCategory = 'all';
+          filtersWrap.querySelectorAll('.demo-filter-pill').forEach(function (btn) {
+            btn.classList.toggle('active', btn.getAttribute('data-cat') === 'all');
+          });
+        }
 
         const basePool = shuffledPool && !norm ? shuffledPool : SAMPLE_SONGS;
         let list = basePool.filter(function (s) {
@@ -1924,7 +2232,7 @@
           return;
         }
 
-        const toneBadge = activeTone === 'Chuẩn' ? 'Karaoke' : activeTone;
+        const toneBadge = activeTone === 'Chuẩn' ? '▶ Hát ngay' : activeTone;
 
         resultsEl.innerHTML = shown
           .map(function (song) {
@@ -2060,6 +2368,7 @@
       filtersWrap.addEventListener('click', function (e) {
         const btn = e.target.closest('.demo-filter-pill');
         if (!btn) return;
+        setTop100Mode(false);
         activeCategory = btn.getAttribute('data-cat') || 'all';
         filtersWrap.querySelectorAll('.demo-filter-pill').forEach(function (pill) {
           pill.classList.toggle('active', pill === btn);
@@ -2069,6 +2378,41 @@
         }
         renderDemo(inputEl.value);
       });
+
+      if (top100Btn) {
+        top100Btn.addEventListener('click', function () {
+          if (isListeningDemo) stopDemoVoice();
+          inputEl.value = '';
+          clearEl.style.display = 'none';
+          top100Page = 1;
+          setTop100Mode(!isTop100View);
+          if (!isTop100View) {
+            activeCategory = 'all';
+            filtersWrap.querySelectorAll('.demo-filter-pill').forEach(function (btn) {
+              btn.classList.toggle('active', btn.getAttribute('data-cat') === 'all');
+            });
+            renderDemo('');
+          }
+        });
+      }
+
+      resultsEl.addEventListener('click', function (e) {
+        const pageBtn = e.target.closest('.demo-page-btn');
+        if (!pageBtn) return;
+        const nextPage = parseInt(pageBtn.getAttribute('data-page') || '1', 10);
+        if (nextPage && nextPage !== top100Page) {
+          top100Page = nextPage;
+          renderTop100();
+        }
+      });
+
+      if (repeatBtnEl) {
+        repeatBtnEl.addEventListener('click', function () {
+          isRepeatDemoOn = !isRepeatDemoOn;
+          repeatBtnEl.classList.toggle('on', isRepeatDemoOn);
+          repeatBtnEl.textContent = isRepeatDemoOn ? '🔁 Phát lại (1)' : '🔁 Phát lại';
+        });
+      }
 
       tonesWrap.addEventListener('click', function (e) {
         const btn = e.target.closest('.demo-tone-pill');
@@ -2107,7 +2451,7 @@
       const toastVerEl = document.getElementById('apk-toast-ver');
 
       function formatSizeMB(bytes) {
-        if (!bytes || !isFinite(bytes)) return '74.8 MB';
+        if (!bytes || !isFinite(bytes)) return '75.0 MB';
         return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
       }
 
