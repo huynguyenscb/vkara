@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" id="site-theme-color" content="#FDFBFF" />
+  <meta name="color-scheme" id="site-color-scheme" content="only light" />
+  <meta name="darkreader-lock" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>vKara — Tìm bài hát Karaoke nhanh theo lời &amp; giọng nói</title>
@@ -1946,6 +1948,11 @@
           appleMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
         }
 
+        const schemeMeta = document.getElementById('site-color-scheme');
+        if (schemeMeta) {
+          schemeMeta.setAttribute('content', isDark ? 'dark' : 'only light');
+        }
+        htmlEl.style.colorScheme = isDark ? 'dark' : 'only light';
         htmlEl.style.backgroundColor = chromeColor;
         if (document.body) {
           document.body.style.backgroundColor = chromeColor;
