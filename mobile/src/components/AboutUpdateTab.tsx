@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Linking,
   Platform,
@@ -22,6 +23,7 @@ import {
   APP_CREATED_DATE,
   CURRENT_APP_VERSION,
   getCurrentVersionHighlights,
+  resolveIosAppStoreReviewUrl,
   type GitHubUpdateResult,
 } from '../services/githubUpdater';
 import type { AppTheme } from '../theme/colors';
@@ -108,6 +110,56 @@ export function AboutUpdateTab({
       });
     } catch {
       return iso;
+    }
+  };
+
+  const [openingStoreReview, setOpeningStoreReview] = useState(false);
+
+  const openSupportEmail = async () => {
+    const subject = encodeURIComponent(
+      t?.lang === 'en'
+        ? `vKara iOS v${CURRENT_APP_VERSION} Feedback`
+        : `Góp ý ứng dụng vKara iOS v${CURRENT_APP_VERSION}`
+    );
+    const mailUrl = `mailto:vkara.support@gmail.com?subject=${subject}`;
+    try {
+      const canOpen = await Linking.canOpenURL(mailUrl);
+      if (canOpen) {
+        await Linking.openURL(mailUrl);
+        return;
+      }
+    } catch {
+      // Fallback to web support page below
+    }
+    void Linking.openURL('https://vkara.pages.dev/support/');
+  };
+
+  const handleRateOnAppStore = async () => {
+    if (openingStoreReview) return;
+    setOpeningStoreReview(true);
+    try {
+      const reviewUrl = await resolveIosAppStoreReviewUrl();
+      if (reviewUrl) {
+        await Linking.openURL(reviewUrl);
+        return;
+      }
+      Alert.alert(
+        t?.rateAppStorePendingTitle ?? 'Sắp mở đánh giá trên App Store',
+        t?.rateAppStorePendingMsg ??
+          'Nút này sẽ mở thẳng ô đánh giá công khai ngay khi vKara chính thức lên App Store. Hiện tại bạn có thể gửi góp ý riêng cho tác giả qua email nhé!',
+        [
+          {
+            text: t?.rateAppStorePendingOk ?? 'Đã hiểu',
+            style: 'cancel',
+          },
+          {
+            text: t?.rateAppStoreSendEmail ?? 'Gửi email',
+            onPress: () => void openSupportEmail(),
+          },
+        ]
+      );
+    } finally {
+      setOpeningStoreReview(false);
     }
   };
 
@@ -857,35 +909,106 @@ export function AboutUpdateTab({
         )}
       </View>
 
-      {/* Feedback & Review Button */}
-      <Pressable
-        onPress={onOpenFeedback}
-        style={({ pressed }) => [
-          styles.feedbackCard,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.cardBorder,
-            opacity: pressed ? 0.78 : 1,
-          },
-        ]}
-      >
-        <View
-          style={[
-            styles.feedbackIconBubble,
-            { backgroundColor: 'rgba(251, 191, 36, 0.16)' },
+      {/* Feedback & Review Actions (iOS: native App Store review + direct email, zero third-party relay) */}
+      {Platform.OS === 'ios' ? (
+        <>
+          <Pressable
+            onPress={() => void handleRateOnAppStore()}
+            disabled={openingStoreReview}
+            style={({ pressed }) => [
+              styles.feedbackCard,
+              {
+                backgroundColor: theme.surface,
+                borderColor: theme.cardBorder,
+                opacity: pressed || openingStoreReview ? 0.78 : 1,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.feedbackIconBubble,
+                { backgroundColor: 'rgba(251, 191, 36, 0.16)' },
+              ]}
+            >
+              {openingStoreReview ? (
+                <ActivityIndicator size="small" color="#F59E0B" />
+              ) : (
+                <Ionicons name="star" size={17} color="#F59E0B" />
+              )}
+            </View>
+            <Text style={[styles.feedbackTitle, { color: theme.textPrimary }]}>
+              {t?.rateOnAppStoreBtn ?? 'Đánh giá vKara trên App Store'}
+            </Text>
+            <Ionicons
+              name="open-outline"
+              size={15}
+              color={theme.textTertiary}
+            />
+          </Pressable>
+
+          <Pressable
+            onPress={() => void openSupportEmail()}
+            style={({ pressed }) => [
+              styles.feedbackCard,
+              {
+                backgroundColor: theme.surface,
+                borderColor: theme.cardBorder,
+                opacity: pressed ? 0.78 : 1,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.feedbackIconBubble,
+                { backgroundColor: theme.iconBubbleBg },
+              ]}
+            >
+              <Ionicons
+                name="mail-outline"
+                size={17}
+                color={theme.iconBubbleIcon}
+              />
+            </View>
+            <Text style={[styles.feedbackTitle, { color: theme.textPrimary }]}>
+              {t?.iosFeedbackEmailBtn ?? 'Gửi góp ý / Báo lỗi riêng'}
+            </Text>
+            <Ionicons
+              name="chevron-forward"
+              size={16}
+              color={theme.textTertiary}
+            />
+          </Pressable>
+        </>
+      ) : (
+        <Pressable
+          onPress={onOpenFeedback}
+          style={({ pressed }) => [
+            styles.feedbackCard,
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.cardBorder,
+              opacity: pressed ? 0.78 : 1,
+            },
           ]}
         >
-          <Ionicons name="chatbubble-ellipses" size={17} color="#F59E0B" />
-        </View>
-        <Text style={[styles.feedbackTitle, { color: theme.textPrimary }]}>
-          {t?.feedbackBtn ?? 'Gửi đánh giá & góp ý'}
-        </Text>
-        <Ionicons
-          name="chevron-forward"
-          size={16}
-          color={theme.textTertiary}
-        />
-      </Pressable>
+          <View
+            style={[
+              styles.feedbackIconBubble,
+              { backgroundColor: 'rgba(251, 191, 36, 0.16)' },
+            ]}
+          >
+            <Ionicons name="chatbubble-ellipses" size={17} color="#F59E0B" />
+          </View>
+          <Text style={[styles.feedbackTitle, { color: theme.textPrimary }]}>
+            {t?.feedbackBtn ?? 'Gửi đánh giá & góp ý'}
+          </Text>
+          <Ionicons
+            name="chevron-forward"
+            size={16}
+            color={theme.textTertiary}
+          />
+        </Pressable>
+      )}
 
       {/* Replay 4-Step Walkthrough Guide */}
       {!!onReplayOnboarding && (
@@ -962,8 +1085,8 @@ export function AboutUpdateTab({
 
       <Text style={[styles.copyrightFooter, { color: theme.textTertiary }]}>
         {t?.lang === 'en'
-          ? `© Dec 2026 ${formatDisplayText(APP_AUTHOR, t)}. All rights reserved.`
-          : `© ${APP_CREATED_DATE} ${APP_AUTHOR}. Bản quyền thuộc về tác giả.`}
+          ? `© 2026–2027 ${formatDisplayText(APP_AUTHOR, t)}. All rights reserved.`
+          : `© 2026–2027 ${APP_AUTHOR}. Bản quyền thuộc về tác giả.`}
       </Text>
     </ScrollView>
   );

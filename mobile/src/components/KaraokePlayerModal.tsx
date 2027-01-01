@@ -556,7 +556,7 @@ export function KaraokePlayerModal({
                 allowsFullscreenVideo
                 mediaPlaybackRequiresUserAction={false}
                 setSupportMultipleWindows={false}
-                originWhitelist={['https://*', 'http://*']}
+                originWhitelist={['https://*']}
                 onMessage={handleWebViewMessage}
                 bounces={false}
                 scrollEnabled={false}

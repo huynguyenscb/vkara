@@ -152,6 +152,12 @@ export interface Translations {
   aboutWhatsNewTitle: (ver: string) => string;
   aboutApkDownloadFailed: string;
   feedbackBtn: string;
+  rateOnAppStoreBtn: string;
+  iosFeedbackEmailBtn: string;
+  rateAppStorePendingTitle: string;
+  rateAppStorePendingMsg: string;
+  rateAppStorePendingOk: string;
+  rateAppStoreSendEmail: string;
   aboutPrivacyPolicy: string;
   aboutSupport: string;
 
@@ -366,6 +372,13 @@ const VI: Translations = {
   aboutWhatsNewTitle: (ver) => `Tính năng mới trong v${ver}`,
   aboutApkDownloadFailed: 'Không thể tải và cài đặt gói cập nhật APK.',
   feedbackBtn: 'Gửi đánh giá & góp ý',
+  rateOnAppStoreBtn: 'Đánh giá vKara trên App Store',
+  iosFeedbackEmailBtn: 'Gửi góp ý / Báo lỗi riêng',
+  rateAppStorePendingTitle: 'Sắp mở đánh giá trên App Store',
+  rateAppStorePendingMsg:
+    'Nút này sẽ mở thẳng ô đánh giá công khai ngay khi vKara chính thức lên App Store. Hiện tại bạn có thể gửi góp ý riêng cho tác giả qua email nhé!',
+  rateAppStorePendingOk: 'Đã hiểu',
+  rateAppStoreSendEmail: 'Gửi email',
   aboutPrivacyPolicy: 'Chính sách bảo mật',
   aboutSupport: 'Hỗ trợ',
 
@@ -609,6 +622,13 @@ const EN: Translations = {
   aboutWhatsNewTitle: (ver) => `What's new in v${ver}`,
   aboutApkDownloadFailed: 'Could not download or install the APK update.',
   feedbackBtn: 'Send Feedback & Rating',
+  rateOnAppStoreBtn: 'Rate vKara on App Store',
+  iosFeedbackEmailBtn: 'Send Feedback / Report Issue',
+  rateAppStorePendingTitle: 'App Store Review Coming Soon',
+  rateAppStorePendingMsg:
+    'This button will open the App Store review form once vKara is published. In the meantime, feel free to send private feedback via email!',
+  rateAppStorePendingOk: 'Got it',
+  rateAppStoreSendEmail: 'Send Email',
   aboutPrivacyPolicy: 'Privacy Policy',
   aboutSupport: 'Support',
 

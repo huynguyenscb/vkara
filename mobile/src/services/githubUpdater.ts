@@ -5,32 +5,32 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.40';
+export const CURRENT_APP_VERSION = '1.1.41';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
 export const CURRENT_VERSION_HIGHLIGHTS_IOS: string[] = [
-  'Thêm nút "Phát lại" (sáng lên kèm nhãn Phát lại (1)) để lặp liên tục bài đang tập hát.',
-  'Thêm nút "↑ Ưu tiên" trong Hàng chờ hát để đưa nhanh bài bất kỳ lên vị trí #1 hát tiếp theo.',
-  'Màn hình hướng dẫn 4 bước trực quan, phát Karaoke trong app và tự chuyển bài mượt mà.',
+  'Đánh giá vKara trực tiếp trên App Store và gửi góp ý riêng qua email ngay trong tab Tác giả.',
+  'BXH Top 100 bài hát VN luôn hiển thị đủ 100 bài cho cả Nhạc trẻ và Nhạc trữ tình.',
+  'Nút "Phát lại" lặp bài đang tập và nút "↑ Ưu tiên" đưa bài lên hát tiếp theo trong Hàng chờ.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_IOS_EN: string[] = [
-  'Added a "Repeat" button (glows and shows Repeat (1)) to continuously loop the current track for practice.',
-  'Added a "↑ Top" priority button in the Karaoke queue to jump any song straight to #1 up next.',
-  '4-step welcome walkthrough, in-app karaoke playback, and seamless queue auto-next.',
+  'Rate vKara on the App Store and send private feedback by email from the About tab.',
+  'The Top 100 Vietnamese chart now always shows a full 100 songs in both Pop and Ballad.',
+  '"Repeat" loops the current song for practice and "↑ Top" moves any queued song up next.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_ANDROID: string[] = [
-  'Thêm nút "Phát lại" (sáng lên kèm nhãn Phát lại (1)) để lặp liên tục bài đang tập hát.',
-  'Thêm nút "↑ Ưu tiên" trong Hàng chờ hát để đưa nhanh bài bất kỳ lên vị trí #1 hát tiếp theo.',
-  'Màn hình hướng dẫn 4 bước trực quan, phát Karaoke trong app và tự chuyển bài mượt mà.',
+  'BXH Top 100 bài hát VN luôn hiển thị đủ 100 bài cho cả Nhạc trẻ và Nhạc trữ tình.',
+  'Tăng cường bảo mật trình phát Karaoke trong ứng dụng.',
+  'Nút "Phát lại" lặp bài đang tập và nút "↑ Ưu tiên" đưa bài lên hát tiếp theo trong Hàng chờ.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_ANDROID_EN: string[] = [
-  'Added a "Repeat" button (glows and shows Repeat (1)) to continuously loop the current track for practice.',
-  'Added a "↑ Top" priority button in the Karaoke queue to jump any song straight to #1 up next.',
-  '4-step welcome walkthrough, in-app karaoke playback, and seamless queue auto-next.',
+  'The Top 100 Vietnamese chart now always shows a full 100 songs in both Pop and Ballad.',
+  'Improved security for the in-app karaoke player.',
+  '"Repeat" loops the current song for practice and "↑ Top" moves any queued song up next.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS: string[] =
@@ -61,8 +61,41 @@ export const CATALOG_GITHUB_REPO =
   'https://github.com/huynguyenscb/kho-bai-hat-karaoke-cap-nhat';
 
 const IOS_BUNDLE_ID = 'com.vkara.app';
+const IOS_APP_STORE_ID_ENV = (
+  process.env.EXPO_PUBLIC_IOS_APP_STORE_ID || ''
+).replace(/\D+/g, '');
 const IOS_APP_STORE_LOOKUP_VN = `https://itunes.apple.com/lookup?bundleId=${IOS_BUNDLE_ID}&country=vn`;
 const IOS_APP_STORE_LOOKUP_GLOBAL = `https://itunes.apple.com/lookup?bundleId=${IOS_BUNDLE_ID}`;
+
+/**
+ * Resolves the direct Apple App Store "Write a Review" URL for vKara.
+ * Checks EXPO_PUBLIC_IOS_APP_STORE_ID first, then falls back to iTunes Lookup API by bundleId.
+ * Returns null if the app is not yet live on the App Store (e.g., during TestFlight / Review).
+ */
+export async function resolveIosAppStoreReviewUrl(): Promise<string | null> {
+  if (IOS_APP_STORE_ID_ENV) {
+    return `https://apps.apple.com/app/id${IOS_APP_STORE_ID_ENV}?action=write-review`;
+  }
+  try {
+    let payload = await fetchJsonWithTimeout<ItunesLookupResponse>(
+      IOS_APP_STORE_LOOKUP_VN,
+      6000
+    );
+    if (!payload?.results?.length) {
+      payload = await fetchJsonWithTimeout<ItunesLookupResponse>(
+        IOS_APP_STORE_LOOKUP_GLOBAL,
+        6000
+      );
+    }
+    const trackId = payload?.results?.[0]?.trackId;
+    if (trackId && Number.isFinite(trackId)) {
+      return `https://apps.apple.com/app/id${trackId}?action=write-review`;
+    }
+  } catch {
+    // App not yet indexed on App Store or offline
+  }
+  return null;
+}
 
 const CATALOG_VERSION_URL =
   'https://raw.githubusercontent.com/huynguyenscb/kho-bai-hat-karaoke-cap-nhat/main/version.json';
