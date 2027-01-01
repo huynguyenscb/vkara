@@ -145,9 +145,12 @@ export interface Translations {
   aboutApkDownloadFailed: string;
   feedbackBtn: string;
   rateOnAppStoreBtn: string;
+  rateOnPlayStoreBtn: string;
   iosFeedbackEmailBtn: string;
   rateAppStorePendingTitle: string;
   rateAppStorePendingMsg: string;
+  ratePlayStorePendingTitle: string;
+  ratePlayStorePendingMsg: string;
   rateAppStorePendingOk: string;
   rateAppStoreSendEmail: string;
   aboutPrivacyPolicy: string;
@@ -355,10 +358,14 @@ const VI: Translations = {
   aboutApkDownloadFailed: 'Không thể tải và cài đặt gói cập nhật APK.',
   feedbackBtn: 'Gửi đánh giá & góp ý',
   rateOnAppStoreBtn: 'Đánh giá vKara trên App Store',
+  rateOnPlayStoreBtn: 'Đánh giá vKara trên CH Play',
   iosFeedbackEmailBtn: 'Gửi góp ý / Báo lỗi riêng',
   rateAppStorePendingTitle: 'Sắp mở đánh giá trên App Store',
   rateAppStorePendingMsg:
     'Nút này sẽ mở thẳng ô đánh giá công khai ngay khi vKara chính thức lên App Store. Hiện tại bạn có thể gửi góp ý riêng cho tác giả qua email nhé!',
+  ratePlayStorePendingTitle: 'Sắp mở đánh giá trên CH Play',
+  ratePlayStorePendingMsg:
+    'Nút này sẽ mở thẳng trang đánh giá ngay khi vKara chính thức lên CH Play. Hiện tại bạn có thể gửi góp ý riêng cho tác giả qua email nhé!',
   rateAppStorePendingOk: 'Đã hiểu',
   rateAppStoreSendEmail: 'Gửi email',
   aboutPrivacyPolicy: 'Chính sách bảo mật',
@@ -595,10 +602,14 @@ const EN: Translations = {
   aboutApkDownloadFailed: 'Could not download or install the APK update.',
   feedbackBtn: 'Send Feedback & Rating',
   rateOnAppStoreBtn: 'Rate vKara on App Store',
+  rateOnPlayStoreBtn: 'Rate vKara on Google Play',
   iosFeedbackEmailBtn: 'Send Feedback / Report Issue',
   rateAppStorePendingTitle: 'App Store Review Coming Soon',
   rateAppStorePendingMsg:
     'This button will open the App Store review form once vKara is published. In the meantime, feel free to send private feedback via email!',
+  ratePlayStorePendingTitle: 'Google Play Review Coming Soon',
+  ratePlayStorePendingMsg:
+    'This button will open the Google Play review page once vKara is published. In the meantime, feel free to send private feedback via email!',
   rateAppStorePendingOk: 'Got it',
   rateAppStoreSendEmail: 'Send Email',
   aboutPrivacyPolicy: 'Privacy Policy',

@@ -5,7 +5,7 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.43';
+export const CURRENT_APP_VERSION = '1.1.44';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
@@ -22,14 +22,14 @@ export const CURRENT_VERSION_HIGHLIGHTS_IOS_EN: string[] = [
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_ANDROID: string[] = [
-  'Giao diện hát Karaoke tối giản hơn, tập trung 1 nút "Hát Karaoke ngay" trực tiếp trong app.',
-  'Tự động chọn Tiếng Việt tại Việt Nam và Tiếng Anh ở quốc tế ngay lần đầu mở app.',
+  'Đánh giá vKara trực tiếp trên CH Play và gửi góp ý riêng qua email ngay trong tab Tác giả.',
+  'Kho bài hát tự động đồng bộ nền — giao diện Thông tin phiên bản gọn gàng giống iOS.',
   'BXH Top 100 VN đủ 100/100 bài, nút "Phát lại" và "↑ Ưu tiên" trong Hàng chờ hát.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_ANDROID_EN: string[] = [
-  'Streamlined Karaoke sheet with a single clean "Sing Karaoke Now" in-app button.',
-  'Automatically defaults to Vietnamese in Vietnam and English internationally on first launch.',
+  'Rate vKara on Google Play and send private feedback by email right from the About tab.',
+  'Song library syncs automatically in the background with a clean Version Info card matching iOS.',
   'Full 100/100 Top 100 VN charts, "Repeat" loop, and "↑ Top" queue priority.',
 ];
 

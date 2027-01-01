@@ -115,11 +115,14 @@ export function AboutUpdateTab({
 
   const [openingStoreReview, setOpeningStoreReview] = useState(false);
 
+  const isStoreStyle = Platform.OS === 'ios' || Platform.OS === 'android';
+
   const openSupportEmail = async () => {
+    const platformLabel = Platform.OS === 'ios' ? 'iOS' : 'Android';
     const subject = encodeURIComponent(
       t?.lang === 'en'
-        ? `vKara iOS v${CURRENT_APP_VERSION} Feedback`
-        : `Góp ý ứng dụng vKara iOS v${CURRENT_APP_VERSION}`
+        ? `vKara ${platformLabel} v${CURRENT_APP_VERSION} Feedback`
+        : `Góp ý ứng dụng vKara ${platformLabel} v${CURRENT_APP_VERSION}`
     );
     const mailUrl = `mailto:vkara.support@gmail.com?subject=${subject}`;
     try {
@@ -134,19 +137,49 @@ export function AboutUpdateTab({
     void Linking.openURL('https://vkara.pages.dev/support/');
   };
 
-  const handleRateOnAppStore = async () => {
+  const handleRateOnStore = async () => {
     if (openingStoreReview) return;
     setOpeningStoreReview(true);
     try {
-      const reviewUrl = await resolveIosAppStoreReviewUrl();
-      if (reviewUrl) {
-        await Linking.openURL(reviewUrl);
+      if (Platform.OS === 'ios') {
+        const reviewUrl = await resolveIosAppStoreReviewUrl();
+        if (reviewUrl) {
+          await Linking.openURL(reviewUrl);
+          return;
+        }
+        Alert.alert(
+          t?.rateAppStorePendingTitle ?? 'Sắp mở đánh giá trên App Store',
+          t?.rateAppStorePendingMsg ??
+            'Nút này sẽ mở thẳng ô đánh giá công khai ngay khi vKara chính thức lên App Store. Hiện tại bạn có thể gửi góp ý riêng cho tác giả qua email nhé!',
+          [
+            {
+              text: t?.rateAppStorePendingOk ?? 'Đã hiểu',
+              style: 'cancel',
+            },
+            {
+              text: t?.rateAppStoreSendEmail ?? 'Gửi email',
+              onPress: () => void openSupportEmail(),
+            },
+          ]
+        );
         return;
       }
+
+      // Android: try native CH Play listing first, then web Play Store URL, else friendly alert
+      const marketUrl = 'market://details?id=com.vkara.app';
+      try {
+        const canOpenMarket = await Linking.canOpenURL(marketUrl);
+        if (canOpenMarket) {
+          await Linking.openURL(marketUrl);
+          return;
+        }
+      } catch {
+        // Fallback below
+      }
       Alert.alert(
-        t?.rateAppStorePendingTitle ?? 'Sắp mở đánh giá trên App Store',
-        t?.rateAppStorePendingMsg ??
-          'Nút này sẽ mở thẳng ô đánh giá công khai ngay khi vKara chính thức lên App Store. Hiện tại bạn có thể gửi góp ý riêng cho tác giả qua email nhé!',
+        t?.ratePlayStorePendingTitle ?? 'Sắp mở đánh giá trên CH Play',
+        t?.ratePlayStorePendingMsg ??
+          'Nút này sẽ mở thẳng trang đánh giá ngay khi vKara chính thức lên CH Play. Hiện tại bạn có thể gửi góp ý riêng cho tác giả qua email nhé!',
         [
           {
             text: t?.rateAppStorePendingOk ?? 'Đã hiểu',
@@ -320,13 +353,13 @@ export function AboutUpdateTab({
             ]}
           >
             <Ionicons
-              name={Platform.OS === 'ios' ? 'information-circle-outline' : 'cloud-download-outline'}
+              name={isStoreStyle ? 'information-circle-outline' : 'cloud-download-outline'}
               size={18}
               color={theme.iconBubbleIcon}
             />
           </View>
           <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-            {Platform.OS === 'ios'
+            {isStoreStyle
               ? t?.lang === 'en'
                 ? 'Version Info'
                 : 'Thông tin phiên bản'
@@ -334,7 +367,7 @@ export function AboutUpdateTab({
           </Text>
         </View>
 
-        {Platform.OS !== 'ios' && (
+        {!isStoreStyle && (
           <Text style={[styles.descText, { color: theme.textSecondary }]}>
             {t ? (
               t.aboutUpdateSectionSub
@@ -384,7 +417,7 @@ export function AboutUpdateTab({
           </View>
         </View>
 
-        {Platform.OS === 'ios' ? (
+        {isStoreStyle ? (
           (() => {
             const highlights = getCurrentVersionHighlights(
               t?.lang === 'en' ? 'en' : 'vi'
@@ -406,9 +439,13 @@ export function AboutUpdateTab({
                     color={theme.success}
                   />
                   <Text style={[styles.statusText, { color: theme.success }]}>
-                    {t?.lang === 'en'
-                      ? 'Song library syncs automatically in the background and new app versions are notified via the App Store.'
-                      : 'Kho bài hát tự động đồng bộ nền và ứng dụng sẽ tự thông báo khi có phiên bản mới trên App Store.'}
+                    {Platform.OS === 'ios'
+                      ? t?.lang === 'en'
+                        ? 'Song library syncs automatically in the background and new app versions are notified via the App Store.'
+                        : 'Kho bài hát tự động đồng bộ nền và ứng dụng sẽ tự thông báo khi có phiên bản mới trên App Store.'
+                      : t?.lang === 'en'
+                      ? 'Song library syncs automatically in the background and new app versions are notified via Google Play.'
+                      : 'Kho bài hát tự động đồng bộ nền và ứng dụng sẽ tự thông báo khi có phiên bản mới trên CH Play.'}
                   </Text>
                 </View>
 
@@ -909,11 +946,11 @@ export function AboutUpdateTab({
         )}
       </View>
 
-      {/* Feedback & Review Actions (iOS: native App Store review + direct email, zero third-party relay) */}
-      {Platform.OS === 'ios' ? (
+      {/* Feedback & Review Actions (iOS & Android: native Store review + direct email, zero third-party relay) */}
+      {isStoreStyle ? (
         <>
           <Pressable
-            onPress={() => void handleRateOnAppStore()}
+            onPress={() => void handleRateOnStore()}
             disabled={openingStoreReview}
             style={({ pressed }) => [
               styles.feedbackCard,
@@ -937,7 +974,9 @@ export function AboutUpdateTab({
               )}
             </View>
             <Text style={[styles.feedbackTitle, { color: theme.textPrimary }]}>
-              {t?.rateOnAppStoreBtn ?? 'Đánh giá vKara trên App Store'}
+              {Platform.OS === 'ios'
+                ? t?.rateOnAppStoreBtn ?? 'Đánh giá vKara trên App Store'
+                : t?.rateOnPlayStoreBtn ?? 'Đánh giá vKara trên CH Play'}
             </Text>
             <Ionicons
               name="open-outline"
