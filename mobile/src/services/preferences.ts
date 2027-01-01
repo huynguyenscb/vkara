@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Platform } from 'react-native';
+import { NativeModules, Platform } from 'react-native';
 import type { SongHistoryItem, SongSearchResult } from '../types/song';
 import { normalizeVietnamese } from '../utils/vietnameseSearch';
 
@@ -484,12 +484,71 @@ export async function loadSongTone(songTitle: string): Promise<KaraokeToneId> {
 
 export type AppLanguagePref = 'vi' | 'en';
 
+function isVietnameseLocaleTag(raw: string): boolean {
+  const c = String(raw || '').trim().toLowerCase();
+  return (
+    c === 'vi' ||
+    c.startsWith('vi-') ||
+    c.startsWith('vi_') ||
+    c.endsWith('-vn') ||
+    c.endsWith('_vn')
+  );
+}
+
+/**
+ * Picks the first-launch app language automatically with zero extra dependencies:
+ * - Vietnam device language/region (or Asia/Ho_Chi_Minh timezone) -> 'vi'
+ * - International devices -> 'en'
+ * Users can always switch manually anytime via the flag button (saved in AsyncStorage).
+ */
+export function detectDefaultAppLanguage(): AppLanguagePref {
+  try {
+    // 1. iOS native preferred languages & region (SettingsManager)
+    if (Platform.OS === 'ios') {
+      const settings = NativeModules.SettingsManager?.settings;
+      const appleLanguages: string[] = Array.isArray(settings?.AppleLanguages)
+        ? settings.AppleLanguages
+        : [];
+      const appleLocale = String(settings?.AppleLocale || '');
+      const candidates = [appleLocale, ...appleLanguages].filter(Boolean);
+      if (candidates.some(isVietnameseLocaleTag)) {
+        return 'vi';
+      }
+    }
+
+    // 2. Android native locale (I18nManager)
+    if (Platform.OS === 'android') {
+      const id = String(NativeModules.I18nManager?.localeIdentifier || '');
+      if (isVietnameseLocaleTag(id)) {
+        return 'vi';
+      }
+    }
+
+    // 3. Universal Intl locale & Vietnam timezone fallback
+    const resolved = Intl.DateTimeFormat().resolvedOptions();
+    if (isVietnameseLocaleTag(String(resolved.locale || ''))) {
+      return 'vi';
+    }
+    const tz = String(resolved.timeZone || '').toLowerCase();
+    if (tz === 'asia/ho_chi_minh' || tz === 'asia/saigon') {
+      return 'vi';
+    }
+
+    return 'en';
+  } catch {
+    return 'vi';
+  }
+}
+
 export async function loadAppLanguage(): Promise<AppLanguagePref> {
   try {
     const raw = await AsyncStorage.getItem(KEYS.APP_LANGUAGE);
-    return raw === 'en' ? 'en' : 'vi';
+    if (raw === 'vi' || raw === 'en') {
+      return raw;
+    }
+    return detectDefaultAppLanguage();
   } catch {
-    return 'vi';
+    return detectDefaultAppLanguage();
   }
 }
 

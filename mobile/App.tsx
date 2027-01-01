@@ -54,6 +54,7 @@ import {
   getSongIdentityKey,
   type KaraokeToneId,
   loadApiBaseUrl,
+  detectDefaultAppLanguage,
   loadAppLanguage,
   loadDismissedUpdateVersion,
   loadLastGithubCatalogVersion,
@@ -184,7 +185,9 @@ function KaraokeSearchScreen() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<FilterCategory>('all');
   const [showTop100, setShowTop100] = useState(false);
-  const [language, setLanguage] = useState<AppLanguage>('vi');
+  const [language, setLanguage] = useState<AppLanguage>(() =>
+    detectDefaultAppLanguage()
+  );
   const t = useMemo(() => getTranslations(language), [language]);
   const [familiarPage, setFamiliarPage] = useState(1);
   const [results, setResults] = useState<SongSearchResult[]>([]);

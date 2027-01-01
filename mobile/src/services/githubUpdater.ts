@@ -5,31 +5,31 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.41';
+export const CURRENT_APP_VERSION = '1.1.42';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
 export const CURRENT_VERSION_HIGHLIGHTS_IOS: string[] = [
+  'Tự động chọn Tiếng Việt tại Việt Nam và Tiếng Anh ở quốc tế ngay lần đầu mở app.',
   'Đánh giá vKara trực tiếp trên App Store và gửi góp ý riêng qua email ngay trong tab Tác giả.',
-  'BXH Top 100 bài hát VN luôn hiển thị đủ 100 bài cho cả Nhạc trẻ và Nhạc trữ tình.',
-  'Nút "Phát lại" lặp bài đang tập và nút "↑ Ưu tiên" đưa bài lên hát tiếp theo trong Hàng chờ.',
+  'BXH Top 100 VN đủ 100/100 bài mỗi cột, nút "Phát lại" và "↑ Ưu tiên" trong Hàng chờ.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_IOS_EN: string[] = [
+  'Automatically defaults to Vietnamese in Vietnam and English internationally on first launch.',
   'Rate vKara on the App Store and send private feedback by email from the About tab.',
-  'The Top 100 Vietnamese chart now always shows a full 100 songs in both Pop and Ballad.',
-  '"Repeat" loops the current song for practice and "↑ Top" moves any queued song up next.',
+  'Full 100/100 Top 100 VN charts, "Repeat" practice loop, and "↑ Top" queue priority.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_ANDROID: string[] = [
-  'BXH Top 100 bài hát VN luôn hiển thị đủ 100 bài cho cả Nhạc trẻ và Nhạc trữ tình.',
-  'Tăng cường bảo mật trình phát Karaoke trong ứng dụng.',
+  'Tự động chọn Tiếng Việt tại Việt Nam và Tiếng Anh ở quốc tế ngay lần đầu mở app.',
+  'BXH Top 100 VN luôn đủ 100/100 bài cho cả Nhạc trẻ và Nhạc trữ tình.',
   'Nút "Phát lại" lặp bài đang tập và nút "↑ Ưu tiên" đưa bài lên hát tiếp theo trong Hàng chờ.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_ANDROID_EN: string[] = [
+  'Automatically defaults to Vietnamese in Vietnam and English internationally on first launch.',
   'The Top 100 Vietnamese chart now always shows a full 100 songs in both Pop and Ballad.',
-  'Improved security for the in-app karaoke player.',
   '"Repeat" loops the current song for practice and "↑ Top" moves any queued song up next.',
 ];
 
