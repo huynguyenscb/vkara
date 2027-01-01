@@ -135,8 +135,8 @@ export function OnboardingOverlay({
         {
           backgroundColor: stageBg,
           borderColor: stageBorder,
-          minHeight: isCompact ? 286 : 344,
-          maxHeight: isCompact ? 336 : 410,
+          minHeight: isCompact ? 300 : 368,
+          maxHeight: isCompact ? 356 : 448,
         },
       ]}
     >
@@ -669,13 +669,13 @@ export function OnboardingOverlay({
                         key={`title-line-${idx}-${lineIdx}`}
                         numberOfLines={1}
                         adjustsFontSizeToFit
-                        minimumFontScale={0.82}
+                        minimumFontScale={0.8}
                         style={[
                           styles.slideTitle,
                           {
                             color: theme.textPrimary,
-                            fontSize: isCompact || screenWidth < 375 ? 20.5 : 23,
-                            lineHeight: isCompact || screenWidth < 375 ? 28 : 31,
+                            fontSize: isCompact || screenWidth < 375 ? 22 : 25,
+                            lineHeight: isCompact || screenWidth < 375 ? 30 : 33,
                           },
                         ]}
                       >
@@ -689,8 +689,8 @@ export function OnboardingOverlay({
                       styles.slideTitle,
                       {
                         color: theme.textPrimary,
-                        fontSize: isCompact ? 22 : 24.5,
-                        lineHeight: isCompact ? 29 : 32,
+                        fontSize: isCompact ? 23.5 : 26.5,
+                        lineHeight: isCompact ? 31 : 35,
                       },
                     ]}
                   >
@@ -703,8 +703,8 @@ export function OnboardingOverlay({
                     styles.slideDesc,
                     {
                       color: readableDescColor,
-                      fontSize: isCompact ? 14.5 : 15.5,
-                      lineHeight: isCompact ? 21.5 : 23.5,
+                      fontSize: isCompact ? 15.5 : 16.5,
+                      lineHeight: isCompact ? 23 : 25.5,
                     },
                   ]}
                 >
@@ -854,9 +854,10 @@ const styles = StyleSheet.create({
   },
   slidePage: {
     flex: 1,
-    paddingHorizontal: 22,
-    paddingVertical: 8,
-    justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 6,
+    paddingBottom: 8,
+    justifyContent: 'space-between',
   },
   visualStage: {
     flex: 1,
@@ -916,26 +917,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   stageHintText: {
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: '600',
     textAlign: 'center',
   },
   slide1Stack: {
-    gap: 11,
+    gap: 12,
   },
   mockSearchBar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderRadius: 17,
+    borderRadius: 18,
     borderWidth: 1.2,
     paddingLeft: 14,
     paddingRight: 7,
-    paddingVertical: 7,
+    paddingVertical: 8,
   },
   mockSearchText: {
     flex: 1,
-    fontSize: 14.5,
+    fontSize: 15.5,
     fontWeight: '700',
   },
   mockMicBtn: {
@@ -989,11 +990,11 @@ const styles = StyleSheet.create({
   },
   mockSongTitle: {
     flex: 1,
-    fontSize: 15.5,
+    fontSize: 16.5,
     fontWeight: '800',
   },
   mockSongTitleSmall: {
-    fontSize: 14.5,
+    fontSize: 15.5,
     fontWeight: '700',
   },
   matchBadge: {
@@ -1002,19 +1003,19 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   matchBadgeText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '800',
   },
   mockSongArtist: {
-    fontSize: 13,
+    fontSize: 13.5,
     marginTop: 2,
   },
   mockSongArtistSmall: {
-    fontSize: 12.5,
+    fontSize: 13,
     marginTop: 1,
   },
   mockSongLyric: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '700',
     marginTop: 4,
   },
@@ -1123,11 +1124,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   mockQueueTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
   },
   mockQueueSub: {
-    fontSize: 12.5,
+    fontSize: 13.5,
     marginTop: 2,
   },
   footerBadgesRow: {
@@ -1165,7 +1166,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   pickHint: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
     textAlign: 'center',
   },
@@ -1197,22 +1198,23 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   themeTileLabel: {
-    fontSize: 13.5,
+    fontSize: 14.5,
     fontWeight: '800',
   },
   copyBlock: {
     alignItems: 'center',
     paddingHorizontal: 4,
-    gap: 10,
+    paddingTop: 4,
+    gap: 12,
   },
   stepPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 5,
+    paddingHorizontal: 15,
+    paddingVertical: 5.5,
     borderRadius: 999,
     borderWidth: 1,
   },
   stepPillText: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '800',
   },
   slideTitleLinesWrap: {
@@ -1267,7 +1269,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   primaryBtnText: {
-    fontSize: 16.5,
+    fontSize: 17,
     fontWeight: '800',
   },
 });
