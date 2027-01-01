@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B0712" />
-  <title>Tải Video Giới Thiệu vKara (42s HD)</title>
+  <title>Tải Video Giới Thiệu vKara (Master HD)</title>
   <link rel="icon" type="image/png" href="../assets/vkara-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,11 +25,11 @@
     .wrap {
       max-width: 460px;
       margin: 0 auto;
-      padding: max(22px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+      padding: max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
     }
     .head {
       display: flex;
@@ -56,7 +56,7 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
     .badge {
       display: inline-flex;
@@ -77,14 +77,39 @@
       letter-spacing: -0.02em;
       line-height: 1.25;
     }
-    .meta {
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 14px;
+      background: #0F0A18;
+      border: 1px solid rgba(236, 72, 153, 0.18);
+    }
+    .tab-btn {
+      height: 38px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: #C8B8D8;
+      font-family: inherit;
       font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #EC4899 0%, #DB2777 100%);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(236, 72, 153, 0.3);
+    }
+    .meta {
+      font-size: 0.76rem;
       color: #C8B8D8;
     }
     video {
       width: 100%;
       aspect-ratio: 9 / 16;
-      max-height: 58vh;
+      max-height: 54vh;
       border-radius: 16px;
       background: #05030A;
       border: 1px solid rgba(236, 72, 153, 0.2);
@@ -96,31 +121,46 @@
       justify-content: center;
       gap: 8px;
       width: 100%;
-      height: 48px;
+      height: 46px;
       border-radius: 14px;
       background: linear-gradient(135deg, #EC4899 0%, #DB2777 100%);
       color: #FFFFFF;
       text-decoration: none;
       font-weight: 700;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       box-shadow: 0 10px 24px rgba(236, 72, 153, 0.32);
+    }
+    .btn-alt {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      background: rgba(14, 165, 233, 0.14);
+      color: #BAE6FD;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.82rem;
     }
     .btn-sec {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       width: 100%;
-      height: 42px;
+      height: 40px;
       border-radius: 12px;
-      border: 1px solid rgba(236, 72, 153, 0.28);
+      border: 1px solid rgba(236, 72, 153, 0.26);
       background: rgba(255, 255, 255, 0.04);
       color: #E9DDF5;
       text-decoration: none;
       font-weight: 600;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
     }
     .hint {
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: #A995BC;
       line-height: 1.5;
       text-align: center;
@@ -135,27 +175,72 @@
     </a>
 
     <section class="card">
-      <span class="badge">Bản chốt • Master HD 1080×1920 • bt709</span>
+      <span class="badge">Master HD 1080×1920 • bt709</span>
       <h1>Video giới thiệu vKara</h1>
-      <p class="meta">Thời lượng: 42.2 giây • 30 fps • ~11.69 MB • Lossless PNG → H.264 High@L4.2 / AAC 48 kHz</p>
 
-      <video src="./vKara_Promo_42s_Final.mp4" controls playsinline preload="metadata"></video>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" id="tab-full">Bản 42s (FB / Reels)</button>
+        <button type="button" class="tab-btn" id="tab-zalo">Bản 29.5s (Zalo)</button>
+      </div>
 
-      <a class="btn" href="./vKara_Promo_42s_Final.mp4" download="vKara_Promo_42s_Final.mp4">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <p class="meta" id="video-meta">42.2 giây • 30 fps • 11.69 MB • Lossless PNG → H.264 High@L4.2 / bt709</p>
+
+      <video id="promo-video" src="./vKara_Promo_42s_Final.mp4" controls playsinline preload="metadata"></video>
+
+      <a class="btn" id="dl-main" href="./vKara_Promo_42s_Final.mp4" download="vKara_Promo_42s_Master_HD.mp4">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
           <polyline points="7 10 12 15 17 10" />
           <line x1="12" y1="15" x2="12" y2="3" />
         </svg>
-        <span>Tải video Master HD (11.69 MB)</span>
+        <span id="dl-main-label">Tải bản 42s Master HD (11.69 MB)</span>
+      </a>
+
+      <a class="btn-alt" href="./vKara_Promo_30s_Zalo_HD.mp4" download="vKara_Promo_30s_Zalo_HD.mp4">
+        <span>Tải nhanh bản 29.5s cho Zalo (8.97 MB)</span>
       </a>
 
       <a class="btn-sec" href="../">← Quay về trang chủ vKara</a>
 
       <p class="hint">
-        Trên <strong>iPhone</strong>: bấm <strong>Tải video MP4</strong> → mở mục <strong>Tệp (Files) → Tải về</strong> → bấm biểu tượng Chia sẻ → <strong>Lưu video</strong> để đưa vào Ảnh.
+        Trên <strong>iPhone</strong>: bấm tải → mở <strong>Tệp (Files) → Tải về</strong> → bấm <strong>Chia sẻ → Lưu video</strong> để đưa vào Ảnh.
       </p>
     </section>
   </main>
+
+  <script>
+    (function () {
+      const tabFull = document.getElementById('tab-full');
+      const tabZalo = document.getElementById('tab-zalo');
+      const video = document.getElementById('promo-video');
+      const meta = document.getElementById('video-meta');
+      const dlMain = document.getElementById('dl-main');
+      const dlLabel = document.getElementById('dl-main-label');
+
+      function select(mode) {
+        const isZalo = mode === 'zalo';
+        tabFull.classList.toggle('active', !isZalo);
+        tabZalo.classList.toggle('active', isZalo);
+        if (isZalo) {
+          video.src = './vKara_Promo_30s_Zalo_HD.mp4';
+          meta.textContent = '29.5 giây • 30 fps • 8.97 MB • Tối ưu giới hạn 30s của Zalo / bt709';
+          dlMain.href = './vKara_Promo_30s_Zalo_HD.mp4';
+          dlMain.setAttribute('download', 'vKara_Promo_30s_Zalo_HD.mp4');
+          dlLabel.textContent = 'Tải bản 29.5s Zalo HD (8.97 MB)';
+        } else {
+          video.src = './vKara_Promo_42s_Final.mp4';
+          meta.textContent = '42.2 giây • 30 fps • 11.69 MB • Lossless PNG → H.264 High@L4.2 / bt709';
+          dlMain.href = './vKara_Promo_42s_Final.mp4';
+          dlMain.setAttribute('download', 'vKara_Promo_42s_Master_HD.mp4');
+          dlLabel.textContent = 'Tải bản 42s Master HD (11.69 MB)';
+        }
+      }
+
+      tabFull.addEventListener('click', function () { select('full'); });
+      tabZalo.addEventListener('click', function () { select('zalo'); });
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('v') === 'zalo') select('zalo');
+    })();
+  </script>
 </body>
 </html>
