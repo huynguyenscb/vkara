@@ -5,32 +5,32 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.39';
+export const CURRENT_APP_VERSION = '1.1.40';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
 export const CURRENT_VERSION_HIGHLIGHTS_IOS: string[] = [
-  'Thêm màn hình hướng dẫn 4 bước trực quan cho người dùng mới, cho phép chọn giao diện yêu thích ngay từ đầu.',
-  'Hàng chờ hát tự động chuyển sang bài kế tiếp và tự xóa gọn bài đã phát xong.',
-  'Phát Karaoke trực tiếp ngay trong ứng dụng với nhiều bản beat và đổi tông 1 chạm.',
+  'Thêm nút "Phát lại" (sáng lên kèm nhãn Phát lại (1)) để lặp liên tục bài đang tập hát.',
+  'Thêm nút "↑ Ưu tiên" trong Hàng chờ hát để đưa nhanh bài bất kỳ lên vị trí #1 hát tiếp theo.',
+  'Màn hình hướng dẫn 4 bước trực quan, phát Karaoke trong app và tự chuyển bài mượt mà.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_IOS_EN: string[] = [
-  'Added a 4-step swipeable welcome guide with live theme selection for new users.',
-  'Karaoke queue automatically plays the next song and clears finished tracks.',
-  'Play karaoke directly inside the app with multiple beat options and 1-tap key switching.',
+  'Added a "Repeat" button (glows and shows Repeat (1)) to continuously loop the current track for practice.',
+  'Added a "↑ Top" priority button in the Karaoke queue to jump any song straight to #1 up next.',
+  '4-step welcome walkthrough, in-app karaoke playback, and seamless queue auto-next.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_ANDROID: string[] = [
-  'Thêm màn hình hướng dẫn 4 bước trực quan cho người dùng mới, cho phép chọn giao diện yêu thích ngay từ đầu.',
-  'Hàng chờ hát tự động chuyển sang bài kế tiếp và tự xóa gọn bài đã phát xong.',
-  'Phát Karaoke trực tiếp ngay trong ứng dụng và tối ưu tốc độ mở app mượt mà hơn trên Android.',
+  'Thêm nút "Phát lại" (sáng lên kèm nhãn Phát lại (1)) để lặp liên tục bài đang tập hát.',
+  'Thêm nút "↑ Ưu tiên" trong Hàng chờ hát để đưa nhanh bài bất kỳ lên vị trí #1 hát tiếp theo.',
+  'Màn hình hướng dẫn 4 bước trực quan, phát Karaoke trong app và tự chuyển bài mượt mà.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_ANDROID_EN: string[] = [
-  'Added a 4-step swipeable welcome guide with live theme selection for new users.',
-  'Karaoke queue automatically plays the next song and clears finished tracks.',
-  'In-app karaoke playback with faster, smoother startup performance on Android.',
+  'Added a "Repeat" button (glows and shows Repeat (1)) to continuously loop the current track for practice.',
+  'Added a "↑ Top" priority button in the Karaoke queue to jump any song straight to #1 up next.',
+  '4-step welcome walkthrough, in-app karaoke playback, and seamless queue auto-next.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS: string[] =

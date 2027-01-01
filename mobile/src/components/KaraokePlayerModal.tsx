@@ -51,6 +51,7 @@ export interface KaraokeQueueItem {
   queueId: string;
   song: SongSearchResult;
   tone: KaraokeToneId;
+  prioritized?: boolean;
 }
 
 // Brave integration is Android-only; iOS builds use the official embedded YouTube player cleanly.
@@ -141,6 +142,25 @@ function buildYouTubePlayerHtml(initialVideoId: string): string {
       }
     };
 
+    window.vkaraReplayVideo = function () {
+      if (player && playerReady) {
+        try {
+          if (typeof player.seekTo === 'function') {
+            player.seekTo(0, true);
+          }
+          if (typeof player.playVideo === 'function') {
+            player.playVideo();
+          }
+        } catch (err) {
+          try {
+            if (pendingVideoId && typeof player.loadVideoById === 'function') {
+              player.loadVideoById({ videoId: pendingVideoId, startSeconds: 0 });
+            }
+          } catch (e2) {}
+        }
+      }
+    };
+
     var tag = document.createElement('script');
     tag.src = 'https://www.youtube.com/iframe_api';
     var firstScriptTag = document.getElementsByTagName('script')[0];
@@ -164,6 +184,7 @@ interface KaraokePlayerModalProps {
   onToneChange?: (song: SongSearchResult, tone: KaraokeToneId) => void;
   onAddToQueue: (song: SongSearchResult, tone: KaraokeToneId) => void;
   onRemoveFromQueue: (queueId: string) => void;
+  onMoveQueueItemToTop: (queueId: string) => void;
   onSelectQueueItem: (item: KaraokeQueueItem) => void;
   onPlayNextInQueue: () => void;
 }
@@ -182,6 +203,7 @@ export function KaraokePlayerModal({
   onToneChange,
   onAddToQueue,
   onRemoveFromQueue,
+  onMoveQueueItemToTop,
   onSelectQueueItem,
   onPlayNextInQueue,
 }: KaraokePlayerModalProps) {
@@ -196,6 +218,9 @@ export function KaraokePlayerModal({
   const [activeSubTab, setActiveSubTab] = useState<'beats' | 'queue'>('beats');
   const [embedErrorCode, setEmbedErrorCode] = useState<number | null>(null);
   const [queueAddedFlash, setQueueAddedFlash] = useState(false);
+  const [repeatEnabled, setRepeatEnabled] = useState(false);
+  const repeatEnabledRef = useRef(false);
+  repeatEnabledRef.current = repeatEnabled;
 
   // Anchor the initial videoId once per WebView mount so changing beats uses
   // player.loadVideoById() smoothly instead of reloading the entire WebView.
@@ -208,6 +233,11 @@ export function KaraokePlayerModal({
   useEffect(() => {
     setTone(initialTone);
   }, [initialTone, song?.id]);
+
+  // Reset single-track loop when closing player or switching to a different song
+  useEffect(() => {
+    setRepeatEnabled(false);
+  }, [visible, song?.id]);
 
   // Strict Apple Guideline 5.2.3 & YouTube ToS compliance:
   // Always pause embedded YouTube playback immediately when app goes to background or screen locks.
@@ -376,6 +406,11 @@ export function KaraokePlayerModal({
     setTimeout(() => setQueueAddedFlash(false), 1400);
   }, [song, tone, onAddToQueue]);
 
+  const handleToggleRepeat = useCallback(() => {
+    triggerHaptic();
+    setRepeatEnabled((prev) => !prev);
+  }, []);
+
   const onPlayNextInQueueRef = useRef(onPlayNextInQueue);
   onPlayNextInQueueRef.current = onPlayNextInQueue;
   const didAutoAdvanceRef = useRef(false);
@@ -398,8 +433,14 @@ export function KaraokePlayerModal({
         didAutoAdvanceRef.current = false;
         setEmbedErrorCode(null);
       } else if (msg.type === 'state' && msg.state === 0) {
-        // Video ended: auto-advance ONCE to next song in karaoke queue if available
-        if (!didAutoAdvanceRef.current) {
+        if (repeatEnabledRef.current) {
+          // Single-song practice loop: replay the active beat immediately from 0:00
+          didAutoAdvanceRef.current = false;
+          webViewRef.current?.injectJavaScript(
+            'window.vkaraReplayVideo && window.vkaraReplayVideo(); true;'
+          );
+        } else if (!didAutoAdvanceRef.current) {
+          // Video ended: auto-advance ONCE to next song in karaoke queue if available
           didAutoAdvanceRef.current = true;
           onPlayNextInQueueRef.current();
         }
@@ -729,6 +770,50 @@ export function KaraokePlayerModal({
           </Pressable>
 
           <Pressable
+            onPress={handleToggleRepeat}
+            accessibilityRole="button"
+            accessibilityState={{ selected: repeatEnabled }}
+            accessibilityLabel={
+              repeatEnabled ? t.playerRepeating : t.playerRepeat
+            }
+            style={({ pressed }) => [
+              styles.actionBtn,
+              {
+                backgroundColor: repeatEnabled
+                  ? theme.accent
+                  : theme.surfaceSecondary,
+                borderWidth: 1,
+                borderColor: repeatEnabled ? theme.accent : 'transparent',
+                opacity: pressed ? 0.8 : 1,
+              },
+              repeatEnabled && styles.repeatActiveGlow,
+            ]}
+          >
+            <Ionicons
+              name="repeat"
+              size={18}
+              color={repeatEnabled ? theme.accentTextOnFill : theme.textPrimary}
+            />
+            <Text
+              style={[
+                styles.actionLabel,
+                {
+                  color: repeatEnabled
+                    ? theme.accentTextOnFill
+                    : theme.textPrimary,
+                  fontWeight: repeatEnabled ? '700' : '600',
+                },
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.74}
+              maxFontSizeMultiplier={1.15}
+            >
+              {repeatEnabled ? t.playerRepeating : t.playerRepeat}
+            </Text>
+          </Pressable>
+
+          <Pressable
             onPress={() => void handleShareSong()}
             style={({ pressed }) => [
               styles.actionBtn,
@@ -1016,20 +1101,62 @@ export function KaraokePlayerModal({
                       </Text>
                     </View>
 
-                    <Pressable
-                      onPress={() => {
-                        triggerHaptic();
-                        onRemoveFromQueue(qItem.queueId);
-                      }}
-                      hitSlop={10}
-                      style={styles.removeBtn}
-                    >
-                      <Ionicons
-                        name="close"
-                        size={17}
-                        color={theme.textTertiary}
-                      />
-                    </Pressable>
+                    <View style={styles.queueActions}>
+                      {!isCurrent && idx > 0 && (
+                        <Pressable
+                          onPress={() => {
+                            triggerHaptic();
+                            onMoveQueueItemToTop(qItem.queueId);
+                          }}
+                          hitSlop={6}
+                          accessibilityRole="button"
+                          accessibilityLabel={t.playerQueueMoveTop}
+                          style={({ pressed }) => [
+                            styles.priorityPill,
+                            {
+                              backgroundColor: theme.accentSoft,
+                              opacity: pressed ? 0.72 : 1,
+                            },
+                          ]}
+                        >
+                          <Ionicons
+                            name="arrow-up"
+                            size={12}
+                            color={theme.accent}
+                          />
+                          <Text
+                            style={[
+                              styles.priorityPillText,
+                              { color: theme.accent },
+                            ]}
+                            numberOfLines={1}
+                            maxFontSizeMultiplier={1.15}
+                          >
+                            {t.playerQueuePriorityLabel}
+                          </Text>
+                        </Pressable>
+                      )}
+
+                      <Pressable
+                        onPress={() => {
+                          triggerHaptic();
+                          onRemoveFromQueue(qItem.queueId);
+                        }}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel={t.historyRemoveItemLabel}
+                        style={({ pressed }) => [
+                          styles.removeBtn,
+                          { opacity: pressed ? 0.65 : 1 },
+                        ]}
+                      >
+                        <Ionicons
+                          name="close"
+                          size={17}
+                          color={theme.textTertiary}
+                        />
+                      </Pressable>
+                    </View>
                   </Pressable>
                 );
               })
@@ -1224,6 +1351,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
   },
+  repeatActiveGlow: {
+    shadowColor: '#EC4899',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.45,
+    shadowRadius: 8,
+    elevation: 4,
+  },
   subTabsRow: {
     flexDirection: 'row',
     gap: 8,
@@ -1322,6 +1456,24 @@ const styles = StyleSheet.create({
   },
   queueNumText: {
     fontSize: 12.5,
+    fontWeight: '700',
+  },
+  queueActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  priorityPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    height: 26,
+    paddingHorizontal: 8,
+    borderRadius: 13,
+    justifyContent: 'center',
+  },
+  priorityPillText: {
+    fontSize: 11,
     fontWeight: '700',
   },
   removeBtn: {

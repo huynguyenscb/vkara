@@ -783,6 +783,15 @@ function KaraokeSearchScreen() {
     setKaraokeQueue((prev) => prev.filter((item) => item.queueId !== queueId));
   }, []);
 
+  const handleMoveQueueItemToTop = useCallback((queueId: string) => {
+    setKaraokeQueue((prev) => {
+      const idx = prev.findIndex((item) => item.queueId === queueId);
+      if (idx <= 0) return prev;
+      const target = { ...prev[idx], prioritized: true };
+      return [target, ...prev.slice(0, idx), ...prev.slice(idx + 1)];
+    });
+  }, []);
+
   const handleSelectQueueItem = useCallback((item: KaraokeQueueItem) => {
     setPlayerSession({ song: item.song, tone: item.tone });
   }, []);
@@ -808,10 +817,11 @@ function KaraokeSearchScreen() {
       setKaraokeQueue(remaining);
     }
 
-    const nextItem =
-      currentIdx >= 0
-        ? remaining[currentIdx] ?? remaining[0]
-        : remaining[0];
+    const nextItem = remaining.some((item) => item.prioritized)
+      ? remaining.find((item) => item.prioritized)
+      : currentIdx >= 0
+      ? remaining[currentIdx] ?? remaining[0]
+      : remaining[0];
     if (nextItem) {
       setPlayerSession({ song: nextItem.song, tone: nextItem.tone });
     }
@@ -2162,6 +2172,7 @@ function KaraokeSearchScreen() {
         }
         onAddToQueue={handleAddToQueue}
         onRemoveFromQueue={handleRemoveFromQueue}
+        onMoveQueueItemToTop={handleMoveQueueItemToTop}
         onSelectQueueItem={handleSelectQueueItem}
         onPlayNextInQueue={handlePlayNextInQueue}
       />

@@ -187,11 +187,15 @@ export interface Translations {
   playerToneHint: string;
   playerAddQueue: string;
   playerQueueAdded: string;
+  playerRepeat: string;
+  playerRepeating: string;
   playerShare: string;
   playerTabBeats: (n: number) => string;
   playerTabQueue: (n: number) => string;
   playerQueueEmptyTitle: string;
   playerQueueEmptySub: string;
+  playerQueueMoveTop: string;
+  playerQueuePriorityLabel: string;
 
   // First-Launch 4-Step Onboarding Walkthrough
   aboutReplayGuide: string;
@@ -373,12 +377,12 @@ const VI: Translations = {
     r === 1
       ? 'Chưa hài lòng'
       : r === 2
-      ? 'Cần cải thiện'
-      : r === 3
-      ? 'Tạm ổn'
-      : r === 4
-      ? 'Hài lòng'
-      : 'Rất hài lòng',
+        ? 'Cần cải thiện'
+        : r === 3
+          ? 'Tạm ổn'
+          : r === 4
+            ? 'Hài lòng'
+            : 'Rất hài lòng',
   fbMessageLabel: 'Nội dung nhận xét, góp ý',
   fbMessagePlaceholder:
     'Nhập cảm nhận, góp ý tính năng hoặc bài hát bạn muốn bổ sung...',
@@ -409,12 +413,16 @@ const VI: Translations = {
   playerToneHint: 'Tông hát (chạm để tự đổi beat)',
   playerAddQueue: 'Vào hàng chờ',
   playerQueueAdded: 'Đã vào chờ',
+  playerRepeat: 'Phát lại',
+  playerRepeating: 'Phát lại (1)',
   playerShare: 'Chia sẻ',
   playerTabBeats: (n) => `Bản beat khác (${n})`,
   playerTabQueue: (n) => `Hàng chờ hát (${n})`,
   playerQueueEmptyTitle: 'Hàng chờ hát đang trống',
   playerQueueEmptySub:
     'Bấm "Vào hàng chờ" ở bất kỳ bài hát nào để xếp danh sách hát nối tiếp nhau.',
+  playerQueueMoveTop: 'Đưa lên đầu hàng chờ',
+  playerQueuePriorityLabel: 'Ưu tiên',
 
   aboutReplayGuide: 'Xem lại hướng dẫn sử dụng',
   onboardingSkip: 'Bỏ qua',
@@ -612,12 +620,12 @@ const EN: Translations = {
     r === 1
       ? 'Poor'
       : r === 2
-      ? 'Needs work'
-      : r === 3
-      ? 'Okay'
-      : r === 4
-      ? 'Good'
-      : 'Excellent',
+        ? 'Needs work'
+        : r === 3
+          ? 'Okay'
+          : r === 4
+            ? 'Good'
+            : 'Excellent',
   fbMessageLabel: 'Your feedback',
   fbMessagePlaceholder:
     'Share your thoughts, feature ideas, or songs you would like added...',
@@ -648,12 +656,16 @@ const EN: Translations = {
   playerToneHint: 'Singing key (tap to switch beat)',
   playerAddQueue: 'Add queue',
   playerQueueAdded: 'Queued',
+  playerRepeat: 'Repeat',
+  playerRepeating: 'Repeat (1)',
   playerShare: 'Share',
   playerTabBeats: (n) => `Other beats (${n})`,
   playerTabQueue: (n) => `Up next (${n})`,
   playerQueueEmptyTitle: 'Your karaoke queue is empty',
   playerQueueEmptySub:
     'Tap "Add queue" on any song to line up tracks back-to-back.',
+  playerQueueMoveTop: 'Move to top of queue',
+  playerQueuePriorityLabel: 'Top',
 
   aboutReplayGuide: 'View App Walkthrough',
   onboardingSkip: 'Skip',
