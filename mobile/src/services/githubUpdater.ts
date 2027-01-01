@@ -5,7 +5,7 @@ import { offlineDb } from './offlineDb';
 
 export const APP_AUTHOR = 'Huy Nguyễn';
 export const APP_CREATED_DATE = 'Tháng 12/2026';
-export const CURRENT_APP_VERSION = '1.1.42';
+export const CURRENT_APP_VERSION = '1.1.43';
 
 export const BUNDLED_CATALOG_VERSION = '2026.12.30-7';
 
@@ -22,15 +22,15 @@ export const CURRENT_VERSION_HIGHLIGHTS_IOS_EN: string[] = [
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_ANDROID: string[] = [
+  'Giao diện hát Karaoke tối giản hơn, tập trung 1 nút "Hát Karaoke ngay" trực tiếp trong app.',
   'Tự động chọn Tiếng Việt tại Việt Nam và Tiếng Anh ở quốc tế ngay lần đầu mở app.',
-  'BXH Top 100 VN luôn đủ 100/100 bài cho cả Nhạc trẻ và Nhạc trữ tình.',
-  'Nút "Phát lại" lặp bài đang tập và nút "↑ Ưu tiên" đưa bài lên hát tiếp theo trong Hàng chờ.',
+  'BXH Top 100 VN đủ 100/100 bài, nút "Phát lại" và "↑ Ưu tiên" trong Hàng chờ hát.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS_ANDROID_EN: string[] = [
+  'Streamlined Karaoke sheet with a single clean "Sing Karaoke Now" in-app button.',
   'Automatically defaults to Vietnamese in Vietnam and English internationally on first launch.',
-  'The Top 100 Vietnamese chart now always shows a full 100 songs in both Pop and Ballad.',
-  '"Repeat" loops the current song for practice and "↑ Top" moves any queued song up next.',
+  'Full 100/100 Top 100 VN charts, "Repeat" loop, and "↑ Top" queue priority.',
 ];
 
 export const CURRENT_VERSION_HIGHLIGHTS: string[] =

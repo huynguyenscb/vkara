@@ -85,14 +85,6 @@ export interface Translations {
   toneLabels: Record<'standard' | 'male' | 'female' | 'duet' | 'remix', string>;
   detailOpenYoutube: string;
   detailOpenYoutubeClean: string;
-  detailOpenBrave: string;
-  detailOpenBraveSub: string;
-  detailInstallBrave: string;
-  detailInstallBraveSub: (store: string) => string;
-  detailBraveAlertTitle: string;
-  detailBraveAlertBody: (store: string) => string;
-  detailBraveAlertLater: string;
-  detailBraveAlertOpen: (store: string) => string;
   detailCopyTitle: string;
   detailCopied: string;
   detailSaveSong: string;
@@ -299,18 +291,8 @@ const VI: Translations = {
     duet: 'Song ca',
     remix: 'Remix',
   },
-  detailOpenYoutube: 'Mở Karaoke trên YouTube (Có quảng cáo)',
+  detailOpenYoutube: 'Mở Karaoke trên YouTube',
   detailOpenYoutubeClean: 'Mở Karaoke trên YouTube',
-  detailOpenBrave: 'Mở Karaoke trên Brave (Không quảng cáo)',
-  detailOpenBraveSub: 'Đã cài trên máy • Bấm để hát ngay không quảng cáo',
-  detailInstallBrave: 'Cài đặt ứng dụng Brave (Không quảng cáo)',
-  detailInstallBraveSub: (store) =>
-    `Tải miễn phí trên ${store} • Lần sau tự mở thẳng Brave`,
-  detailBraveAlertTitle: 'Hướng dẫn cài đặt Brave',
-  detailBraveAlertBody: (store) =>
-    `vKara sẽ mở ${store} để bạn tải ứng dụng Brave miễn phí.\n\nSau khi cài xong Brave, nhớ quay lại ứng dụng vKara để tiếp tục hát bài này không quảng cáo nhé!`,
-  detailBraveAlertLater: 'Để sau',
-  detailBraveAlertOpen: (store) => `Mở ${store}`,
   detailCopyTitle: 'Copy tên bài',
   detailCopied: 'Đã copy tên bài',
   detailSaveSong: 'Lưu tủ bài',
@@ -549,18 +531,8 @@ const EN: Translations = {
     duet: 'Duet',
     remix: 'Remix',
   },
-  detailOpenYoutube: 'Open Karaoke on YouTube (With Ads)',
+  detailOpenYoutube: 'Open Karaoke on YouTube',
   detailOpenYoutubeClean: 'Open Karaoke on YouTube',
-  detailOpenBrave: 'Open Karaoke in Brave (Ad-Free)',
-  detailOpenBraveSub: 'Installed on device • Tap to sing ad-free now',
-  detailInstallBrave: 'Install Brave Browser (Ad-Free)',
-  detailInstallBraveSub: (store) =>
-    `Free on ${store} • Auto-opens Brave next time`,
-  detailBraveAlertTitle: 'Install Brave Browser',
-  detailBraveAlertBody: (store) =>
-    `vKara will open ${store} so you can download Brave for free.\n\nOnce installed, return to vKara to sing this song ad-free!`,
-  detailBraveAlertLater: 'Later',
-  detailBraveAlertOpen: (store) => `Open ${store}`,
   detailCopyTitle: 'Copy title',
   detailCopied: 'Title copied',
   detailSaveSong: 'Save song',

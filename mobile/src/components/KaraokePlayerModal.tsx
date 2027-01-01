@@ -27,13 +27,6 @@ import {
   type Translations,
 } from '../i18n/translations';
 import {
-  checkBraveInstalled,
-  openBraveStorePage,
-  openUrlInBrave,
-} from '../services/braveBrowser';
-import {
-  buildMobileYouTubeSearchUrl,
-  buildMobileYouTubeWatchUrl,
   buildYouTubeSearchUrl,
   buildYouTubeWatchUrl,
   searchKaraokeBeatVideos,
@@ -53,9 +46,6 @@ export interface KaraokeQueueItem {
   tone: KaraokeToneId;
   prioritized?: boolean;
 }
-
-// Brave integration is Android-only; iOS builds use the official embedded YouTube player cleanly.
-const IS_APP_STORE_BUILD = Platform.OS === 'ios';
 
 const YOUTUBE_EMBED_ORIGIN = 'https://vkara.pages.dev';
 
@@ -362,23 +352,6 @@ export function KaraokePlayerModal({
       ? buildYouTubeWatchUrl(activeBeat.videoId)
       : buildYouTubeSearchUrl(song, tone);
     await Linking.openURL(url);
-  }, [song, activeBeat, tone]);
-
-  const handleOpenInBrave = useCallback(async () => {
-    if (!song || IS_APP_STORE_BUILD) return;
-    triggerHaptic();
-    webViewRef.current?.injectJavaScript(
-      'window.vkaraPauseVideo && window.vkaraPauseVideo(); true;'
-    );
-    const targetUrl = activeBeat
-      ? buildMobileYouTubeWatchUrl(activeBeat.videoId)
-      : buildMobileYouTubeSearchUrl(song, tone);
-    const installed = await checkBraveInstalled();
-    if (installed) {
-      await openUrlInBrave(targetUrl);
-    } else {
-      await openBraveStorePage();
-    }
   }, [song, activeBeat, tone]);
 
   const handleShareSong = useCallback(async () => {
@@ -838,31 +811,6 @@ export function KaraokePlayerModal({
               {t.playerShare}
             </Text>
           </Pressable>
-
-          {/* Optional Brave launcher — strictly hidden on Apple App Store builds */}
-          {!IS_APP_STORE_BUILD && (
-            <Pressable
-              onPress={() => void handleOpenInBrave()}
-              style={({ pressed }) => [
-                styles.actionBtn,
-                {
-                  backgroundColor: '#F2542D',
-                  opacity: pressed ? 0.84 : 1,
-                },
-              ]}
-            >
-              <Ionicons name="shield-checkmark" size={18} color="#FFFFFF" />
-              <Text
-                style={[styles.actionLabel, { color: '#FFFFFF' }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.74}
-                maxFontSizeMultiplier={1.15}
-              >
-                Brave
-              </Text>
-            </Pressable>
-          )}
         </View>
 
         {/* Sub-Tabs: Other Beats vs Karaoke Queue */}

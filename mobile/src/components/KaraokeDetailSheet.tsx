@@ -3,8 +3,6 @@ import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Alert,
-  AppState,
   Linking,
   Modal,
   Platform,
@@ -20,12 +18,6 @@ import {
   type Translations,
 } from '../i18n/translations';
 import {
-  checkBraveInstalled,
-  openBraveAppOnly,
-  openBraveStorePage,
-  openUrlInBrave,
-} from '../services/braveBrowser';
-import {
   KARAOKE_TONE_OPTIONS,
   loadSongTone,
   saveSongTone,
@@ -34,10 +26,6 @@ import {
 import type { AppTheme } from '../theme/colors';
 import type { SongSearchResult } from '../types/song';
 import { HighlightedSnippet } from './HighlightedSnippet';
-
-const BRAVE_INSTALL_AUTO_OPEN_WINDOW_MS = 10 * 60 * 1000;
-// Brave integration is Android-only; iOS builds use the official embedded YouTube player cleanly.
-const IS_APP_STORE_BUILD = Platform.OS === 'ios';
 
 function getToneQuerySuffix(tone: KaraokeToneId): string {
   return (
@@ -59,14 +47,6 @@ function buildKaraokeQueryString(
       .replace(/\s+/g, ' ')
       .trim()
   );
-}
-
-function buildMobileYouTubeKaraokeUrl(
-  targetSong: SongSearchResult,
-  tone: KaraokeToneId
-): string {
-  const searchQuery = buildKaraokeQueryString(targetSong, tone);
-  return `https://m.youtube.com/results?search_query=${searchQuery}`;
 }
 
 interface KaraokeDetailSheetProps {
@@ -96,26 +76,8 @@ export function KaraokeDetailSheet({
 }: KaraokeDetailSheetProps) {
   const [copied, setCopied] = useState(false);
   const [queuedFlash, setQueuedFlash] = useState(false);
-  const [braveInstalled, setBraveInstalled] = useState(false);
   const [selectedTone, setSelectedTone] = useState<KaraokeToneId>('standard');
   const selectedToneRef = useRef<KaraokeToneId>('standard');
-  const pendingBraveInstallAtRef = useRef<number | null>(null);
-  const autoOpenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isLaunchingBraveRef = useRef(false);
-
-  const clearAutoOpenTimer = useCallback(() => {
-    if (autoOpenTimerRef.current) {
-      clearTimeout(autoOpenTimerRef.current);
-      autoOpenTimerRef.current = null;
-    }
-  }, []);
-
-  const refreshBraveStatus = useCallback(async () => {
-    if (IS_APP_STORE_BUILD) return false;
-    const installed = await checkBraveInstalled();
-    setBraveInstalled(installed);
-    return installed;
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -123,13 +85,7 @@ export function KaraokeDetailSheet({
     setQueuedFlash(false);
     setSelectedTone('standard');
     selectedToneRef.current = 'standard';
-    pendingBraveInstallAtRef.current = null;
-    isLaunchingBraveRef.current = false;
-    clearAutoOpenTimer();
     if (song) {
-      if (!IS_APP_STORE_BUILD) {
-        void refreshBraveStatus();
-      }
       void loadSongTone(song.title).then((savedTone) => {
         if (!active) return;
         setSelectedTone(savedTone);
@@ -138,45 +94,8 @@ export function KaraokeDetailSheet({
     }
     return () => {
       active = false;
-      clearAutoOpenTimer();
     };
-  }, [song?.id, song, refreshBraveStatus, clearAutoOpenTimer]);
-
-  // Automatically detect Brave right after the user returns from CH Play / App Store,
-  // and immediately continue opening the current song in Brave if they just went to install it.
-  useEffect(() => {
-    if (!song || IS_APP_STORE_BUILD) return;
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') return;
-      void (async () => {
-        const installed = await refreshBraveStatus();
-        const startedAt = pendingBraveInstallAtRef.current;
-        if (!installed || !startedAt) return;
-
-        pendingBraveInstallAtRef.current = null;
-        if (Date.now() - startedAt > BRAVE_INSTALL_AUTO_OPEN_WINDOW_MS) {
-          return;
-        }
-
-        clearAutoOpenTimer();
-        autoOpenTimerRef.current = setTimeout(() => {
-          const mobileYouTubeUrl = buildMobileYouTubeKaraokeUrl(
-            song,
-            selectedToneRef.current
-          );
-          void openUrlInBrave(mobileYouTubeUrl).then((opened) => {
-            if (opened) {
-              onSingSong?.(song);
-            }
-          });
-        }, 350);
-      })();
-    });
-    return () => {
-      sub.remove();
-      clearAutoOpenTimer();
-    };
-  }, [song, refreshBraveStatus, onSingSong, clearAutoOpenTimer]);
+  }, [song?.id, song]);
 
   if (!song) return null;
 
@@ -219,58 +138,6 @@ export function KaraokeDetailSheet({
     const searchQuery = buildKaraokeQueryString(song, selectedTone);
     const url = `https://www.youtube.com/results?search_query=${searchQuery}`;
     await Linking.openURL(url);
-  };
-
-  const storeName = Platform.OS === 'ios' ? 'App Store' : 'CH Play';
-
-  const handleBraveAction = async () => {
-    if (isLaunchingBraveRef.current) return;
-    isLaunchingBraveRef.current = true;
-    try {
-      triggerHaptic();
-      const mobileYouTubeUrl = buildMobileYouTubeKaraokeUrl(song, selectedTone);
-      const installed = await checkBraveInstalled();
-
-      if (installed) {
-        setBraveInstalled(true);
-        const openedInBrave = await openUrlInBrave(mobileYouTubeUrl);
-        if (openedInBrave) {
-          pendingBraveInstallAtRef.current = null;
-          onSingSong?.(song);
-          return;
-        }
-
-        // Brave IS installed — never bounce back to CH Play / App Store.
-        // Fallback: copy link and launch Brave directly.
-        await Clipboard.setStringAsync(mobileYouTubeUrl);
-        const launchedApp = openBraveAppOnly();
-        if (launchedApp) {
-          onSingSong?.(song);
-        }
-        return;
-      }
-
-      // Not installed yet — show brief guidance alert before taking user directly to CH Play / App Store
-      setBraveInstalled(false);
-      Alert.alert(
-        t?.detailBraveAlertTitle ?? 'Hướng dẫn cài đặt Brave',
-        t
-          ? t.detailBraveAlertBody(storeName)
-          : `vKara sẽ mở ${storeName} để bạn tải ứng dụng Brave miễn phí.\n\nSau khi cài xong Brave, nhớ quay lại ứng dụng vKara để tiếp tục hát bài này không quảng cáo nhé!`,
-        [
-          { text: t?.detailBraveAlertLater ?? 'Để sau', style: 'cancel' },
-          {
-            text: t ? t.detailBraveAlertOpen(storeName) : `Mở ${storeName}`,
-            onPress: () => {
-              pendingBraveInstallAtRef.current = Date.now();
-              void openBraveStorePage();
-            },
-          },
-        ],
-      );
-    } finally {
-      isLaunchingBraveRef.current = false;
-    }
   };
 
   const handleToggleSave = () => {
@@ -466,74 +333,9 @@ export function KaraokeDetailSheet({
             <Text style={styles.primaryButtonText} numberOfLines={1}>
               {onOpenInAppPlayer
                 ? t?.detailSingInApp ?? 'Hát Karaoke ngay'
-                : IS_APP_STORE_BUILD
-                ? t?.detailOpenYoutubeClean ?? 'Mở Karaoke trên YouTube'
-                : t?.detailOpenYoutube ??
-                  'Mở Karaoke trên YouTube (Có quảng cáo)'}
+                : t?.detailOpenYoutubeClean ?? 'Mở Karaoke trên YouTube'}
             </Text>
           </Pressable>
-
-          {/* Primary Action 2: Smart Brave Ad-Free Button (shown on Android & sideloaded iOS IPA; hidden on Apple App Store build) */}
-          {!IS_APP_STORE_BUILD && (
-            <Pressable
-              onPress={handleBraveAction}
-              style={({ pressed }) => [
-                styles.braveButton,
-                {
-                  backgroundColor: braveInstalled
-                    ? '#F2542D'
-                    : theme.isDark
-                    ? 'rgba(242, 84, 45, 0.16)'
-                    : '#FFF3EF',
-                  borderColor: braveInstalled
-                    ? '#F2542D'
-                    : theme.isDark
-                    ? 'rgba(242, 84, 45, 0.45)'
-                    : '#FBC7B9',
-                  opacity: pressed ? 0.84 : 1,
-                },
-              ]}
-            >
-              <Ionicons
-                name={braveInstalled ? 'shield-checkmark' : 'download-outline'}
-                size={18}
-                color={braveInstalled ? '#FFFFFF' : '#E04822'}
-              />
-              <View style={styles.braveTextWrap}>
-                <Text
-                  style={[
-                    styles.braveButtonTitle,
-                    { color: braveInstalled ? '#FFFFFF' : '#D9411C' },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {braveInstalled
-                    ? t?.detailOpenBrave ??
-                      'Mở Karaoke trên Brave (Không quảng cáo)'
-                    : t?.detailInstallBrave ??
-                      'Cài đặt ứng dụng Brave (Không quảng cáo)'}
-                </Text>
-                <Text
-                  style={[
-                    styles.braveButtonSub,
-                    {
-                      color: braveInstalled
-                        ? 'rgba(255,255,255,0.86)'
-                        : theme.textSecondary,
-                    },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {braveInstalled
-                    ? t?.detailOpenBraveSub ??
-                      'Đã cài trên máy • Bấm để hát ngay không quảng cáo'
-                    : t
-                    ? t.detailInstallBraveSub(storeName)
-                    : `Tải miễn phí trên ${storeName} • Lần sau tự mở thẳng Brave`}
-                </Text>
-              </View>
-            </Pressable>
-          )}
 
           {/* Secondary Actions: Copy Title, Add to Queue & Save Karaoke Bookmark */}
           <View style={styles.secondaryRow}>
@@ -805,29 +607,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
-  },
-  braveButton: {
-    marginTop: 10,
-    minHeight: 56,
-    borderRadius: 16,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    gap: 10,
-  },
-  braveTextWrap: {
-    flex: 1,
-    minWidth: 0,
-  },
-  braveButtonTitle: {
-    fontSize: 14.5,
-    fontWeight: '700',
-  },
-  braveButtonSub: {
-    fontSize: 12,
-    marginTop: 2,
   },
   secondaryRow: {
     flexDirection: 'row',
