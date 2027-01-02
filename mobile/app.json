@@ -2,7 +2,7 @@
   "expo": {
     "name": "vKara",
     "slug": "vkara",
-    "version": "1.1.45",
+    "version": "1.1.46",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -14,9 +14,10 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.vkara.app",
-      "buildNumber": "10145",
+      "buildNumber": "10146",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "vKara chỉ truy cập thư viện ảnh khi bạn chủ động chọn ảnh đính kèm để gửi góp ý hoặc báo lỗi ứng dụng. / vKara only accesses your photo library when you choose to attach an image for feedback or bug reports."
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -52,7 +53,7 @@
     },
     "android": {
       "package": "com.vkara.app",
-      "versionCode": 10145,
+      "versionCode": 10146,
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],
