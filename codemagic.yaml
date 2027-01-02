@@ -86,9 +86,6 @@ workflows:
       # In Codemagic UI: Teams/User Settings -> Integrations -> App Store Connect -> Add API key named "vkara_asc"
       app_store_connect: vkara_asc
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.vkara.app
       node: 22
       xcode: latest
       cocoapods: default
@@ -104,6 +101,14 @@ workflows:
           xcodebuild -version
           pod --version
           echo "Distribution mode: $EXPO_PUBLIC_DISTRIBUTION"
+      - name: Initialize keychain & auto-create App Store signing files
+        script: |
+          set -eo pipefail
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
       - name: Install mobile dependencies
         working_directory: mobile
         script: |
