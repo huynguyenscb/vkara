@@ -511,7 +511,9 @@ export function AboutUpdateTab({
               </>
             );
           })()
-        ) : !!lastResult?.hasNewAppRelease && !errorMessage ? (
+        ) : Platform.OS !== 'ios' &&
+          !!lastResult?.hasNewAppRelease &&
+          !errorMessage ? (
           <View
             style={[
               styles.unifiedUpdateBox,
